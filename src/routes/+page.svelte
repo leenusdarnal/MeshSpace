@@ -18,6 +18,7 @@
   let activeObject: THREE.Object3D | undefined;
   let cadAnnotations: THREE.Group | undefined;
   let bangleWireframe: THREE.LineSegments | undefined;
+  let environmentTexture: THREE.Texture | undefined;
   let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
   let technicalView = $state(false);
   let selectedName = $state('Plain Gold Bangle');
@@ -69,7 +70,8 @@
 
         const room = new environmentModule.RoomEnvironment();
         const environmentGenerator = new three.PMREMGenerator(renderer);
-        scene.environment = environmentGenerator.fromScene(room).texture;
+        environmentTexture = environmentGenerator.fromScene(room).texture;
+        scene.environment = environmentTexture;
         room.dispose();
         environmentGenerator.dispose();
 
@@ -128,6 +130,13 @@
             disposeModelFn?.(activeObject);
             activeObject = undefined;
           }
+          if (cadAnnotations) {
+            scene.remove(cadAnnotations);
+            disposeModelFn?.(cadAnnotations);
+            cadAnnotations = undefined;
+          }
+          environmentTexture?.dispose();
+          environmentTexture = undefined;
         };
       } catch (cause) {
         if (!destroyed) {
@@ -238,13 +247,7 @@
       }
       if (cadAnnotations) {
         scene.remove(cadAnnotations);
-        cadAnnotations.traverse((child) => {
-          if (child instanceof THREE.LineSegments) {
-            child.geometry.dispose();
-            const material = child.material;
-            (Array.isArray(material) ? material : [material]).forEach((item) => item.dispose());
-          }
-        });
+        disposeModelFn(cadAnnotations);
       }
       cadAnnotations = undefined;
       bangleWireframe = undefined;
@@ -373,6 +376,22 @@
           <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">CAD preview · mm</span>
         </div>
         <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
+          <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+            <button onclick={() => setCameraView('iso')} aria-pressed={viewPreset === 'iso'} class:cad-active={viewPreset === 'iso'} class="cad-control">Iso</button>
+            <button onclick={() => setCameraView('top')} aria-pressed={viewPreset === 'top'} class:cad-active={viewPreset === 'top'} class="cad-control">Top</button>
+            <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
+            <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
+          </div>
+          <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control absolute right-3 top-3 z-20 rounded-xl border border-white/10 bg-[#101114dd] px-3 py-2 backdrop-blur-md">
+            {technicalView ? '✓ CAD details' : '＋ CAD details'}
+          </button>
+          {#if technicalView}
+            <div class="absolute left-3 top-[62px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
+              <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
+              <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
+              <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
+            </div>
+          {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
@@ -468,4 +487,13 @@
 <style>
   .viewer :global(canvas) { display:block; width:100%; height:100%; touch-action:none; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
+  .cad-control { min-height: 34px; border-radius: 8px; padding: 0.45rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
+  .cad-control:hover { background: #ffffff16; color: #fff; }
+  .cad-control:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
+  .cad-control.cad-active { background: #c0b1ff; color: #211d2d; }
+  .cad-measure { display: inline-flex; align-items: center; gap: 0.42rem; border: 1px solid #ffffff20; border-radius: 999px; padding: 0.45rem 0.7rem; background: #101114dc; color: #d7d4de; font-size: 10px; letter-spacing: .04em; backdrop-filter: blur(10px); }
+  .cad-measure strong { color: #fff; font-variant-numeric: tabular-nums; }
+  .measure-outer { border-color: #a9c7ff75; }
+  .measure-inner { border-color: #8de2c075; }
+  .measure-section { border-color: #f0cb7875; }
 </style>
