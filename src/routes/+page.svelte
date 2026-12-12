@@ -346,6 +346,13 @@
     measurePrompt = 'Straight-line distance between the two picked surface points.';
   }
 
+  function setMeasurementUnit(unit: MeasurementUnit) {
+    measurementUnit = unit;
+    if (measurementPoints.length === 2) {
+      measuredDistance = formatMeasuredDistance(measurementPoints[0].distanceTo(measurementPoints[1]), measurementUnit);
+    }
+  }
+
   function clearMeasurement() {
     if (measurementGroup) {
       scene?.remove(measurementGroup);
@@ -614,10 +621,34 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
-          {#if hasCadTools}
-            <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control absolute right-3 top-3 z-20 rounded-xl border border-white/10 bg-[#101114dd] px-3 py-2 backdrop-blur-md">
-              {technicalView ? '✓ CAD details' : '＋ CAD details'}
-            </button>
+          <div class="absolute right-3 top-3 z-20 flex flex-wrap justify-end gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+            {#if hasCadTools}
+              <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control">{technicalView ? 'CAD on' : 'CAD'}</button>
+            {/if}
+            <button onclick={toggleMeasureMode} aria-pressed={measureMode} class:cad-active={measureMode} class="cad-control" disabled={!isReady}>Measure</button>
+            <button onclick={() => setSectionEnabled(!sectionEnabled)} aria-pressed={sectionEnabled} class:cad-active={sectionEnabled} class="cad-control" disabled={!isReady}>Clip</button>
+          </div>
+          {#if measureMode || measuredDistance}
+            <div class="absolute left-3 top-[62px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
+              <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
+              <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
+              {#if measuredDistance}
+                <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measuredDistance}</p>
+              {/if}
+              <div class="mt-2 flex items-center gap-2">
+                {#if measurementUnit !== 'source'}
+                  <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                    <option value="mm">mm</option>
+                    <option value="cm">cm</option>
+                    <option value="in">in</option>
+                  </select>
+                {:else}
+                  <span class="text-[10px] text-[#777580]">Source units</span>
+                {/if}
+                <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
+                <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
+              </div>
+            </div>
           {/if}
           {#if technicalView}
             <div class="absolute left-3 top-[62px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
@@ -634,6 +665,28 @@
                 <text x="46" y="63" text-anchor="middle" fill="#e8e3f2" font-size="7">Ø3.50 mm</text>
               </svg>
               <p class="text-[8px] leading-3 text-[#777580]">Section schematic · not to scale</p>
+          {#if sectionEnabled}
+            <div class="absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#8abfff]">Clip plane</p>
+                <button onclick={() => setSectionEnabled(false)} aria-label="Close clip plane" class="rounded-md px-2 py-1 text-xs text-[#aaa6b7] hover:bg-white/10">✕</button>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <label for="section-axis" class="text-[10px] text-[#aaa6b7]">Axis</label>
+                <select id="section-axis" value={sectionAxis} onchange={(event) => setSectionAxis(event.currentTarget.value as 'x' | 'y' | 'z')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                  <option value="x">X axis</option>
+                  <option value="y">Y axis</option>
+                  <option value="z">Z axis</option>
+                </select>
+              </div>
+              <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
+              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#777580]">
+                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'units' : measurementUnit}</strong><span>{sectionMax.toFixed(1)}</span>
+              </div>
+              <p class="mt-2 text-[9px] leading-4 text-[#777580]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
+              <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
+            </div>
+          {/if}
             </div>
           {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
@@ -642,6 +695,7 @@
           <div class="absolute bottom-4 right-4 flex gap-2">
             <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>{rotationEnabled ? 'Ⅱ Pause rotation' : '↻ Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
+            <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">↧ PNG</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
@@ -740,4 +794,6 @@
   .measure-outer { border-color: #a9c7ff75; }
   .measure-inner { border-color: #8de2c075; }
   .measure-section { border-color: #f0cb7875; }
+  .viewer input[type="range"] { cursor: pointer; accent-color: #8abfff; }
+  .viewer button:disabled { opacity: .45; cursor: not-allowed; }
 </style>
