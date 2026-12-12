@@ -261,7 +261,7 @@
 </script>
 
 <svelte:head>
-  <title>MeshSpace — Your 3D workspace</title>
+  <title>Plain Gold Bangle — MeshSpace</title>
 </svelte:head>
 
 <div class="min-h-screen bg-[#101114] text-[#f2f1ed]">
