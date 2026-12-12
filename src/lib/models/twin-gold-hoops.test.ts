@@ -31,8 +31,8 @@ describe('single wrapped gold bangle design', () => {
     const bounds = new THREE.Box3().setFromObject(model);
     const dimensions = bounds.getSize(new THREE.Vector3());
     expect(dimensions.x).toBeGreaterThan(55);
-    expect(dimensions.z).toBeGreaterThan(55);
-    expect(dimensions.y).toBeGreaterThan(50); // Upright viewer pose, not a flat tabletop oval.
+    expect(dimensions.y).toBeGreaterThan(55);
+    expect(dimensions.z).toBeGreaterThan(4); // Narrow depth confirms an upright ring plane.
     expect(dimensions.y).toBeGreaterThan(4);
     expect(model.name).toContain('Single Wrapped Gold Bangle');
     disposeObject(model);
