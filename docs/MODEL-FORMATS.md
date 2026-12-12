@@ -14,6 +14,13 @@
 
 The initial scene uses a deterministic, generated reconstruction of the supplied bangle rather than embedding the uploaded GLB binary. It matches the source's nominal torus dimensions (65 mm outer diameter, 58 mm inner diameter, 3.5 mm section) and mesh density (24,576 vertices and 49,152 triangles). Its material uses the source GLB's inspected PBR base colour, metallic factor and roughness. This is a faithful preview reconstruction, not a byte-for-byte import of the supplied file; the original GLB remains available as a separate test fixture.
 
+## Built-in starter designs
+
+- **Plain Gold Bangle**: the first supplied-design reconstruction with nominal dimensions documented above.
+- **Twin Wrapped Gold Bangles**: a visual reconstruction from the second reference photograph. It contains two overlapping rounded hoop bodies. Each hoop has three clusters of three raised wrap rings. Body and decorative wraps are separate named meshes and can be controlled through the Model Browser.
+- The twin-hoop image did not include a scale or physical dimensions. Its model size is illustrative only and is labelled as model/source units. Do not treat it as a manufacturing drawing or dimensionally faithful CAD source.
+- Both starter designs are procedural Three.js geometry and can be switched in the Starter Designs panel. They are not imported source GLB/STEP files.
+
 ## Viewer inspection tools
 
 - The camera uses orthographic projection for consistent CAD-style proportions, with isometric, top, front and right presets. Zoom is bounded to avoid losing the model.
