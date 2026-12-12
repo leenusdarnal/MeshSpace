@@ -691,7 +691,7 @@
   <title>{selectedName} — MeshSpace</title>
 </svelte:head>
 
-<div class="min-h-screen bg-[#101114] text-[#f2f1ed]">
+<div class="min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]">
   <header class="flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
       <span class="grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
@@ -704,7 +704,7 @@
     </div>
   </header>
 
-  <main id="home" class="mx-auto max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
+  <main id="home" class="mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / Model viewer</p>
@@ -714,7 +714,7 @@
       <div class="flex items-center gap-2 text-[11px] text-[#96939e]"><span class="size-1.5 rounded-full bg-[#83d8a8]"></span> Runs on this device</div>
     </div>
 
-    <section class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+    <section class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
         <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
@@ -819,7 +819,7 @@
         </div>
       </div>
 
-      <aside class="flex flex-col gap-4">
+      <aside class="flex w-full min-w-0 flex-col gap-4">
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <div class="flex items-center justify-between">
             <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Your library</p>
@@ -928,7 +928,7 @@
 </div>
 
 <style>
-  .viewer :global(canvas) { display:block; width:100%; height:100%; touch-action:none; }
+  .viewer :global(canvas) { display:block; width:100%; max-width:100%; height:100%; touch-action:none; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
   .cad-control { min-height: 34px; border-radius: 8px; padding: 0.45rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
   .cad-control:hover { background: #ffffff16; color: #fff; }
