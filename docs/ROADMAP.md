@@ -1,20 +1,132 @@
 # Roadmap
 
-Status is based on committed code and verified checks, not on planned work.
+Status is based on merged code and verified checks, not on planned work. Implementation order is dependency-driven: protect the import/runtime boundary first, establish the curated catalog contract second, then build the UI and offline behavior on top of those stable contracts.
+
+## Current phase status
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Project brief, repository inspection and architecture decisions | Initial brief, architecture, decisions and contributor instructions completed; revisit when scope changes |
-| 1 | SvelteKit shell and responsive 3D viewport | Implemented; type-check, tests and production build pass in CI; deployed to GitHub Pages |
-| 2 | Reliable import validation and format-specific error handling | GLB, self-contained GLTF, OBJ and STL are supported; GLB/GLTF reject external buffer and image URIs before loader parsing. GLB/GLTF use the Meshopt decoder for `EXT_meshopt_compression`. STEP/STP remain explicitly unsupported pending a separately reviewed CAD-kernel integration |
-| 3 | Persistent IndexedDB model library | Implemented and verified: save, list, reopen and delete with unit tests |
-| 4 | Viewer controls, model information and inspection tools | Orthographic isometric/top/front/right views, bounded zoom, model inspector, mesh visibility browser, two-point surface distance and three-point angle measurement, X/Y/Z clipping inspection, bangle-specific CAD guides, reduced-motion-aware rotation and PNG viewport export implemented |
-| 5 | PWA installability and offline behavior | Implemented and verified: manifest, mobile install metadata, 192px/512px raster and scalable SVG icons, versioned service-worker precache, offline navigation fallback and install/connectivity UI; desktop offline model round-trip and Android install/standalone launch verified |
-| 6 | Automated unit, browser and accessibility tests | 39 unit tests across 8 files expected after GLB resource regression tests; Svelte/type checks and production build run in CI. Mobile browser QA verified view presets, CAD toggle, two-point distance and unit conversion, clipping on X/Y/Z, valid non-empty PNG export and Model Browser |
-| 7 | GitHub Pages release verification and mobile QA | GitHub Pages deployment verified; 390 × 844 mobile viewport smoke test and Android PWA install verified |
-| 8 | Maintenance, security review and release handover | In progress: GLB/GLTF external-resource validation hardened in this change. Remaining: decompressed geometry/texture memory limits, parser responsiveness/recovery, bundle-size review and native CAD parser licensing review before any STEP/IGES integration |
+| 0 | Project brief, repository inspection and architecture decisions | Completed: brief, architecture, accepted decisions and contributor instructions are committed. |
+| 1 | SvelteKit shell and responsive 3D viewport | Implemented and deployed to GitHub Pages. |
+| 2 | Supported-format import and validation | GLB, self-contained GLTF, OBJ and STL import paths exist; GLB/GLTF reject external buffer/image URIs before loader parsing. Meshopt decoding is enabled. STEP/STP remain unsupported. |
+| 3 | Private local model library | Implemented: IndexedDB save, list, reopen and delete. User model bytes stay in the current browser origin/profile. |
+| 4 | Viewer controls and inspection | Implemented: camera presets, model/mesh inspector, distance and angle tools, X/Y/Z clipping, PNG viewport export and existing bangle-specific guide content. Bangle-specific UI still needs to be demoted to an optional sample, not treated as the default product identity. |
+| 5 | PWA shell and offline app delivery | Implemented: manifest, install metadata, service-worker app-shell cache and offline navigation fallback. Desktop offline shell + IndexedDB model round-trip are documented as verified. Physical Android standalone launch is still listed as pending in [PWA-OFFLINE.md](PWA-OFFLINE.md); do not treat mobile install as fully accepted until that record is updated with device evidence. |
+| 6 | Automated unit, browser and accessibility checks | Implementation PR #12 is merged. The merged main commit has a successful verification run (#49020008313); the separate failing run (#49020007921) should be investigated only if it is reproducible or required by branch protection. Manual keyboard/screen-reader and real-device checks remain separate acceptance work. See [PHASE-6-VERIFICATION.md](PHASE-6-VERIFICATION.md). |
+| 7 | GitHub Pages release and responsive smoke QA | Deployment and 390 × 844 responsive browser smoke coverage are recorded. Physical-device Android PWA verification remains open as noted in Phase 5. |
+| 8 | Import safety, resilience and release hardening | In progress. GLB/GLTF external-resource validation is implemented. Remaining: decoded geometry/texture budgets, worker-based parsing with cancellation/recovery, bundle-size review, and documented performance/resource limits. |
+| 9 | Curated preset catalog and GitHub contribution workflow | Accepted design; not implemented. See [decision 0004](decisions/0004-curated-preset-model-catalog.md). Curated models live in `static/models/`; personal uploads stay in IndexedDB; shared model additions require a reviewed GitHub PR. |
+| 10 | Workspace UX, component architecture and final quality pass | Planned. Make the viewer model-agnostic, separate preset and personal libraries, simplify viewport controls, add mobile tool sheet, extract components, and complete visual/device QA. |
 
-Phase 5 verification is recorded in [PWA-OFFLINE.md](PWA-OFFLINE.md).
+## Implementation execution order
+
+The phase numbers describe deliverable groups; execute the work in the following order to avoid building UI against unstable file, catalog or cache contracts.
+
+### Step 1 — Phase 8A: Import resource safety (first)
+
+**Goal:** A malformed or deceptively small compressed file cannot exhaust browser memory/GPU resources or destroy the currently loaded model.
+
+Tasks:
+1. Define explicit configurable limits for source bytes, decoded vertex/triangle counts, mesh count, texture dimensions/texel budget and total estimated decoded memory. Document that estimates are conservative browser-side guards, not exact GPU accounting.
+2. Move parsing and expensive inspection into a worker where the selected loaders and decoder support it; keep Three.js scene mutation on the main thread.
+3. Add cancellable import jobs with visible stages and progress where the underlying loader exposes it. Do not invent percentage progress when the parser cannot report it.
+4. Validate resource budgets before committing a parsed model to the active scene. Preserve the previous scene on failure/cancel.
+5. Add malicious/oversized, malformed, valid compressed and recovery fixtures; test cancellation, resource-limit errors and IndexedDB quota failure.
+6. Review dependency/licence and static asset implications for worker/decoder bundles.
+
+**Exit gate:** unit tests, Svelte/type checks, production build, Playwright import regressions and manual low-memory mobile smoke all pass. Threat-model and import docs updated. No preset catalog implementation begins before the shared importer contract and resource limits are settled.
+
+### Step 2 — Phase 9A: Preset catalog schema and repository assets
+
+**Goal:** Establish a deterministic, reviewable public catalog before building its UI.
+
+Tasks:
+1. Add `static/models/catalog.json` with a versioned schema and stable unique slugs.
+2. Add `static/models/` and a small, diverse starter set of redistributable, self-contained GLB examples. Avoid making jewellery the default or dominant category.
+3. Store each asset and optional preview in a slug-named subfolder. Include title, description, category/tags, format, relative asset path, byte size, source URL, creator, licence identifier and attribution text.
+4. Add schema validation and CI checks for duplicate IDs, path traversal, missing files, file-size ceilings, supported self-contained formats and required licence/attribution fields.
+5. Add a contribution guide/template explaining how to prepare a model PR, prove redistribution rights, create previews and test the model locally.
+6. Verify catalog and asset URLs under both local development and GitHub Pages `/MeshSpace` base path.
+
+**Exit gate:** catalog validator passes; every starter asset imports through the hardened production importer; attribution/licence review is complete; static build serves catalog/assets at the correct base path.
+
+### Step 3 — Phase 9B: Preset and personal library UI
+
+**Goal:** Make the two model sources clear and independent.
+
+Tasks:
+1. Replace the forced bangle first-run state with a neutral empty workspace or a neutral general-purpose sample.
+2. Add separate **Preset models** and **My models** views/sections.
+3. Preset selection loads the catalog asset into the viewer without copying it into the user's private library unless they explicitly save it.
+4. Personal file picker/drop flow continues to save only to IndexedDB; never send file bytes to GitHub or a server.
+5. Show format, size, attribution/licence and model source clearly; keep domain-specific guides visible only for the relevant sample/model.
+6. Add a **Contribute a model** link to the repository contribution guide and pull-request workflow. Explain that personal uploads are not public contributions.
+
+**Exit gate:** browser tests prove preset selection, personal import, library separation, no network upload of personal file bytes, attribution visibility and correct empty/error/loading states.
+
+### Step 4 — Phase 9C: Explicit offline preset storage
+
+**Goal:** Let users selectively keep public presets available offline without making the initial app download large.
+
+Tasks:
+1. Add a dedicated versioned Cache Storage namespace for selected preset assets; do not mix it with the service-worker app-shell cache.
+2. Add explicit **Save offline / Remove offline** actions and truthful states: online-only, downloading, saved offline, failed/unavailable.
+3. Cache only the selected asset (and preview only if required); never precache every catalog model.
+4. Preserve the preset cache across app-shell version updates. Add safe cleanup for removed/obsolete catalog entries without deleting user data unexpectedly.
+5. Handle quota failures, interrupted downloads, integrity/size checks and offline reopen.
+6. Keep personal uploads in IndexedDB; do not duplicate them into the preset cache.
+
+**Exit gate:** offline Playwright/browser tests prove a selected preset reopens after network loss and after an app-shell update; quota/interrupted-download tests pass; cache ownership and removal behavior are documented.
+
+### Step 5 — Phase 10A: Workspace UX and responsive layout
+
+**Goal:** Make the viewer generic, calm and usable on phones.
+
+Tasks:
+1. Keep the canvas dominant and use stable app identity; show the selected model name as model metadata, not the page title.
+2. Group camera controls and primary actions into a compact toolbar; avoid overlapping measurement/clipping panels.
+3. Use a mobile bottom tool sheet/collapsible inspector rather than several viewport overlays.
+4. Increase common touch targets to at least 44 CSS px on touch layouts; preserve compact desktop density.
+5. Replace text-glyph icons with one consistent SVG icon family and remove duplicated instructional copy.
+6. Keep jewellery/bangle-specific dimensions, CAD guides and section illustrations conditional on the relevant sample only.
+
+**Exit gate:** reviewed screenshots at 390, 768, 1440 and 1728 widths for default, preset, personal upload, measure and clip states; keyboard and axe checks pass; no overflow/overlay collisions.
+
+### Step 6 — Phase 10B: Component extraction and maintainability
+
+**Goal:** Reduce route-level coupling without changing behavior.
+
+Extract in small PRs:
+- `ViewerCanvas` / Three.js lifecycle boundary
+- `ViewerToolbar`
+- `MeasurementPanel`
+- `ClippingPanel`
+- `PresetModelBrowser`
+- `PersonalModelLibrary`
+- `ModelInspector`
+- import progress/error surface
+
+Keep domain logic in `src/lib/models/` and test it independently. Do not combine a large component rewrite with import-security or cache behavior changes.
+
+**Exit gate:** behavior-preserving refactor; unit, browser, accessibility and build checks pass after each extraction; full diff reviewed.
+
+### Step 7 — Phase 10C: Device, performance and release acceptance
+
+**Goal:** Confirm the finished experience on actual target devices and browsers.
+
+Tasks:
+1. Capture and review screenshots for key states at 390/768/1440/1728 widths.
+2. Run physical Android PWA install/standalone/offline checks and record device/browser/version evidence.
+3. Profile representative small/medium/large GLB, GLTF, OBJ and STL models on a mid-range phone; record load time, memory proxy, frame pacing and recovery.
+4. Test app-shell offline, saved personal model offline, saved preset offline, cache eviction/quota failure and upgrade behavior.
+5. Perform manual keyboard, screen-reader, focus, contrast and reduced-motion review.
+6. Verify GitHub Pages deployment and all URLs with `/MeshSpace` base path.
+
+**Exit gate:** all critical/high issues resolved or explicitly accepted; release checklist and verification docs updated with real evidence.
+
+## Deferred work — STEP/IGES and additional compression
+
+STEP/STP/IGES integration remains outside the critical path. A candidate importer has LGPL-2.1 licensing implications and substantial WASM, latency and memory costs. Do not add it until there is an explicit licensing decision and mobile performance proof. Draco and KTX2/Basis support are also deferred until there are real fixtures, decoder/transcoder assets and CI/browser coverage.
 
 ## Research decisions
 
