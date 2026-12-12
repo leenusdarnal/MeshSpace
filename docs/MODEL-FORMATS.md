@@ -17,7 +17,7 @@ The initial scene uses a deterministic, generated reconstruction of the supplied
 ## Viewer inspection tools
 
 - The camera uses orthographic projection for consistent CAD-style proportions, with isometric, top, front and right presets. Zoom is bounded to avoid losing the model.
-- Surface measurement uses mesh ray-picking and reports straight-line distance between two selected surface points. GLB/GLTF linear dimensions are displayed in millimetres and can be converted for display to centimetres or inches. OBJ/STL have no standardized unit declaration, so measurements are labelled in source units rather than assuming millimetres.
+- Measurement tools use mesh ray-picking for straight-line distance between two selected surface points or the smaller angle A–B–C using three picked points, with B as the vertex. GLB/GLTF linear dimensions are displayed in millimetres and can be converted for display to centimetres or inches. OBJ/STL have no standardized unit declaration, so measurements are labelled in source units rather than assuming millimetres.
 - The Model Browser lists mesh objects and lets users show or hide individual meshes or restore all mesh visibility. It is a mesh-level visibility list, not a full CAD assembly hierarchy.
 - The clipping tool applies a movable world-space plane on X, Y or Z. Geometry on the negative side is hidden. It is a visual inspection aid only: it does not create a capped, watertight section solid and should not be used as a manufacturing drawing.
 - PNG export captures the rendered 3D viewport, not the surrounding application interface.
