@@ -272,12 +272,12 @@
 
   function selectStarterDesign(design: 'plain-bangle' | 'twin-gold-hoops') {
     if (
-      !isReady && (!createBanglePreviewFn || !createTwinDesignFn)
-    ) {
-      // Initialization calls this after all modules and viewer controls are ready.
-      if (!createBanglePreviewFn || !createTwinDesignFn || !inspectModelFn) return;
-    }
-    if (!threeRuntime || !inspectModelFn || !createBanglePreviewFn || !createTwinDesignFn) return;
+      !threeRuntime ||
+      !inspectModelFn ||
+      !createBanglePreviewFn ||
+      !createTwinDesignFn ||
+      !controls
+    ) return;
 
     clearMeasurement();
     setSectionEnabled(false);
@@ -301,9 +301,10 @@
     error = '';
     notice = '';
 
+    let nextObject: THREE.Object3D;
     if (design === 'plain-bangle') {
       const bangle = createBanglePreviewFn();
-      activeObject = bangle;
+      nextObject = bangle;
       bangleWireframe = createBangleWireframeFn?.(bangle);
       cadAnnotations = createCadAnnotationsFn?.();
       selectedName = 'Plain Gold Bangle';
@@ -312,7 +313,7 @@
       dimensionAxisLabels = ['Outer X · mm', 'Section · mm', 'Outer Z · mm'];
     } else {
       const twinHoops = createTwinDesignFn();
-      activeObject = twinHoops;
+      nextObject = twinHoops;
       bangleWireframe = createTwinWireframeFn?.(twinHoops);
       selectedName = 'Twin Wrapped Gold Bangles';
       measurementUnit = 'source';
@@ -320,11 +321,12 @@
       dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
     }
 
-    scene.add(activeObject);
+    activeObject = nextObject;
+    scene.add(nextObject);
     if (cadAnnotations) scene.add(cadAnnotations);
-    modelStats = inspectModelFn(activeObject);
-    refreshModelParts(activeObject);
-    frameObject(activeObject);
+    modelStats = inspectModelFn(nextObject);
+    refreshModelParts(nextObject);
+    frameObject(nextObject);
   }
 
   function refreshModelParts(object: THREE.Object3D) {
@@ -346,6 +348,13 @@
     const mesh = modelPartObjects.get(id);
     if (!mesh) return;
     mesh.visible = !mesh.visible;
+    if (activeObject && threeRuntime && selectedDesign === 'twin-gold-hoops') {
+      activeObject.traverse((child) => {
+        if (child instanceof threeRuntime!.LineSegments && child.name === mesh.name + ' · wireframe') {
+          child.visible = mesh.visible && technicalView;
+        }
+      });
+    }
     modelParts = modelParts.map((part) =>
       part.id === id ? { ...part, visible: mesh.visible } : part
     );
@@ -353,6 +362,13 @@
 
   function setAllModelPartsVisible(visible: boolean) {
     for (const mesh of modelPartObjects.values()) mesh.visible = visible;
+    if (activeObject && threeRuntime && selectedDesign === 'twin-gold-hoops') {
+      activeObject.traverse((child) => {
+        if (child instanceof threeRuntime!.LineSegments && child.name.endsWith(' · wireframe')) {
+          child.visible = visible && technicalView;
+        }
+      });
+    }
     modelParts = modelParts.map((part) => ({ ...part, visible }));
   }
 
@@ -361,6 +377,14 @@
     technicalView = !technicalView;
     if (cadAnnotations) cadAnnotations.visible = technicalView;
     if (bangleWireframe) bangleWireframe.visible = technicalView;
+    if (selectedDesign === 'twin-gold-hoops' && activeObject && threeRuntime) {
+      activeObject.traverse((child) => {
+        if (!(child instanceof threeRuntime!.LineSegments) || !child.name.endsWith(' · wireframe')) return;
+        const sourceName = child.name.slice(0, -' · wireframe'.length);
+        const sourceMesh = modelParts.find((part) => part.name === sourceName);
+        child.visible = technicalView && (sourceMesh?.visible ?? true);
+      });
+    }
   }
 
   function toggleMeasureMode() {
