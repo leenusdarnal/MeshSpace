@@ -260,6 +260,7 @@
   }
 
   function toggleTechnicalView() {
+    if (measureMode) toggleMeasureMode();
     technicalView = !technicalView;
     if (cadAnnotations) cadAnnotations.visible = technicalView;
     if (bangleWireframe) bangleWireframe.visible = technicalView;
@@ -267,6 +268,11 @@
 
   function toggleMeasureMode() {
     measureMode = !measureMode;
+    if (measureMode) {
+      technicalView = false;
+      if (cadAnnotations) cadAnnotations.visible = false;
+      if (bangleWireframe) bangleWireframe.visible = false;
+    }
     controls.enabled = !measureMode;
     if (measureMode) {
       rotationBeforeMeasure = controls.autoRotate;
@@ -408,6 +414,7 @@
     }
     if (enabled === sectionEnabled) return;
     if (enabled) {
+      clearMeasurement();
       const bounds = new threeRuntime.Box3().setFromObject(activeObject);
       const extent = bounds.getSize(new threeRuntime.Vector3());
       const axisExtent = sectionAxis === 'x' ? extent.x : sectionAxis === 'y' ? extent.y : extent.z;
@@ -700,7 +707,7 @@
               </div>
               <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
               <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#777580]">
-                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'units' : measurementUnit}</strong><span>{sectionMax.toFixed(1)}</span>
+                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
               </div>
               <p class="mt-2 text-[9px] leading-4 text-[#777580]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
               <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
