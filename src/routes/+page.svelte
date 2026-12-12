@@ -67,10 +67,23 @@
   let savedModels = $state<ModelSummary[]>([]);
   let storageAvailable = $state(true);
   let notice = $state('');
+  let fullscreenMode = $state<'native' | 'expanded' | null>(null);
 
   onMount(() => {
     void refreshLibrary();
     let destroyed = false;
+    function handleFullscreenChange() {
+      if (document.fullscreenElement === viewport) {
+        fullscreenMode = 'native';
+      } else if (fullscreenMode === 'native') {
+        fullscreenMode = null;
+      }
+    }
+    function handleFullscreenKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && fullscreenMode === 'expanded') fullscreenMode = null;
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', handleFullscreenKeydown);
     let teardown: (() => void) | undefined;
 
     async function initializeViewer() {
@@ -211,9 +224,50 @@
     void initializeViewer();
     return () => {
       destroyed = true;
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('keydown', handleFullscreenKeydown);
+      if (document.fullscreenElement === viewport) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+      fullscreenMode = null;
       teardown?.();
     };
   });
+
+  async function toggleFullscreen() {
+    if (!viewport) return;
+
+    if (fullscreenMode === 'native') {
+      if (document.fullscreenElement === viewport) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          notice = 'Use the browser Escape key to leave full screen.';
+        }
+      } else {
+        fullscreenMode = null;
+      }
+      return;
+    }
+
+    if (fullscreenMode === 'expanded') {
+      fullscreenMode = null;
+      return;
+    }
+
+    if (typeof viewport.requestFullscreen === 'function') {
+      try {
+        await viewport.requestFullscreen();
+        fullscreenMode = 'native';
+        return;
+      } catch {
+        // Some browsers and installed web apps do not allow element fullscreen.
+        // Keep the viewer usable with the fixed-position immersive fallback.
+      }
+    }
+
+    fullscreenMode = 'expanded';
+  }
 
   function updateCameraFrustum(width = viewport.clientWidth, height = viewport.clientHeight) {
     const aspect = Math.max(width, 1) / Math.max(height, 1);
@@ -836,7 +890,7 @@
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
           <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
         </div>
-        <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
+        <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} class:expanded={fullscreenMode === 'expanded'} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
           <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
             <button onclick={() => setCameraView('iso')} aria-pressed={viewPreset === 'iso'} class:cad-active={viewPreset === 'iso'} class="cad-control">Iso</button>
             <button onclick={() => setCameraView('top')} aria-pressed={viewPreset === 'top'} class:cad-active={viewPreset === 'top'} class="cad-control">Top</button>
@@ -849,6 +903,18 @@
             {/if}
             <button onclick={toggleMeasureMode} aria-pressed={measureMode} class:cad-active={measureMode} class="cad-control" disabled={!isReady}>Measure</button>
             <button onclick={() => setSectionEnabled(!sectionEnabled)} aria-pressed={sectionEnabled} class:cad-active={sectionEnabled} class="cad-control" disabled={!isReady}>Clip</button>
+            <button
+              onclick={() => void toggleFullscreen()}
+              aria-label={fullscreenMode ? 'Exit full screen' : 'Enter full screen'}
+              aria-pressed={fullscreenMode !== null}
+              aria-keyshortcuts="Escape"
+              title={fullscreenMode ? 'Exit full screen (Esc)' : 'Expand the 3D viewer to full screen'}
+              class:cad-active={fullscreenMode !== null}
+              class="cad-control"
+              disabled={!isReady}
+            >
+              {fullscreenMode ? '⤢ Exit' : '⛶ Full screen'}
+            </button>
           </div>
           {#if measureMode || measurementResult}
             <div class="absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
@@ -1088,6 +1154,23 @@
 
 <style>
   .viewer :global(canvas) { display:block; width:100%; max-width:100%; height:100%; touch-action:none; }
+  .viewer:fullscreen,
+  .viewer.expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #17181d;
+  }
+  .viewer:fullscreen::backdrop { background: #101114; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
   .design-option { display:flex; width:100%; min-width:0; min-height:64px; align-items:center; gap:.7rem; border:1px solid #ffffff12; border-radius:12px; padding:.7rem; text-align:left; transition:background 160ms ease,border-color 160ms ease; }
   .design-option:hover { background:#ffffff08; }
