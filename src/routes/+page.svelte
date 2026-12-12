@@ -22,7 +22,7 @@
   let error = $state('');
   let isReady = $state(false);
   let modelStats = $state<ModelStats | null>(null);
-  let modelDimensionNote = $state('The first bangle preview uses the supplied nominal CAD dimensions in millimetres.');
+  let modelDimensionNote = $state('The first bangle is reconstructed from the supplied GLB dimensions and mesh density; the original GLB file is not embedded in this deployment.');
   let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
@@ -36,11 +36,12 @@
 
     async function initializeViewer() {
       try {
-        const [three, controlsModule, importModule, inspectorModule] = await Promise.all([
+        const [three, controlsModule, importModule, inspectorModule, bangleModule] = await Promise.all([
           import('three'),
           import('three/addons/controls/OrbitControls.js'),
           import('../lib/models/import'),
-          import('../lib/models/inspect')
+          import('../lib/models/inspect'),
+          import('../lib/models/bangle')
         ]);
         if (destroyed) return;
 
@@ -78,16 +79,7 @@
         grid.position.y = -2.2;
         scene.add(grid);
 
-        const geometry = new three.TorusGeometry(30.75, 1.75, 48, 192);
-        const material = new three.MeshStandardMaterial({
-          color: 0xd8ad45,
-          metalness: 0.92,
-          roughness: 0.19,
-          envMapIntensity: 1.25
-        });
-        const bangle = new three.Mesh(geometry, material);
-        bangle.name = 'Plain Gold Bangle · dimension-based preview';
-        bangle.rotation.x = Math.PI / 2;
+        const bangle = bangleModule.createBanglePreview();
         scene.add(bangle);
         activeObject = bangle;
         modelStats = inspectModelFn(bangle);
