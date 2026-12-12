@@ -32,6 +32,7 @@ describe('single wrapped gold bangle design', () => {
     const dimensions = bounds.getSize(new THREE.Vector3());
     expect(dimensions.x).toBeGreaterThan(55);
     expect(dimensions.z).toBeGreaterThan(55);
+    expect(dimensions.y).toBeGreaterThan(50); // Upright viewer pose, not a flat tabletop oval.
     expect(dimensions.y).toBeGreaterThan(4);
     expect(model.name).toContain('Single Wrapped Gold Bangle');
     disposeObject(model);
@@ -55,8 +56,8 @@ describe('single wrapped gold bangle design', () => {
     });
     for (const wrap of wrapMeshes) {
       const geometry = wrap.geometry as THREE.TorusGeometry;
-      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.21);
-      expect(geometry.parameters.radius).toBeGreaterThan(2.2);
+      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.33);
+      expect(geometry.parameters.radius).toBeGreaterThan(2.3);
     }
     expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(3);
 
@@ -66,7 +67,7 @@ describe('single wrapped gold bangle design', () => {
         .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
         .sort((a, b) => a.position.distanceTo(new THREE.Vector3()) - b.position.distanceTo(new THREE.Vector3()));
       expect(strands).toHaveLength(3);
-      expect(strands[0]!.position.distanceTo(strands[1]!.position)).toBeGreaterThan(1.3);
+      expect(strands[0]!.position.distanceTo(strands[1]!.position)).toBeGreaterThan(3.5);
       expect(strands[1]!.position.distanceTo(strands[2]!.position)).toBeGreaterThan(1.3);
     }
     for (const material of materials) {
