@@ -107,11 +107,17 @@ The audit reviewed the only route, `src/routes/+page.svelte`, including its cond
 
 ## Suggested implementation roadmap
 
-1. **Phase 8A — Import protection:** decoded geometry/texture budgets, parsing worker, cancellation, recovery and malformed/oversized fixture tests.
-2. **Phase 8B — Workspace UX:** neutral default sample, de-emphasize jewellery-only examples, responsive toolbar and mobile tool sheet.
-3. **Phase 8C — Component separation:** extract viewer toolbar, measurement, clipping, model browser and library panels.
-4. **Phase 8D — Quality and performance:** 390/768/1440/1728 visual captures, device performance budgets, full accessibility and import/export regression runs.
-5. **Phase 8E — Advanced formats:** only after licensing, parser worker, memory and performance gates for STEP/IGES are cleared.
+The authoritative, reconciled phase status and execution sequence now live in [`docs/ROADMAP.md`](../docs/ROADMAP.md). The implementation order is dependency-driven:
+
+1. Phase 8A — finish import resource safety and recovery.
+2. Phase 9A — define/validate the curated `static/models/` catalog and add licensed starter assets.
+3. Phase 9B — build separate Preset Models and My Models experiences.
+4. Phase 9C — add explicit offline caching for selected presets.
+5. Phase 10A — redesign the responsive workspace and mobile tool sheet.
+6. Phase 10B — extract route components in small behavior-preserving changes.
+7. Phase 10C — complete physical-device, accessibility, performance and deployment acceptance.
+
+STEP/IGES and extra glTF decoders remain deferred until licensing, bundle-size, mobile memory and fixture-based QA gates are met. Do not begin preset UI before the importer/resource contract and catalog schema are stable. Personal uploads must remain local; adding a public preset always goes through a reviewed GitHub pull request.
 
 ## Checks and coverage boundaries
 
