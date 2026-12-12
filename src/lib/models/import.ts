@@ -5,6 +5,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { MAX_MODEL_FILE_SIZE } from './library';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
+const GLTF_METERS_TO_MILLIMETERS = 1000;
 
 function extensionOf(name: string): string {
   return name.split('.').pop()?.trim().toLowerCase() ?? '';
@@ -92,10 +93,12 @@ export async function loadModelFile(file: File): Promise<THREE.Object3D> {
     const buffer = await file.arrayBuffer();
     ensureValidGlb(buffer);
     object = (await new GLTFLoader().parseAsync(buffer, '')).scene;
+    object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'gltf') {
     const text = await file.text();
     ensureSelfContainedGltf(text);
     object = (await new GLTFLoader().parseAsync(text, '')).scene;
+    object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'obj') {
     object = new OBJLoader().parse(await file.text());
   } else {
