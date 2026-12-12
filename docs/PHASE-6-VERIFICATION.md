@@ -8,7 +8,7 @@ Phase 6 adds repeatable browser and accessibility regression checks to the exist
 
 The Playwright suite checks:
 
-- The production preview built with the GitHub Pages `/MeshSpace/` base path renders the workspace and WebGL model canvas.
+- The production build generated with the GitHub Pages `/MeshSpace/` base path renders the workspace and WebGL model canvas.
 - Camera presets and the CAD view expose their selected state.
 - Measurement and clipping controls open; clipping can switch among X, Y and Z.
 - Fullscreen can enter and exit, including the fixed-position fallback, without losing the viewer.
@@ -17,7 +17,7 @@ The Playwright suite checks:
 
 ## CI execution
 
-The verification workflow installs pinned Playwright and axe-core browser-test tooling without modifying the application lockfile, installs Chromium, builds using the GitHub Pages base path, then runs the browser suite against the production preview. Existing unit, Svelte/type and build checks remain required.
+The verification workflow installs pinned Playwright and axe-core browser-test tooling without modifying the application lockfile, installs Chromium, and builds with the GitHub Pages base path. The browser suite uses `e2e/serve-pages-preview.mjs` to serve the adapter-static output at `/MeshSpace/`, matching the deployment URL structure. This avoids relying on Vite preview's base handling, which SvelteKit overrides. Existing unit, Svelte/type and build checks remain required.
 
 ## Boundaries
 
