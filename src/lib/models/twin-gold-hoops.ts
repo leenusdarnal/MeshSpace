@@ -4,7 +4,7 @@ const HOOP_MAJOR_RADIUS = 28;
 const HOOP_TUBE_RADIUS = 2.3;
 const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.08;
 const WRAP_WIRE_RADIUS = 0.34;
-const WRAP_STATIONS = [Math.PI / 2, Math.PI, -Math.PI / 2] as const;
+const WRAP_STATIONS = [Math.PI / 2, 0, -Math.PI / 2, Math.PI] as const;
 // Wider spacing is intentional: all three gold ridges must remain legible on a phone.
 const WRAP_OFFSETS = [-0.075, 0, 0.075] as const;
 
