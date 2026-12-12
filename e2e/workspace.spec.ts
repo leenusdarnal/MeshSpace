@@ -68,7 +68,8 @@ test.describe('MeshSpace workspace', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });
 
-  test('has no serious or critical automated accessibility violations', async ({ page }) => {
+  test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -80,4 +81,30 @@ test.describe('MeshSpace workspace', () => {
       id, impact, description, elements: nodes.map((node) => node.target)
     }))).toEqual([]);
   });
+  test('Pixel 7 mobile layout and accessibility acceptance @mobile', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'This acceptance check runs only in Pixel 7 emulation.');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    await expect(page).toHaveTitle(/MeshSpace/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+
+    const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
+    await expect(viewport).toBeVisible();
+    await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const blocking = results.violations.filter((violation) =>
+      violation.impact === 'serious' || violation.impact === 'critical'
+    );
+    expect(blocking.map(({ id, impact, description, nodes }) => ({
+      id, impact, description, elements: nodes.map((node) => node.target)
+    }))).toEqual([]);
+  });
+
 });
