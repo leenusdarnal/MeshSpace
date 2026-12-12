@@ -41,6 +41,7 @@
   let hasCadTools = $state(true);
   let rotationEnabled = $state(true);
   let cameraHalfHeight = 43;
+  let rotationBeforeMeasure = false;
   let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
@@ -97,6 +98,8 @@
         environmentGenerator.dispose();
 
         controls = new controlsModule.OrbitControls(camera, renderer.domElement);
+        renderer.domElement.setAttribute('role', 'img');
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D viewport. Drag to orbit and pinch or scroll to zoom.');
         renderer.domElement.addEventListener('pointerdown', handleMeasurePointerDown);
         renderer.domElement.addEventListener('pointerup', handleMeasurePointerUp);
         renderer.domElement.addEventListener('pointercancel', handleMeasurePointerCancel);
@@ -214,6 +217,7 @@
     camera.zoom = 1;
     controls.minZoom = 0.45;
     controls.maxZoom = 8;
+    camera.zoom = 1;
     camera.near = 0.1;
     camera.far = maxDim * 20;
     camera.up.set(0, 1, 0);
@@ -221,8 +225,8 @@
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
-    controls.autoRotate = true;
-    rotationEnabled = true;
+    controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rotationEnabled = controls.autoRotate;
     controls.update();
     controls.saveState();
     viewPreset = 'iso';
@@ -234,6 +238,8 @@
     const extent = bounds.getSize(new threeRuntime.Vector3());
     const distance = Math.max(extent.x, extent.y, extent.z, 65) * 3.5;
     camera.up.set(0, 1, 0);
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
     if (view === 'top') {
       camera.position.set(0, distance, 0.001);
       camera.up.set(0, 0, -1);
@@ -263,6 +269,14 @@
   function toggleMeasureMode() {
     measureMode = !measureMode;
     controls.enabled = !measureMode;
+    if (measureMode) {
+      rotationBeforeMeasure = controls.autoRotate;
+      controls.autoRotate = false;
+      rotationEnabled = false;
+    } else {
+      controls.autoRotate = rotationBeforeMeasure;
+      rotationEnabled = rotationBeforeMeasure;
+    }
     measurePointerDown = null;
     measurePrompt = measureMode
       ? 'Tap a point on the model to set the first endpoint.'
@@ -404,7 +418,11 @@
       sectionOffset = 0;
       sectionMaterialState.clear();
       activeObject.traverse((child) => {
-        if (!(child instanceof threeRuntime!.Mesh)) return;
+        if (
+          !(child instanceof threeRuntime!.Mesh) &&
+          !(child instanceof threeRuntime!.Line) &&
+          !(child instanceof threeRuntime!.Points)
+        ) return;
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const material of materials) {
           if (sectionMaterialState.has(material)) continue;
@@ -621,7 +639,7 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
-          <div class="absolute right-3 top-3 z-20 flex flex-wrap justify-end gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+          <div class="absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
             {#if hasCadTools}
               <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control">{technicalView ? 'CAD on' : 'CAD'}</button>
             {/if}
@@ -629,7 +647,7 @@
             <button onclick={() => setSectionEnabled(!sectionEnabled)} aria-pressed={sectionEnabled} class:cad-active={sectionEnabled} class="cad-control" disabled={!isReady}>Clip</button>
           </div>
           {#if measureMode || measuredDistance}
-            <div class="absolute left-3 top-[62px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
+            <div class="absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
               <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
               <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
               {#if measuredDistance}
@@ -651,7 +669,7 @@
             </div>
           {/if}
           {#if technicalView}
-            <div class="absolute left-3 top-[62px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
+            <div class="absolute left-3 top-[100px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
               <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
               <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
               <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
@@ -693,7 +711,7 @@
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
           <div class="absolute bottom-4 right-4 flex gap-2">
-            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>{rotationEnabled ? 'Ⅱ Pause rotation' : '↻ Auto rotate'}</button>
+            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Ⅱ Pause rotation' : '↻ Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
             <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">↧ PNG</button>
           </div>
