@@ -56,7 +56,11 @@ self.addEventListener('fetch', (event) => {
         try {
           const response = await fetch(request);
           if (response.ok && response.type === 'basic') {
-            await cache.put(request, response.clone());
+            try {
+              await cache.put(request, response.clone());
+            } catch {
+              // Keep the live response usable if the browser's cache quota is exhausted.
+            }
           }
           return response;
         } catch {
@@ -87,7 +91,11 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(request);
         if (response.ok && response.type === 'basic') {
-          await cache.put(request, response.clone());
+          try {
+            await cache.put(request, response.clone());
+          } catch {
+            // Caching is best-effort; do not turn a successful network response into an error.
+          }
         }
         return response;
       } catch {
