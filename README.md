@@ -8,6 +8,7 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 
 - Responsive viewer shell with a Three.js viewport.
 - Orbit, zoom, bounded orthographic zoom, camera reset and isometric/top/front/right view presets.
+- Two selectable built-in starter designs: the plain gold bangle and an image-based twin wrapped-gold-hoop reconstruction.
 - Two-point surface distance and three-point angle measurement. GLB/GLTF distance readouts use millimetres (with mm/cm/in display options), while OBJ/STL remain explicitly labelled in source units.
 - Adjustable X/Y/Z clipping plane for interior inspection. The clipping tool hides one side of the plane and does not generate closed section caps.
 - Export the rendered viewport as a PNG snapshot.
