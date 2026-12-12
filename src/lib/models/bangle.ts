@@ -89,6 +89,8 @@ function createDimensionLines(
 export function createBangleCadAnnotations(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'Bangle CAD dimensions';
+  // Keep annotation coordinates aligned with the preview mesh's local XY ring plane.
+  group.rotation.x = Math.PI / 2;
 
   const outer: number[] = [];
   const inner: number[] = [];
