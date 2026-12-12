@@ -181,9 +181,9 @@ export function estimateObjGeometryBudget(text: string): GeometryBudget {
   for (const match of text.matchAll(/^[ \t]*f[ \t]+([^\r\n]+)/gm)) {
     const face = match[1]?.trim();
     if (!face) continue;
-    const faceVertexCount = face.split(/[ \t]+/).length;
+    let faceVertexCount = 0;
+    for (const _token of face.matchAll(/\S+/g)) faceVertexCount += 1;
     if (faceVertexCount < 3) continue;
-    primitiveCount += 1;
     triangleCount += faceVertexCount - 2;
   }
 
