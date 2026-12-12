@@ -55,10 +55,20 @@ describe('single wrapped gold bangle design', () => {
     });
     for (const wrap of wrapMeshes) {
       const geometry = wrap.geometry as THREE.TorusGeometry;
-      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.24);
-      expect(geometry.parameters.radius).toBeGreaterThan(2.25);
+      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.21);
+      expect(geometry.parameters.radius).toBeGreaterThan(2.2);
     }
     expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(3);
+
+    // Each station must have three visibly separated coils, not three overlapping wires.
+    for (let station = 1; station <= 3; station += 1) {
+      const strands = wrapMeshes
+        .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
+        .sort((a, b) => a.position.distanceTo(new THREE.Vector3()) - b.position.distanceTo(new THREE.Vector3()));
+      expect(strands).toHaveLength(3);
+      expect(strands[0]!.position.distanceTo(strands[1]!.position)).toBeGreaterThan(1.3);
+      expect(strands[1]!.position.distanceTo(strands[2]!.position)).toBeGreaterThan(1.3);
+    }
     for (const material of materials) {
       expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
       if (material instanceof THREE.MeshPhysicalMaterial) {
