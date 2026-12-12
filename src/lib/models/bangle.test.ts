@@ -17,6 +17,7 @@ describe('supplied bangle preview reconstruction', () => {
     expect(BANGLE_DIMENSIONS.centrelineDiameter).toBe(61.5);
 
     geometry.dispose();
-    mesh.material.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    materials.forEach((material) => material.dispose());
   });
 });
