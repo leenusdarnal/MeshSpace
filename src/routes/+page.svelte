@@ -22,6 +22,8 @@
   let error = $state('');
   let isReady = $state(false);
   let modelStats = $state<ModelStats | null>(null);
+  let modelDimensionNote = $state('The first bangle preview uses the supplied nominal CAD dimensions in millimetres.');
+  let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
   let storageAvailable = $state(true);
@@ -183,6 +185,14 @@
       scene.add(object);
       frameObject(object);
       modelStats = inspectModelFn(object);
+      const format = file.name.split('.').pop()?.toLowerCase();
+      if (format === 'glb' || format === 'gltf') {
+        modelDimensionNote = 'glTF dimensions are converted from metres to millimetres. OBJ and STL files retain source units because those formats do not standardize units.';
+        dimensionAxisLabels = ['X · mm', 'Y · mm', 'Z · mm'];
+      } else {
+        modelDimensionNote = 'OBJ and STL do not standardize measurement units. Values are shown in the source model units.';
+        dimensionAxisLabels = ['X · source', 'Y · source', 'Z · source'];
+      }
       selectedName = file.name;
       fileName = file.name;
       if (saveToLibrary) {
@@ -345,11 +355,11 @@
           <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
             <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Model inspector</p>
             <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Geometry at a glance</h2>
-            <p class="mt-2 text-[11px] leading-5 text-[#92909b]">Bangle preview is built from the supplied nominal CAD dimensions. Values below are millimetres, not manufacturing tolerances.</p>
+            <p class="mt-2 text-[11px] leading-5 text-[#92909b]">{modelDimensionNote}</p>
             <div class="mt-4 grid grid-cols-3 gap-2">
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Outer X · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Section · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Outer Z · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[0]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[1]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[2]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/[.07] pt-3">
               <div><dt class="text-[10px] text-[#777580]">Meshes</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.meshCount)}</dd></div>
