@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertMillimetres, formatMeasuredDistance } from './measurement';
+import { calculateAngleDegrees, convertMillimetres, formatMeasuredDistance } from './measurement';
 
 describe('measurement formatting', () => {
   it('formats millimetres, centimetres and inches from the same model distance', () => {
@@ -17,5 +17,19 @@ describe('measurement formatting', () => {
     expect(() => formatMeasuredDistance(Number.NaN, 'mm')).toThrow(RangeError);
     expect(() => formatMeasuredDistance(-1, 'mm')).toThrow(RangeError);
     expect(() => convertMillimetres(Number.POSITIVE_INFINITY, 'cm')).toThrow(RangeError);
+  });
+});
+
+describe('three-point angle measurement', () => {
+  it('calculates right, straight and acute angles at the second point', () => {
+    expect(calculateAngleDegrees({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })).toBeCloseTo(90);
+    expect(calculateAngleDegrees({ x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 })).toBeCloseTo(180);
+    expect(calculateAngleDegrees({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 0 })).toBeCloseTo(45);
+  });
+
+  it('rejects non-finite and zero-length angle arms', () => {
+    const origin = { x: 0, y: 0, z: 0 };
+    expect(() => calculateAngleDegrees(origin, origin, { x: 1, y: 0, z: 0 })).toThrow(RangeError);
+    expect(() => calculateAngleDegrees({ x: Number.NaN, y: 0, z: 0 }, origin, { x: 1, y: 0, z: 0 })).toThrow(RangeError);
   });
 });
