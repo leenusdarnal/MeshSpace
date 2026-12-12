@@ -7,7 +7,11 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 ## Current implementation
 
 - Responsive viewer shell with a Three.js viewport.
-- Orbit, zoom, auto-rotation and camera reset controls.
+- Orbit, zoom, bounded orthographic zoom, camera reset and isometric/top/front/right view presets.
+- Surface-to-surface point measurement with unit-aware readouts: GLB/GLTF use millimetres (with mm/cm/in display options), while OBJ/STL remain explicitly labelled in source units.
+- Adjustable X/Y/Z clipping plane for interior inspection. The clipping tool hides one side of the plane and does not generate closed section caps.
+- Export the rendered viewport as a PNG snapshot.
+- Touch-friendly inspection controls and reduced-motion-aware default rotation.
 - Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit).
 - Drag-and-drop import.
 - Save imported models to a device-local IndexedDB library and reopen or remove saved entries.
