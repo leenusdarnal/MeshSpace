@@ -13,7 +13,11 @@ function padToFour(bytes: Uint8Array, padding: number): Uint8Array {
 }
 
 function createTriangleGlb(
-  overrides: { buffers?: Array<{ byteLength: number; uri?: string }>; images?: Array<{ uri?: string }> } = {}
+  overrides: {
+    buffers?: Array<{ byteLength: number; uri?: string }>;
+    images?: Array<{ uri?: string }>;
+    accessors?: Array<{ count: number; componentType: number; type: string }>;
+  } = {}
 ): File {
   const binary = new ArrayBuffer(44);
   const view = new DataView(binary);
@@ -98,6 +102,16 @@ describe('model file importer', () => {
   it('rejects GLB files that reference external textures before parsing', async () => {
     const file = createTriangleGlb({ images: [{ uri: 'https://example.invalid/texture.png' }] });
     await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/);
+  });
+
+  it('rejects GLB geometry above the decoded vertex budget before parsing', async () => {
+    const file = createTriangleGlb({
+      accessors: [
+        { count: 3, componentType: 5123, type: 'SCALAR' },
+        { count: 1_000_001, componentType: 5126, type: 'VEC3' }
+      ]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/safe import limits.*vertices/i);
   });
 
   it('parses OBJ quad faces as renderable triangles', async () => {

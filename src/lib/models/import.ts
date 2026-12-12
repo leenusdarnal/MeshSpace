@@ -3,6 +3,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { MAX_MODEL_FILE_SIZE } from './library';
+import {
+  estimateGltfGeometryBudget,
+  estimateObjGeometryBudget,
+  estimateStlGeometryBudget
+} from './resource-budget';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
@@ -12,6 +17,19 @@ type GltfDocument = {
   asset?: { version?: string };
   buffers?: Array<{ uri?: string }>;
   images?: Array<{ uri?: string }>;
+  accessors?: Array<{
+    count?: number;
+    componentType?: number;
+    type?: string;
+    sparse?: { count?: number; indices?: { componentType?: number } };
+  }>;
+  meshes?: Array<{
+    primitives?: Array<{
+      attributes?: Record<string, number>;
+      indices?: number;
+      mode?: number;
+    }>;
+  }>;
 };
 
 async function createGltfLoader(): Promise<GLTFLoader> {
@@ -56,15 +74,18 @@ function parseGltfDocument(text: string): GltfDocument {
   }
 }
 
-function ensureSelfContainedGltf(text: string): void {
-  ensureSelfContainedGltfDocument(parseGltfDocument(text), true);
+function ensureSelfContainedGltf(text: string): GltfDocument {
+  const document = parseGltfDocument(text);
+  ensureSelfContainedGltfDocument(document, true);
+  estimateGltfGeometryBudget(document);
+  return document;
 }
 
 /**
  * Validates the GLB container and its JSON resource references before handing
  * the bytes to Three.js. GLTFLoader can otherwise resolve URI resources.
  */
-function ensureValidGlb(buffer: ArrayBuffer): void {
+function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   if (buffer.byteLength < 20) {
     throw new Error('This GLB file is incomplete.');
   }
@@ -100,6 +121,8 @@ function ensureValidGlb(buffer: ArrayBuffer): void {
   }
 
   ensureSelfContainedGltfDocument(document, false);
+  estimateGltfGeometryBudget(document);
+  return document;
 }
 
 function hasMesh(object: THREE.Object3D): boolean {
@@ -145,9 +168,13 @@ export async function loadModelFile(file: File): Promise<THREE.Object3D> {
     object = (await (await createGltfLoader()).parseAsync(text, '')).scene;
     object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'obj') {
-    object = new OBJLoader().parse(await file.text());
+    const text = await file.text();
+    estimateObjGeometryBudget(text);
+    object = new OBJLoader().parse(text);
   } else {
-    const geometry = new STLLoader().parse(await file.arrayBuffer());
+    const buffer = await file.arrayBuffer();
+    estimateStlGeometryBudget(buffer);
+    const geometry = new STLLoader().parse(buffer);
     if (!geometry.getAttribute('position')?.count) {
       geometry.dispose();
       throw new Error('This STL file does not contain any triangle geometry.');
