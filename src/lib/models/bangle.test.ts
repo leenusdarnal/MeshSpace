@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   BANGLE_DIMENSIONS,
@@ -31,18 +32,14 @@ describe('supplied bangle preview reconstruction', () => {
     expect(annotations.visible).toBe(false);
     expect(annotations.children).toHaveLength(3);
     for (const child of annotations.children) {
-      expect(child.geometry.getAttribute('position').count).toBeGreaterThan(0);
+      expect(child).toBeInstanceOf(THREE.LineSegments);
+      if (child instanceof THREE.LineSegments) {
+        expect(child.geometry.getAttribute('position').count).toBeGreaterThan(0);
+        child.geometry.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => material.dispose());
+      }
     }
-    annotations.traverse((child) => {
-      if (child instanceof Object && 'geometry' in child) {
-        const geometry = (child as { geometry?: { dispose: () => void } }).geometry;
-        geometry?.dispose();
-      }
-      if ('material' in child) {
-        const material = (child as { material?: { dispose: () => void } }).material;
-        material?.dispose();
-      }
-    });
   });
 
   it('creates a hidden wireframe overlay without changing mesh counts', () => {
