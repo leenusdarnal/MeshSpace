@@ -11,6 +11,8 @@ MeshSpace is a static SvelteKit application. Svelte renders the interface; Three
 - Import boundary: src/lib/models/import.ts validates size, extension and GLB structure, blocks external GLTF resource URLs, and parses supported formats before the active scene is replaced.
 - Model inspection: `src/lib/models/inspect.ts` derives world-space bounds and geometry counts; dimensions remain in scene units.
 - Local data: `src/lib/models/library.ts` stores source files in IndexedDB and exposes metadata-only list results. Model bytes remain on the current browser origin/device profile.
+- Offline delivery: the SvelteKit 3 service worker precaches versioned immutable build files, static assets and prerendered pages. Navigation is network-first with a cached app-shell fallback; same-origin static resources are cache-first.
+- PWA metadata: the web manifest and scalable icon are served from `static/` with relative start and scope URLs so the app remains correctly rooted at GitHub Pages `/MeshSpace`.
 - Delivery: GitHub Actions builds and publishes the static `build/` output.
 
 ## Deployment path
@@ -25,5 +27,6 @@ Unsupported extensions and files over the limit must be rejected before parsing.
 
 - IndexedDB quota and eviction behavior varies by browser; storage is not a backup and has no cross-device sync.
 - No server-side processing or account system.
+- Offline availability begins only after a successful online visit has installed and populated the service-worker cache. The worker caches application assets, not imported model files; model bytes remain in IndexedDB.
 - External GLTF resources and OBJ/MTL sidecars are intentionally not fetched by the single-file importer.
 - No browser automation or full device test suite yet.
