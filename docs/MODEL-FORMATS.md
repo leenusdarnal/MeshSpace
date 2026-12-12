@@ -2,8 +2,8 @@
 
 | Format | Current handling | Important limits |
 | --- | --- | --- |
-| GLB | Supported through Three.js GLTFLoader | glTF 2.0 binary; the file header and declared length are validated before parsing. Linear dimensions are converted from metres to millimetres in the viewer. |
-| GLTF | Supported only when all buffers and URI-based images are embedded as data URIs | External .bin, image and remote URLs are rejected. Linear dimensions are converted from metres to millimetres in the viewer. Export as GLB to package resources into one file. |
+| GLB | Supported through Three.js GLTFLoader with Meshopt decoder | glTF 2.0 binary; the file header and declared length are validated before parsing. `EXT_meshopt_compression` geometry is supported. Linear dimensions are converted from metres to millimetres in the viewer. |
+| GLTF | Supported through Three.js GLTFLoader with Meshopt decoder when all buffers and URI-based images are embedded as data URIs | External .bin, image and remote URLs are rejected. `EXT_meshopt_compression` geometry is supported. Linear dimensions are converted from metres to millimetres in the viewer. Export as GLB to package resources into one file. |
 | OBJ | Geometry parsed through OBJLoader, including polygon faces such as quads | OBJ material libraries (.mtl) and external texture files are not loaded. Units are not standardized; values remain in source units. |
 | STL | ASCII and binary triangle meshes parsed through STLLoader | File units are not standardized; values remain in source units and embedded per-face colours are not preserved. |
 | STEP / STP | Not supported | CAD B-rep solid format; requires a dedicated CAD import/triangulation engine. Export as GLB, STL or OBJ for viewing. |
@@ -18,6 +18,7 @@ The initial scene uses a deterministic, generated reconstruction of the supplied
 
 - The camera uses orthographic projection for consistent CAD-style proportions, with isometric, top, front and right presets. Zoom is bounded to avoid losing the model.
 - Surface measurement uses mesh ray-picking and reports straight-line distance between two selected surface points. GLB/GLTF linear dimensions are displayed in millimetres and can be converted for display to centimetres or inches. OBJ/STL have no standardized unit declaration, so measurements are labelled in source units rather than assuming millimetres.
+- The Model Browser lists mesh objects and lets users show or hide individual meshes or restore all mesh visibility. It is a mesh-level visibility list, not a full CAD assembly hierarchy.
 - The clipping tool applies a movable world-space plane on X, Y or Z. Geometry on the negative side is hidden. It is a visual inspection aid only: it does not create a capped, watertight section solid and should not be used as a manufacturing drawing.
 - PNG export captures the rendered 3D viewport, not the surrounding application interface.
 - The bangle-specific CAD detail overlay is a static dimension-guide aid for the initial reconstructed bangle. Those nominal values do not automatically apply to imported models.
