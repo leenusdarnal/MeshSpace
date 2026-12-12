@@ -14,6 +14,15 @@
 
 The initial scene uses a deterministic, generated reconstruction of the supplied bangle rather than embedding the uploaded GLB binary. It matches the source's nominal torus dimensions (65 mm outer diameter, 58 mm inner diameter, 3.5 mm section) and mesh density (24,576 vertices and 49,152 triangles). Its material uses the source GLB's inspected PBR base colour, metallic factor and roughness. This is a faithful preview reconstruction, not a byte-for-byte import of the supplied file; the original GLB remains available as a separate test fixture.
 
+## Viewer inspection tools
+
+- The camera uses orthographic projection for consistent CAD-style proportions, with isometric, top, front and right presets. Zoom is bounded to avoid losing the model.
+- Surface measurement uses mesh ray-picking and reports straight-line distance between two selected surface points. GLB/GLTF linear dimensions are displayed in millimetres and can be converted for display to centimetres or inches. OBJ/STL have no standardized unit declaration, so measurements are labelled in source units rather than assuming millimetres.
+- The clipping tool applies a movable world-space plane on X, Y or Z. Geometry on the negative side is hidden. It is a visual inspection aid only: it does not create a capped, watertight section solid and should not be used as a manufacturing drawing.
+- PNG export captures the rendered 3D viewport, not the surrounding application interface.
+- The bangle-specific CAD detail overlay is a static dimension-guide aid for the initial reconstructed bangle. Those nominal values do not automatically apply to imported models.
+- The viewer honours the operating system's reduced-motion preference by disabling automatic rotation at startup.
+
 ## Import safeguards
 
 - The source file must be non-empty and no larger than 80 MB.
