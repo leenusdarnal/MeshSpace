@@ -6,7 +6,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
+  // WebGL + mobile emulation is memory-intensive on GitHub-hosted runners.
+  // Keep CI contexts sequential to avoid Chromium context-creation races.
+  workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL,
