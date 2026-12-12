@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_MODEL_VERTICES,
+  enforceGeometryBudget,
+  estimateGltfGeometryBudget,
+  estimateObjGeometryBudget,
+  estimateStlGeometryBudget
+} from './resource-budget';
+
+describe('model geometry resource budgets', () => {
+  it('estimates GLTF vertex and triangle counts from primitive accessors', () => {
+    const budget = estimateGltfGeometryBudget({
+      accessors: [
+        { count: 3, componentType: 5126, type: 'VEC3' },
+        { count: 3, componentType: 5123, type: 'SCALAR' }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+    });
+
+    expect(budget).toMatchObject({
+      vertexCount: 3,
+      triangleCount: 1,
+      primitiveCount: 1
+    });
+    expect(budget.estimatedBytes).toBeGreaterThan(0);
+  });
+
+  it('rejects GLTF accessors whose decoded vertex count exceeds the limit', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [
+          { count: MAX_MODEL_VERTICES + 1, componentType: 5126, type: 'VEC3' },
+          { count: 3, componentType: 5123, type: 'SCALAR' }
+        ],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+      })
+    ).toThrow(/safe import limits.*vertices/i);
+  });
+
+  it('counts OBJ polygon faces as triangulated geometry', () => {
+    const budget = estimateObjGeometryBudget(
+      'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'
+    );
+
+    expect(budget).toMatchObject({
+      vertexCount: 6,
+      triangleCount: 2,
+      primitiveCount: 1
+    });
+  });
+
+  it('rejects OBJ files with excessive triangulated face counts', () => {
+    const face = Array.from({ length: 1_000_004 }, (_, index) => String(index + 1)).join(' ');
+    expect(() => estimateObjGeometryBudget(`f ${face}\n`)).toThrow(/safe import limits/i);
+  });
+
+  it('estimates binary STL triangles from its header', () => {
+    const buffer = new ArrayBuffer(134);
+    new DataView(buffer).setUint32(80, 1, true);
+
+    expect(estimateStlGeometryBudget(buffer)).toMatchObject({
+      vertexCount: 3,
+      triangleCount: 1,
+      primitiveCount: 1
+    });
+  });
+
+  it('estimates ASCII STL triangles from facet and vertex records', () => {
+    const text = [
+      'solid triangle',
+      'facet normal 0 0 1',
+      'outer loop',
+      'vertex 0 0 0',
+      'vertex 1 0 0',
+      'vertex 0 1 0',
+      'endloop',
+      'endfacet',
+      'endsolid triangle'
+    ].join('\n');
+
+    expect(estimateStlGeometryBudget(new TextEncoder().encode(text).buffer)).toMatchObject({
+      vertexCount: 3,
+      triangleCount: 1,
+      primitiveCount: 1
+    });
+  });
+
+  it('rejects invalid or non-finite budget metadata', () => {
+    expect(() =>
+      enforceGeometryBudget({
+        vertexCount: -1,
+        triangleCount: 0,
+        primitiveCount: 0,
+        estimatedBytes: 0
+      })
+    ).toThrow(/invalid geometry metadata/i);
+
+    expect(() =>
+      enforceGeometryBudget({
+        vertexCount: 0,
+        triangleCount: 0,
+        primitiveCount: 0,
+        estimatedBytes: Number.POSITIVE_INFINITY
+      })
+    ).toThrow(/invalid geometry metadata/i);
+  });
+});
