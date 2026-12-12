@@ -18,7 +18,12 @@
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
   let cadAnnotations: THREE.Group | undefined;
-  let bangleWireframe: THREE.LineSegments | undefined;
+  let bangleWireframe: THREE.Object3D | undefined;
+  let createBanglePreviewFn: (() => THREE.Mesh) | undefined;
+  let createBangleWireframeFn: ((mesh: THREE.Mesh) => THREE.LineSegments) | undefined;
+  let createCadAnnotationsFn: (() => THREE.Group) | undefined;
+  let createTwinDesignFn: (() => THREE.Group) | undefined;
+  let createTwinWireframeFn: ((model: THREE.Group) => THREE.Group) | undefined;
   let environmentTexture: THREE.Texture | undefined;
   let raycaster: THREE.Raycaster;
   let sectionPlane: THREE.Plane | undefined;
@@ -43,6 +48,7 @@
   let rotationEnabled = $state(true);
   let cameraHalfHeight = 43;
   let rotationBeforeMeasure = false;
+  let selectedDesign = $state<'plain-bangle' | 'twin-gold-hoops' | 'custom'>('plain-bangle');
   let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
@@ -66,12 +72,13 @@
 
     async function initializeViewer() {
       try {
-        const [three, controlsModule, importModule, inspectorModule, bangleModule, environmentModule] = await Promise.all([
+        const [three, controlsModule, importModule, inspectorModule, bangleModule, twinHoopModule, environmentModule] = await Promise.all([
           import('three'),
           import('three/addons/controls/OrbitControls.js'),
           import('../lib/models/import'),
           import('../lib/models/inspect'),
           import('../lib/models/bangle'),
+          import('../lib/models/twin-gold-hoops'),
           import('three/addons/environments/RoomEnvironment.js')
         ]);
         if (destroyed) return;
@@ -80,6 +87,11 @@
         loadModelFileFn = importModule.loadModelFile;
         disposeModelFn = importModule.disposeModel;
         inspectModelFn = inspectorModule.inspectModel;
+        createBanglePreviewFn = bangleModule.createBanglePreview;
+        createBangleWireframeFn = bangleModule.createBangleWireframe;
+        createCadAnnotationsFn = bangleModule.createBangleCadAnnotations;
+        createTwinDesignFn = twinHoopModule.createTwinGoldHoopDesign;
+        createTwinWireframeFn = twinHoopModule.createTwinGoldHoopWireframe;
 
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
@@ -127,14 +139,7 @@
         grid.position.y = -2.2;
         scene.add(grid);
 
-        const bangle = bangleModule.createBanglePreview();
-        bangleWireframe = bangleModule.createBangleWireframe(bangle);
-        cadAnnotations = bangleModule.createBangleCadAnnotations();
-        scene.add(bangle, cadAnnotations);
-        activeObject = bangle;
-        modelStats = inspectModelFn(bangle);
-        refreshModelParts(bangle);
-        frameObject(bangle);
+        selectStarterDesign('plain-bangle');
 
         const resize = () => {
           if (!renderer) return;
@@ -263,6 +268,63 @@
     rotationEnabled = view === 'iso';
     controls.update();
     viewPreset = view;
+  }
+
+  function selectStarterDesign(design: 'plain-bangle' | 'twin-gold-hoops') {
+    if (
+      !isReady && (!createBanglePreviewFn || !createTwinDesignFn)
+    ) {
+      // Initialization calls this after all modules and viewer controls are ready.
+      if (!createBanglePreviewFn || !createTwinDesignFn || !inspectModelFn) return;
+    }
+    if (!threeRuntime || !inspectModelFn || !createBanglePreviewFn || !createTwinDesignFn) return;
+
+    clearMeasurement();
+    setSectionEnabled(false);
+    measureMode = false;
+    controls.enabled = true;
+    if (activeObject) {
+      scene.remove(activeObject);
+      disposeModelFn?.(activeObject);
+      activeObject = undefined;
+    }
+    if (cadAnnotations) {
+      scene.remove(cadAnnotations);
+      disposeModelFn?.(cadAnnotations);
+      cadAnnotations = undefined;
+    }
+
+    technicalView = false;
+    hasCadTools = true;
+    selectedDesign = design;
+    fileName = '';
+    error = '';
+    notice = '';
+
+    if (design === 'plain-bangle') {
+      const bangle = createBanglePreviewFn();
+      activeObject = bangle;
+      bangleWireframe = createBangleWireframeFn?.(bangle);
+      cadAnnotations = createCadAnnotationsFn?.();
+      selectedName = 'Plain Gold Bangle';
+      measurementUnit = 'mm';
+      modelDimensionNote = 'Image-based reconstruction of the supplied bangle. The preview matches its nominal dimensions and inspected GLB mesh density; the original GLB binary is not embedded.';
+      dimensionAxisLabels = ['Outer X · mm', 'Section · mm', 'Outer Z · mm'];
+    } else {
+      const twinHoops = createTwinDesignFn();
+      activeObject = twinHoops;
+      bangleWireframe = createTwinWireframeFn?.(twinHoops);
+      selectedName = 'Twin Wrapped Gold Bangles';
+      measurementUnit = 'source';
+      modelDimensionNote = 'Visual reconstruction from the reference photograph: two overlapping rounded gold hoops with three groups of triple wire-wrap details on each hoop. No physical measurements were supplied, so dimensions are illustrative model units only.';
+      dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
+    }
+
+    scene.add(activeObject);
+    if (cadAnnotations) scene.add(cadAnnotations);
+    modelStats = inspectModelFn(activeObject);
+    refreshModelParts(activeObject);
+    frameObject(activeObject);
   }
 
   function refreshModelParts(object: THREE.Object3D) {
@@ -594,6 +656,7 @@
       bangleWireframe = undefined;
       technicalView = false;
       hasCadTools = false;
+      selectedDesign = 'custom';
       activeObject = object;
       scene.add(object);
       frameObject(object);
@@ -770,10 +833,17 @@
           {/if}
           {#if technicalView}
             <div class="absolute left-3 top-[100px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
-              <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
-              <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
-              <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
+              {#if selectedDesign === 'plain-bangle'}
+                <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
+                <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
+                <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
+              {:else if selectedDesign === 'twin-gold-hoops'}
+                <span class="cad-measure measure-outer">PAIR <strong>2 hoops</strong></span>
+                <span class="cad-measure measure-inner">DETAIL <strong>triple wraps</strong></span>
+                <span class="cad-measure measure-section">FINISH <strong>polished gold</strong></span>
+              {/if}
             </div>
+            {#if selectedDesign === 'plain-bangle'}
             <div class="absolute bottom-16 right-3 z-20 hidden w-[116px] sm:block rounded-xl border border-white/10 bg-[#101114e8] p-2.5 shadow-xl backdrop-blur-md">
               <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a99bdf]">Section A–A</p>
               <svg viewBox="0 0 92 66" class="mt-1 w-full" role="img" aria-label="Schematic circular bangle section, 3.50 millimetres diameter">
@@ -784,6 +854,7 @@
               </svg>
               <p class="text-[8px] leading-3 text-[#777580]">Section schematic · not to scale</p>
             </div>
+            {/if}
           {/if}
           {#if sectionEnabled}
             <div class="absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
