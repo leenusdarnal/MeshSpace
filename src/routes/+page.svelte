@@ -1,12 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { createModelLibrary, MAX_MODEL_FILE_SIZE, type ModelSummary } from '../lib/models/library';
+  import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import * as THREE from 'three';
   import { inspectModel, type ModelStats } from '../lib/models/inspect';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-  import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+  import { loadModelFile, disposeModel } from '../lib/models/import';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -85,8 +83,11 @@
       controls.dispose();
       renderer?.dispose();
       renderer?.domElement.remove();
-      geometry.dispose();
-      material.dispose();
+      if (activeObject) {
+        scene.remove(activeObject);
+        disposeModel(activeObject);
+        activeObject = undefined;
+      }
     };
   });
 
@@ -119,39 +120,11 @@
   async function loadFile(file: File, saveToLibrary = true) {
     error = '';
     notice = '';
-    if (file.size > MAX_MODEL_FILE_SIZE) {
-      error = 'This file is larger than the 80 MB import limit.';
-      return;
-    }
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (!['glb', 'gltf', 'obj', 'stl'].includes(ext ?? '')) {
-      error = 'Choose a GLB, GLTF, OBJ or STL file.';
-      return;
-    }
-    const url = URL.createObjectURL(file);
     try {
-      let object: THREE.Object3D;
-      if (ext === 'glb' || ext === 'gltf') {
-        object = (await new GLTFLoader().loadAsync(url)).scene;
-      } else if (ext === 'obj') {
-        object = new OBJLoader().parse(await file.text());
-      } else if (ext === 'stl') {
-        const geometry = new STLLoader().parse(await file.arrayBuffer());
-        geometry.computeVertexNormals();
-        object = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 }));
-      } else {
-        error = 'Choose a GLB, GLTF, OBJ or STL file.';
-        return;
-      }
+      const object = await loadModelFile(file);
       if (activeObject) {
         scene.remove(activeObject);
-        activeObject.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.geometry.dispose();
-            const materials = Array.isArray(child.material) ? child.material : [child.material];
-            materials.forEach((material) => material.dispose());
-          }
-        });
+        disposeModel(activeObject);
       }
       activeObject = object;
       scene.add(object);
@@ -176,8 +149,6 @@
       }
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'The model could not be loaded.';
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
 
@@ -294,7 +265,7 @@
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Your models, close at hand.</h2>
           <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved in this browser on this device. Nothing is uploaded. Browser data can be cleared, so keep your original files too.</p>
           <button onclick={() => fileInput.click()} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
-          <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
+          <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl,.step,.stp" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
           {#if error}<p role="alert" class="mt-3 break-words text-xs leading-5 text-[#ff9e9e]">{error}</p>{/if}
           {#if notice}<p aria-live="polite" class="mt-3 break-words text-xs leading-5 text-[#c1b7e8]">{notice}</p>{/if}
           {#if !storageAvailable}<p class="mt-3 text-xs leading-5 text-[#f2c58b]">Local library is unavailable. You can still open a model for this session.</p>{/if}

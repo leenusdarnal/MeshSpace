@@ -18,10 +18,10 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 ## Format limitations
 
 - GLB is the recommended format for a self-contained model.
-- GLTF works when its referenced resources are embedded or otherwise resolvable by the browser. Selecting a single .gltf file does not automatically package adjacent buffers or textures.
+- GLTF is accepted only when buffers and URI-based images are embedded. External .bin buffers and texture URLs are rejected; export as GLB instead.
 - OBJ geometry is supported. Separate MTL/material sidecars are not loaded yet.
 - STL is displayed with a neutral material; file-provided colours are not preserved.
-- FBX and STEP are not supported for direct in-browser rendering.
+- STEP/STP and FBX are not supported for direct in-browser rendering. Export CAD solids to GLB, STL or OBJ first.
 
 See [format support](docs/MODEL-FORMATS.md) for the capability matrix and known limitations.
 

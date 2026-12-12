@@ -13,13 +13,14 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 - Malformed model data causing parser exceptions or browser crashes.
 - Large or highly complex geometry exhausting memory or GPU resources.
-- Unexpected remote resource references in GLTF/GLTF assets causing network access.
+- Malformed GLTF files attempting to resolve external buffer or texture URLs.
 - Embedded metadata containing misleading names or unsafe text.
 - Long-running parse operations making the interface unresponsive.
 
 ## Mitigations in scope
 
-- Enforce file extension allow-list and an 80 MB source-file limit before parsing.
+- Enforce a file extension allow-list, non-empty input and an 80 MB source-file limit before parsing.
+- Validate the GLB 2.0 header and reject standalone GLTF files that reference external resources.
 - Keep model files local and do not upload them.
 - Enforce the same extension and 80 MB size checks before saving in IndexedDB.
 - Treat IndexedDB as device-local convenience storage, not backup; browser quota and eviction can remove stored models.

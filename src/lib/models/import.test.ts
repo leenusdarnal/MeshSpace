@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { inspectModel } from './inspect';
+import { loadModelFile } from './import';
+import { MAX_MODEL_FILE_SIZE } from './library';
+
+function padToFour(bytes: Uint8Array, padding: number): Uint8Array {
+  const paddedLength = Math.ceil(bytes.length / 4) * 4;
+  const result = new Uint8Array(paddedLength);
+  result.fill(padding);
+  result.set(bytes);
+  return result;
+}
+
+function createTriangleGlb(): File {
+  const binary = new ArrayBuffer(44);
+  const view = new DataView(binary);
+  [0, 1, 2].forEach((index, offset) => view.setUint16(offset * 2, index, true));
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  positions.forEach((value, index) => view.setFloat32(8 + index * 4, value, true));
+
+  const document = {
+    asset: { version: '2.0', generator: 'MeshSpace import test' },
+    buffers: [{ byteLength: binary.byteLength }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 6, target: 34963 },
+      { buffer: 0, byteOffset: 8, byteLength: 36, target: 34962 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5123, count: 3, type: 'SCALAR', min: [0], max: [2] },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 1 }, indices: 0 }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0
+  };
+
+  const json = padToFour(new TextEncoder().encode(JSON.stringify(document)), 0x20);
+  const bin = padToFour(new Uint8Array(binary), 0);
+  const totalLength = 12 + 8 + json.length + 8 + bin.length;
+  const glb = new ArrayBuffer(totalLength);
+  const output = new DataView(glb);
+  const bytes = new Uint8Array(glb);
+
+  output.setUint32(0, 0x46546c67, true);
+  output.setUint32(4, 2, true);
+  output.setUint32(8, totalLength, true);
+  output.setUint32(12, json.length, true);
+  bytes.set([0x4a, 0x53, 0x4f, 0x4e], 16);
+  bytes.set(json, 20);
+
+  const binHeader = 20 + json.length;
+  output.setUint32(binHeader, bin.length, true);
+  bytes.set([0x42, 0x49, 0x4e, 0x00], binHeader + 4);
+  bytes.set(bin, binHeader + 8);
+
+  return new File([glb], 'triangle.glb', { type: 'model/gltf-binary' });
+}
+
+function createBinaryStl(): File {
+  const buffer = new ArrayBuffer(134);
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  new TextEncoder().encode('MeshSpace binary STL test').forEach((value, index) => {
+    bytes[index] = value;
+  });
+  view.setUint32(80, 1, true);
+  const values = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0];
+  values.forEach((value, index) => view.setFloat32(84 + index * 4, value, true));
+  view.setUint16(132, 0, true);
+  return new File([buffer], 'triangle.stl', { type: 'model/stl' });
+}
+
+describe('model file importer', () => {
+  it('parses a valid GLB and returns renderable geometry', async () => {
+    const object = await loadModelFile(createTriangleGlb());
+    expect(inspectModel(object)).toMatchObject({
+      width: 1,
+      height: 1,
+      depth: 0,
+      meshCount: 1,
+      vertexCount: 3,
+      triangleCount: 1
+    });
+  });
+
+  it('parses OBJ quad faces as renderable triangles', async () => {
+    const file = new File(
+      ['v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'],
+      'quad.obj',
+      { type: 'text/plain' }
+    );
+    const object = await loadModelFile(file);
+    expect(inspectModel(object).meshCount).toBe(1);
+    expect(inspectModel(object).triangleCount).toBe(2);
+  });
+
+  it('parses a binary STL triangle', async () => {
+    const object = await loadModelFile(createBinaryStl());
+    expect(inspectModel(object)).toMatchObject({
+      meshCount: 1,
+      vertexCount: 3,
+      triangleCount: 1
+    });
+  });
+
+  it('rejects GLTF files that reference external resources', async () => {
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        buffers: [{ uri: 'model.bin', byteLength: 12 }],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'external.gltf',
+      { type: 'model/gltf+json' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/);
+  });
+
+  it('rejects malformed GLB headers before parsing', async () => {
+    const file = new File([new Uint8Array(32)], 'broken.glb');
+    await expect(loadModelFile(file)).rejects.toThrow(/valid glTF 2.0 binary/);
+  });
+
+  it('rejects STEP CAD files with an actionable conversion message', async () => {
+    const file = new File(['ISO-10303-21;'], 'part.step');
+    await expect(loadModelFile(file)).rejects.toThrow(/STEP CAD files are not supported/);
+  });
+
+  it('rejects unsupported, empty and oversized files before parsing', async () => {
+    await expect(loadModelFile(new File(['x'], 'part.fbx'))).rejects.toThrow(/Unsupported model format/);
+    await expect(loadModelFile(new File([], 'empty.obj'))).rejects.toThrow(/empty/);
+
+    const oversized = new File(['x'], 'large.glb');
+    Object.defineProperty(oversized, 'size', { value: MAX_MODEL_FILE_SIZE + 1 });
+    await expect(loadModelFile(oversized)).rejects.toThrow(/80 MB import limit/);
+  });
+
+  it('accepts uppercase file extensions', async () => {
+    const file = createTriangleGlb();
+    const uppercase = new File([await file.arrayBuffer()], 'TRIANGLE.GLB');
+    const object = await loadModelFile(uppercase);
+    expect(object).toBeInstanceOf(THREE.Object3D);
+  });
+});

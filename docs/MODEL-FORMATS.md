@@ -1,23 +1,33 @@
 # Model format support
 
-| Format | Initial handling | Known limitation |
+| Format | Current handling | Important limits |
 | --- | --- | --- |
-| GLB | Supported through Three.js GLTFLoader | Compressed assets may require optional decoders/plugins not configured in the first slice |
-| GLTF | Supported when referenced resources are embedded or resolvable | A single-file picker does not package external .bin buffers or textures |
-| OBJ | Geometry parsed through OBJLoader | MTL and texture sidecars are not imported |
-| STL | Geometry parsed through STLLoader | Neutral material; embedded colours are not preserved |
-| FBX | Not supported | No FBX loader in the initial build |
-| STEP | Not supported | Requires a CAD parser/conversion pipeline, not a mesh loader |
+| GLB | Supported through Three.js GLTFLoader | glTF 2.0 binary; the file header and declared length are validated before parsing. |
+| GLTF | Supported only when all buffers and URI-based images are embedded as data URIs | External .bin, image and remote URLs are rejected. Export as GLB to package resources into one file. |
+| OBJ | Geometry parsed through OBJLoader, including polygon faces such as quads | OBJ material libraries (.mtl) and external texture files are not loaded. |
+| STL | ASCII and binary triangle meshes parsed through STLLoader | File units are not standardized; embedded per-face colours are not preserved. |
+| STEP / STP | Not supported | CAD B-rep solid format; requires a dedicated CAD import/triangulation engine. Export as GLB, STL or OBJ for viewing. |
+| FBX | Not supported | No FBX loader is configured. |
 
-## Import limits
+## Import safeguards
 
-The initial client-side file limit is 80 MB. This is a guardrail, not a guarantee that every browser or device can parse a file of that size. Available memory and GPU limits vary.
+- The source file must be non-empty and no larger than 80 MB.
+- The extension is checked before any file contents are parsed.
+- GLB files must have a valid glTF 2.0 binary header and matching declared byte length.
+- Standalone GLTF files may only use embedded data URIs or buffer-view resources. This avoids unexpected network requests for missing sidecars.
+- A model must contain renderable mesh geometry. A successful parser response without a mesh is not treated as a successful import.
+- Loader failures do not replace the model already in the viewport.
+- STEP and STP are recognized explicitly and receive an actionable conversion message rather than a generic unsupported-file error.
+
+The size limit is a guardrail, not a guarantee that every browser or device can parse a file of that size. Available memory and GPU limits vary. Treat imported model files as untrusted.
 
 ## Recommended interchange
 
-Use self-contained GLB when possible. It packages scene resources into a single file and reduces missing-sidecar problems.
+Use self-contained GLB when possible. It packages scene resources into a single file, preserves PBR material data and avoids separate .bin, .mtl or texture sidecars.
 
-Loader capability references:
+## Loader references
+
 - [Three.js GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)
 - [Three.js OBJLoader](https://threejs.org/docs/pages/OBJLoader.html)
 - [Three.js STLLoader](https://threejs.org/docs/pages/STLLoader.html)
+- [ForgeKit Quality Gates](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/QUALITY-GATES.md)
