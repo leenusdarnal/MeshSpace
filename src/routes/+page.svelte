@@ -4,6 +4,7 @@
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
+  import { formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -19,6 +20,22 @@
   let cadAnnotations: THREE.Group | undefined;
   let bangleWireframe: THREE.LineSegments | undefined;
   let environmentTexture: THREE.Texture | undefined;
+  let raycaster: THREE.Raycaster;
+  let sectionPlane: THREE.Plane | undefined;
+  let sectionPlaneHelper: THREE.PlaneHelper | undefined;
+  let measurementGroup: THREE.Group | undefined;
+  let measurementPoints: THREE.Vector3[] = [];
+  let sectionMaterialState = new Map<THREE.Material, THREE.Plane[] | null>();
+  let measurePointerDown: { x: number; y: number; id: number } | null = null;
+  let measureMode = $state(false);
+  let measurePrompt = $state('Enable Measure, then tap two points on the model.');
+  let measuredDistance = $state<string | null>(null);
+  let measurementUnit = $state<MeasurementUnit>('mm');
+  let sectionEnabled = $state(false);
+  let sectionAxis = $state<'x' | 'y' | 'z'>('x');
+  let sectionOffset = $state(0);
+  let sectionMin = $state(-32.5);
+  let sectionMax = $state(32.5);
   let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
   let technicalView = $state(false);
   let hasCadTools = $state(true);
@@ -64,7 +81,8 @@
         camera = new three.OrthographicCamera(-48, 48, 48, -48, 0.1, 1000);
         camera.position.set(82, 62, 92);
         renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        renderer.localClippingEnabled = true;
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.outputColorSpace = three.SRGBColorSpace;
         renderer.toneMapping = three.ACESFilmicToneMapping;
@@ -79,9 +97,16 @@
         environmentGenerator.dispose();
 
         controls = new controlsModule.OrbitControls(camera, renderer.domElement);
+        renderer.domElement.addEventListener('pointerdown', handleMeasurePointerDown);
+        renderer.domElement.addEventListener('pointerup', handleMeasurePointerUp);
+        renderer.domElement.addEventListener('pointercancel', handleMeasurePointerCancel);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
+        controls.minZoom = 0.45;
+        controls.maxZoom = 8;
         controls.autoRotate = true;
+        raycaster = new three.Raycaster();
+        sectionPlane = new three.Plane(new three.Vector3(1, 0, 0), 0);
         controls.autoRotateSpeed = 0.8;
 
         scene.add(new three.HemisphereLight(0xe8e3ff, 0x34313b, 2.1));
@@ -125,6 +150,11 @@
         teardown = () => {
           cancelAnimationFrame(frame);
           observer.disconnect();
+          renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
+          renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
+          renderer?.domElement.removeEventListener('pointercancel', handleMeasurePointerCancel);
+          clearMeasurement();
+          setSectionEnabled(false);
           controls.dispose();
           renderer?.dispose();
           renderer?.domElement.remove();
@@ -182,6 +212,8 @@
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
     camera.zoom = 1;
+    controls.minZoom = 0.45;
+    controls.maxZoom = 8;
     camera.near = 0.1;
     camera.far = maxDim * 20;
     camera.up.set(0, 1, 0);
@@ -192,6 +224,7 @@
     controls.autoRotate = true;
     rotationEnabled = true;
     controls.update();
+    controls.saveState();
     viewPreset = 'iso';
   }
 
@@ -221,10 +254,195 @@
     viewPreset = view;
   }
 
-  function toggleTechnicalView() {
+    function toggleTechnicalView() {
     technicalView = !technicalView;
     if (cadAnnotations) cadAnnotations.visible = technicalView;
     if (bangleWireframe) bangleWireframe.visible = technicalView;
+  }
+
+  function toggleMeasureMode() {
+    measureMode = !measureMode;
+    controls.enabled = !measureMode;
+    measurePointerDown = null;
+    measurePrompt = measureMode
+      ? 'Tap a point on the model to set the first endpoint.'
+      : 'Measurement mode paused. Your last measurement is kept.';
+  }
+
+  function handleMeasurePointerDown(event: PointerEvent) {
+    if (!measureMode || !event.isPrimary || event.button !== 0) return;
+    measurePointerDown = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  }
+
+  function handleMeasurePointerUp(event: PointerEvent) {
+    if (!measureMode || !measurePointerDown || measurePointerDown.id !== event.pointerId) return;
+    const moved = Math.hypot(event.clientX - measurePointerDown.x, event.clientY - measurePointerDown.y);
+    measurePointerDown = null;
+    if (moved <= 8) measureAt(event.clientX, event.clientY);
+  }
+
+  function handleMeasurePointerCancel() {
+    measurePointerDown = null;
+  }
+
+  function measureAt(clientX: number, clientY: number) {
+    if (!activeObject || !renderer || !threeRuntime) return;
+    const bounds = renderer.domElement.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const pointer = new threeRuntime.Vector2(
+      ((clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((clientY - bounds.top) / bounds.height) * 2 + 1
+    );
+    const meshes: THREE.Mesh[] = [];
+    activeObject.updateWorldMatrix(true, true);
+    activeObject.traverse((child) => {
+      if (child instanceof threeRuntime!.Mesh && child.visible) meshes.push(child);
+    });
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(meshes, false).find((entry) =>
+      !sectionEnabled || !sectionPlane || sectionPlane.distanceToPoint(entry.point) >= -0.0001
+    );
+    if (!hit) {
+      measurePrompt = 'No surface hit. Tap directly on the visible model.';
+      return;
+    }
+
+    if (measurementPoints.length >= 2) clearMeasurement();
+    const point = hit.point.clone();
+    measurementPoints.push(point);
+    measurementGroup ??= new threeRuntime.Group();
+    if (!measurementGroup.parent) scene.add(measurementGroup);
+    const markerRadius = Math.max(
+      modelStats ? modelStats.width : 1,
+      modelStats ? modelStats.height : 1,
+      modelStats ? modelStats.depth : 1,
+      1
+    ) * 0.009;
+    const marker = new threeRuntime.Mesh(
+      new threeRuntime.SphereGeometry(markerRadius, 16, 12),
+      new threeRuntime.MeshBasicMaterial({
+        color: measurementPoints.length === 1 ? '#a9c7ff' : '#8de2c0',
+        depthTest: false
+      })
+    );
+    marker.position.copy(point);
+    marker.renderOrder = 20;
+    measurementGroup.add(marker);
+
+    if (measurementPoints.length === 1) {
+      measuredDistance = null;
+      measurePrompt = 'First point set. Tap a second point on the model.';
+      return;
+    }
+
+    const [start, end] = measurementPoints;
+    const line = new threeRuntime.Line(
+      new threeRuntime.BufferGeometry().setFromPoints([start, end]),
+      new threeRuntime.LineBasicMaterial({ color: '#f0cb78', depthTest: false })
+    );
+    line.renderOrder = 19;
+    measurementGroup.add(line);
+    measuredDistance = formatMeasuredDistance(start.distanceTo(end), measurementUnit);
+    measurePrompt = 'Straight-line distance between the two picked surface points.';
+  }
+
+  function clearMeasurement() {
+    if (measurementGroup) {
+      scene?.remove(measurementGroup);
+      disposeModelFn?.(measurementGroup);
+      measurementGroup = undefined;
+    }
+    measurementPoints = [];
+    measuredDistance = null;
+    measurePrompt = measureMode
+      ? 'Tap a point on the model to set the first endpoint.'
+      : 'Enable Measure, then tap two points on the model.';
+  }
+
+  function applySectionPlane() {
+    if (!sectionPlane || !threeRuntime) return;
+    const normal = new threeRuntime.Vector3(
+      sectionAxis === 'x' ? 1 : 0,
+      sectionAxis === 'y' ? 1 : 0,
+      sectionAxis === 'z' ? 1 : 0
+    );
+    sectionPlane.normal.copy(normal);
+    sectionPlane.constant = -sectionOffset;
+    sectionPlaneHelper?.updateMatrixWorld(true);
+  }
+
+  function setSectionAxis(axis: 'x' | 'y' | 'z') {
+    sectionAxis = axis;
+    applySectionPlane();
+  }
+
+  function setSectionOffset(value: number) {
+    sectionOffset = value;
+    applySectionPlane();
+  }
+
+  function setSectionEnabled(enabled: boolean) {
+    if (!activeObject || !threeRuntime || !sectionPlane || !renderer) {
+      sectionEnabled = false;
+      return;
+    }
+    if (enabled === sectionEnabled) return;
+    if (enabled) {
+      const bounds = new threeRuntime.Box3().setFromObject(activeObject);
+      const extent = bounds.getSize(new threeRuntime.Vector3());
+      const axisExtent = sectionAxis === 'x' ? extent.x : sectionAxis === 'y' ? extent.y : extent.z;
+      const half = Math.max(axisExtent / 2, 0.01);
+      sectionMin = -half;
+      sectionMax = half;
+      sectionOffset = 0;
+      sectionMaterialState.clear();
+      activeObject.traverse((child) => {
+        if (!(child instanceof threeRuntime!.Mesh)) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        for (const material of materials) {
+          if (sectionMaterialState.has(material)) continue;
+          const original = material.clippingPlanes;
+          sectionMaterialState.set(material, original ? [...original] : null);
+          material.clippingPlanes = [...(original ?? []), sectionPlane!];
+          material.needsUpdate = true;
+        }
+      });
+      sectionPlaneHelper = new threeRuntime.PlaneHelper(
+        sectionPlane,
+        Math.max(extent.x, extent.y, extent.z) * 1.35,
+        0x8abfff
+      );
+      sectionPlaneHelper.name = 'Section clipping plane helper';
+      scene.add(sectionPlaneHelper);
+      sectionEnabled = true;
+      applySectionPlane();
+    } else {
+      for (const [material, original] of sectionMaterialState) {
+        material.clippingPlanes = original;
+        material.needsUpdate = true;
+      }
+      sectionMaterialState.clear();
+      if (sectionPlaneHelper) {
+        scene.remove(sectionPlaneHelper);
+        disposeModelFn?.(sectionPlaneHelper);
+        sectionPlaneHelper = undefined;
+      }
+      sectionEnabled = false;
+    }
+  }
+
+  function captureViewport() {
+    if (!renderer) return;
+    try {
+      renderer.render(scene, camera);
+      const link = document.createElement('a');
+      link.download = 'meshspace-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
+      link.href = renderer.domElement.toDataURL('image/png');
+      link.click();
+      notice = 'Viewport snapshot saved as a PNG.';
+    } catch (cause) {
+      error = cause instanceof Error ? 'Could not capture the viewport: ' + cause.message : 'Could not capture the viewport.';
+    }
   }
 
   async function refreshLibrary() {
@@ -247,6 +465,8 @@
     }
     try {
       const object = await loadModelFileFn(file);
+      clearMeasurement();
+      setSectionEnabled(false);
       if (activeObject) {
         scene.remove(activeObject);
         disposeModelFn(activeObject);
@@ -265,9 +485,11 @@
       modelStats = inspectModelFn(object);
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
+        measurementUnit = 'mm';
         modelDimensionNote = 'glTF dimensions are converted from metres to millimetres. OBJ and STL files retain source units because those formats do not standardize units.';
         dimensionAxisLabels = ['X · mm', 'Y · mm', 'Z · mm'];
       } else {
+        measurementUnit = 'source';
         modelDimensionNote = 'OBJ and STL do not standardize measurement units. Values are shown in the source model units.';
         dimensionAxisLabels = ['X · source', 'Y · source', 'Z · source'];
       }
