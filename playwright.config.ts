@@ -20,7 +20,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }
+    {
+      name: 'mobile-chromium',
+      grep: /@mobile/,
+      use: { ...devices['Pixel 7'], deviceScaleFactor: 1 }
+    }
   ],
   webServer: {
     // Serve the adapter-static output under the same subpath used by GitHub Pages.
