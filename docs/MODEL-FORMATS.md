@@ -2,10 +2,10 @@
 
 | Format | Current handling | Important limits |
 | --- | --- | --- |
-| GLB | Supported through Three.js GLTFLoader | glTF 2.0 binary; the file header and declared length are validated before parsing. |
-| GLTF | Supported only when all buffers and URI-based images are embedded as data URIs | External .bin, image and remote URLs are rejected. Export as GLB to package resources into one file. |
-| OBJ | Geometry parsed through OBJLoader, including polygon faces such as quads | OBJ material libraries (.mtl) and external texture files are not loaded. |
-| STL | ASCII and binary triangle meshes parsed through STLLoader | File units are not standardized; embedded per-face colours are not preserved. |
+| GLB | Supported through Three.js GLTFLoader | glTF 2.0 binary; the file header and declared length are validated before parsing. Linear dimensions are converted from metres to millimetres in the viewer. |
+| GLTF | Supported only when all buffers and URI-based images are embedded as data URIs | External .bin, image and remote URLs are rejected. Linear dimensions are converted from metres to millimetres in the viewer. Export as GLB to package resources into one file. |
+| OBJ | Geometry parsed through OBJLoader, including polygon faces such as quads | OBJ material libraries (.mtl) and external texture files are not loaded. Units are not standardized; values remain in source units. |
+| STL | ASCII and binary triangle meshes parsed through STLLoader | File units are not standardized; values remain in source units and embedded per-face colours are not preserved. |
 | STEP / STP | Not supported | CAD B-rep solid format; requires a dedicated CAD import/triangulation engine. Export as GLB, STL or OBJ for viewing. |
 | FBX | Not supported | No FBX loader is configured. |
 
