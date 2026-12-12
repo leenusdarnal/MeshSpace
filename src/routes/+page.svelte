@@ -819,6 +819,34 @@
             </dl>
           </div>
         {/if}
+        {#if modelParts.length > 0}
+          <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Model browser</p>
+              <span class="text-[10px] tabular-nums text-[#777580]">{modelParts.filter((part) => part.visible).length}/{modelParts.length} visible</span>
+            </div>
+            <div class="mt-3 flex gap-2">
+              <button onclick={() => setAllModelPartsVisible(true)} class="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-[#c9c5d2] hover:bg-white/10">Show all</button>
+              <button onclick={() => setAllModelPartsVisible(false)} class="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-[#c9c5d2] hover:bg-white/10">Hide all</button>
+            </div>
+            {#if modelParts.length > 6}
+              <input bind:value={partSearch} type="search" placeholder="Find a mesh…" aria-label="Search model meshes" class="mt-3 min-h-9 w-full rounded-lg border border-white/10 bg-[#101114] px-3 text-xs text-white placeholder:text-[#6f6b78]" />
+            {/if}
+            <ul class="mt-3 max-h-64 space-y-1 overflow-y-auto">
+              {#each modelParts.filter((part) => part.name.toLowerCase().includes(partSearch.trim().toLowerCase())) as part (part.id)}
+                <li>
+                  <button onclick={() => toggleModelPart(part.id)} aria-pressed={part.visible} class="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-white/[.06]">
+                    <span class="grid size-6 shrink-0 place-items-center rounded-md bg-white/[.05] text-[#a99bdf]">◇</span>
+                    <span class="min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
+                    <span class="text-[9px] uppercase tracking-[.08em] text-[#777580]">{part.visible ? 'Visible' : 'Hidden'}</span>
+                    <span class="text-[#aaa6b7]">{part.visible ? '◉' : '○'}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+            <p class="mt-2 text-[9px] leading-4 text-[#777580]">Visibility applies to mesh objects. This is a mesh list, not a full CAD assembly constraint tree.</p>
+          </div>
+        {/if}
         {#if hasCadTools}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Source dimensions</p>
