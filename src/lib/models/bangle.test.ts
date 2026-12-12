@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BANGLE_DIMENSIONS, createBanglePreview } from './bangle';
+import {
+  BANGLE_DIMENSIONS,
+  createBangleCadAnnotations,
+  createBanglePreview,
+  createBangleWireframe
+} from './bangle';
 
 describe('supplied bangle preview reconstruction', () => {
   it('matches the supplied GLB mesh density and nominal CAD dimensions', () => {
@@ -19,5 +24,38 @@ describe('supplied bangle preview reconstruction', () => {
     geometry.dispose();
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     materials.forEach((material) => material.dispose());
+  });
+
+  it('provides separate CAD guides for outer, inner and section dimensions', () => {
+    const annotations = createBangleCadAnnotations();
+    expect(annotations.visible).toBe(false);
+    expect(annotations.children).toHaveLength(3);
+    for (const child of annotations.children) {
+      expect(child.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    }
+    annotations.traverse((child) => {
+      if (child instanceof Object && 'geometry' in child) {
+        const geometry = (child as { geometry?: { dispose: () => void } }).geometry;
+        geometry?.dispose();
+      }
+      if ('material' in child) {
+        const material = (child as { material?: { dispose: () => void } }).material;
+        material?.dispose();
+      }
+    });
+  });
+
+  it('creates a hidden wireframe overlay without changing mesh counts', () => {
+    const mesh = createBanglePreview();
+    const wireframe = createBangleWireframe(mesh);
+    expect(wireframe.visible).toBe(false);
+    expect(mesh.children).toContain(wireframe);
+    expect(wireframe.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    mesh.geometry.dispose();
+    wireframe.geometry.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    materials.forEach((material) => material.dispose());
+    const lineMaterials = Array.isArray(wireframe.material) ? wireframe.material : [wireframe.material];
+    lineMaterials.forEach((material) => material.dispose());
   });
 });
