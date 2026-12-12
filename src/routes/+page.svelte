@@ -326,13 +326,13 @@
     } else {
       const wrappedBangle = createWrappedBangleFn();
       // Present the single hoop upright by default, like the jewellery reference.
-      // Keep the ring geometry and three wrap stations in the same local frame.
+      // Keep the ring geometry and four wrap stations in the same local frame.
       wrappedBangle.rotation.x = 0;
       nextObject = wrappedBangle;
       bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
       selectedName = 'Wrapped Gold Bangle';
       measurementUnit = 'source';
-      modelDimensionNote = 'Visual reconstruction from the reference photograph: one rounded circular gold bangle with three clusters of three fine raised wrap wires at the top, left side and bottom. No physical measurements were supplied, so dimensions are illustrative model units only.';
+      modelDimensionNote = 'Visual reconstruction from the reference photograph: one rounded circular gold bangle with four clusters of three fine raised wrap wires at the top, right, bottom and left sides. No physical measurements were supplied, so dimensions are illustrative model units only.';
       dimensionAxisLabels = ['Outer X · model', 'Depth · model', 'Outer Z · model'];
     }
 
@@ -950,7 +950,7 @@
               <span class="design-icon">◎</span>
               <span class="min-w-0 flex-1">
                 <span class="block text-xs font-semibold text-[#e8e5ef]">Wrapped Gold Bangle</span>
-                <span class="mt-1 block text-[10px] text-[#898594]">Single polished hoop with three triple-wrap bands</span>
+                <span class="mt-1 block text-[10px] text-[#898594]">Single polished hoop with four triple-wrap bands</span>
               </span>
               {#if selectedDesign === 'wrapped-gold-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
@@ -1050,7 +1050,7 @@
           {:else if selectedDesign === 'wrapped-gold-bangle'}
             <dl class="mt-4 space-y-3 text-xs">
               <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Hoops</dt><dd class="font-semibold">1 circular ring</dd></div>
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">3 clusters × 3 wraps</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">4 clusters × 3 wraps</dd></div>
               <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
             </dl>
             <p class="mt-3 text-[10px] leading-4 text-[#777580]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
