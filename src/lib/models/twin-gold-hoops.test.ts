@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTwinGoldHoopDesign, createTwinGoldHoopWireframe } from './twin-gold-hoops';
+import { createWrappedGoldBangle, createWrappedGoldBangleWireframe } from './twin-gold-hoops';
 
 function disposeObject(object: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
@@ -16,58 +16,57 @@ function disposeObject(object: THREE.Object3D): void {
   materials.forEach((material) => material.dispose());
 }
 
-describe('twin gold hoop design', () => {
-  it('creates two overlapping upright gold hoops with nine wrap details each', () => {
-    const model = createTwinGoldHoopDesign();
-    expect(model.children).toHaveLength(2);
-
-    for (const hoop of model.children) {
-      expect(hoop).toBeInstanceOf(THREE.Group);
-      expect(hoop.name).toMatch(/hoop/);
-      const meshes = hoop.children.filter((child) => child instanceof THREE.Mesh);
-      expect(meshes).toHaveLength(10);
-      expect(meshes[0]?.name).toContain('polished gold hoop');
-      expect(meshes.slice(1).every((mesh) => mesh.name.includes('wrap'))).toBe(true);
-    }
+describe('single wrapped gold bangle design', () => {
+  it('creates one upright circular bangle with nine individually named wrap strands', () => {
+    const model = createWrappedGoldBangle();
+    expect(model.children).toHaveLength(1);
+    const hoop = model.children[0];
+    expect(hoop).toBeInstanceOf(THREE.Group);
+    expect(hoop?.name).toBe('Single wrapped gold bangle');
+    const meshes = hoop?.children.filter((child) => child instanceof THREE.Mesh) ?? [];
+    expect(meshes).toHaveLength(10);
+    expect(meshes[0]?.name).toBe('Polished gold bangle body');
+    expect(meshes.slice(1).every((mesh) => mesh.name.includes('Triple wrap'))).toBe(true);
 
     const bounds = new THREE.Box3().setFromObject(model);
     const dimensions = bounds.getSize(new THREE.Vector3());
-    expect(dimensions.x).toBeGreaterThan(60);
+    expect(dimensions.x).toBeGreaterThan(55);
     expect(dimensions.z).toBeGreaterThan(55);
-    expect(dimensions.y).toBeGreaterThan(8);
-    expect(model.name).toContain('image-based reconstruction');
+    expect(dimensions.y).toBeGreaterThan(4);
+    expect(model.name).toContain('Single Wrapped Gold Bangle');
     disposeObject(model);
   });
 
-  it('uses metallic materials and keeps all decorative wrap groups individually named', () => {
-    const model = createTwinGoldHoopDesign();
-    const meshNames: string[] = [];
+  it('uses polished metallic physical materials and three groups of triple wraps', () => {
+    const model = createWrappedGoldBangle();
+    const names: string[] = [];
     const materials = new Set<THREE.Material>();
     model.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-      meshNames.push(child.name);
+      names.push(child.name);
       const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
       childMaterials.forEach((material) => materials.add(material));
     });
 
-    expect(meshNames.filter((name) => name.includes('wrap'))).toHaveLength(18);
+    expect(names.filter((name) => name.includes('Triple wrap'))).toHaveLength(9);
+    expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(3);
     for (const material of materials) {
-      expect(material).toBeInstanceOf(THREE.MeshStandardMaterial);
-      if (material instanceof THREE.MeshStandardMaterial) {
+      expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+      if (material instanceof THREE.MeshPhysicalMaterial) {
         expect(material.metalness).toBe(1);
+        expect(material.clearcoat).toBeGreaterThan(0);
+        expect(material.roughness).toBeLessThan(0.2);
       }
     }
     disposeObject(model);
   });
 
-  it('adds a hidden wireframe overlay for both main hoop bodies', () => {
-    const model = createTwinGoldHoopDesign();
-    const wireframe = createTwinGoldHoopWireframe(model);
+  it('adds a hidden wireframe overlay for the single main bangle body', () => {
+    const model = createWrappedGoldBangle();
+    const wireframe = createWrappedGoldBangleWireframe(model);
     expect(wireframe.visible).toBe(false);
-    expect(wireframe.children).toHaveLength(2);
-    for (const child of wireframe.children) {
-      expect(child).toBeInstanceOf(THREE.LineSegments);
-    }
+    expect(wireframe.children).toHaveLength(1);
+    expect(wireframe.children[0]).toBeInstanceOf(THREE.LineSegments);
     disposeObject(model);
   });
 });
