@@ -107,8 +107,8 @@ describe('model file importer', () => {
   it('rejects GLB geometry above the decoded vertex budget before parsing', async () => {
     const file = createTriangleGlb({
       accessors: [
-        { count: 1_000_001, componentType: 5126, type: 'VEC3' },
-        { count: 3, componentType: 5123, type: 'SCALAR' }
+        { count: 3, componentType: 5123, type: 'SCALAR' },
+        { count: 1_000_001, componentType: 5126, type: 'VEC3' }
       ]
     });
     await expect(loadModelFile(file)).rejects.toThrow(/safe import limits.*vertices/i);
