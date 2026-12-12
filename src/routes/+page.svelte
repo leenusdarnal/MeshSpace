@@ -5,6 +5,7 @@
   import type { ModelStats } from '../lib/models/inspect';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
+  import { getGroundGridY } from '../lib/models/viewer-layout';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -25,6 +26,7 @@
   let createWrappedBangleFn: (() => THREE.Group) | undefined;
   let createWrappedBangleWireframeFn: ((model: THREE.Group) => THREE.Group) | undefined;
   let environmentTexture: THREE.Texture | undefined;
+  let groundGrid: THREE.GridHelper | undefined;
   let raycaster: THREE.Raycaster;
   let sectionPlane: THREE.Plane | undefined;
   let sectionPlaneHelper: THREE.PlaneHelper | undefined;
@@ -147,9 +149,9 @@
         const frontSoftbox = new three.DirectionalLight(0xffffff, 1.5);
         frontSoftbox.position.set(0, -2, 8);
         scene.add(frontSoftbox);
-        const grid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
-        grid.position.y = -2.2;
-        scene.add(grid);
+        groundGrid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
+        groundGrid.position.y = -2.2;
+        scene.add(groundGrid);
 
         selectStarterDesign('wrapped-gold-bangle');
 
@@ -229,6 +231,8 @@
     const size = box.getSize(new threeRuntime.Vector3());
     const center = box.getCenter(new threeRuntime.Vector3());
     object.position.sub(center);
+    const centeredBounds = new threeRuntime.Box3().setFromObject(object);
+    if (groundGrid) groundGrid.position.y = getGroundGridY(centeredBounds.min.y);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
     const halfHeight = maxDim * 0.78;
     cameraHalfHeight = halfHeight;
@@ -243,7 +247,8 @@
     camera.near = 0.1;
     camera.far = maxDim * 20;
     camera.up.set(0, 1, 0);
-    camera.position.set(maxDim * 1.45, maxDim * 1.05, maxDim * 1.65);
+    // A shallow three-quarter view keeps the circular face readable while showing tube depth.
+    camera.position.set(maxDim * 0.65, maxDim * 0.55, maxDim * 2.2);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
@@ -272,7 +277,8 @@
       camera.position.set(distance, 0, 0);
       camera.up.set(0, 1, 0);
     } else {
-      camera.position.set(distance * 1.35, distance, distance * 1.55);
+      // Keep the bangle's circular face dominant instead of viewing it from a steep diagonal.
+      camera.position.set(distance * 0.35, distance * 0.45, distance * 1.7);
       camera.up.set(0, 1, 0);
     }
     controls.target.set(0, 0, 0);
@@ -332,7 +338,7 @@
       bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
       selectedName = 'Wrapped Gold Bangle';
       measurementUnit = 'source';
-      modelDimensionNote = 'Visual reconstruction from the reference photograph: one rounded circular gold bangle with four clusters of three fine raised wrap wires at the top, right, bottom and left sides. No physical measurements were supplied, so dimensions are illustrative model units only.';
+      modelDimensionNote = 'Visual reconstruction from the reference photograph: one upright circular gold bangle with four clusters of three thick raised wrap strands at the top, right, bottom and left sides. No physical measurements were supplied, so dimensions are illustrative model units only.';
       dimensionAxisLabels = ['Outer X · model', 'Depth · model', 'Outer Z · model'];
     }
 
