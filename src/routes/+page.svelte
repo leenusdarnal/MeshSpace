@@ -325,6 +325,9 @@
       dimensionAxisLabels = ['Outer X · mm', 'Section · mm', 'Outer Z · mm'];
     } else {
       const wrappedBangle = createWrappedBangleFn();
+      // Present the single hoop upright by default, like the jewellery reference.
+      // Keep the ring geometry and three wrap stations in the same local frame.
+      wrappedBangle.rotation.x = 0;
       nextObject = wrappedBangle;
       bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
       selectedName = 'Wrapped Gold Bangle';
