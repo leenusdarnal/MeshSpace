@@ -2,13 +2,13 @@
 
 **Your 3D workspace.** Explore, rotate and inspect 3D models from a phone, tablet or desktop browser.
 
-MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene opens with a high-resolution reconstruction of the supplied plain gold bangle: 65.00 mm outer diameter, 58.00 mm inner diameter, 3.50 mm section, 24,576 vertices and 49,152 triangles. It uses the source GLB's inspected PBR gold material values. This is a generated reconstruction, not the original GLB binary loaded directly. The product remains a general-purpose viewer for other 3D models.
+MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene opens with a single wrapped-gold bangle reconstructed from the supplied product photograph. It has one rounded circular hoop and three clusters of three fine raised wrap wires, with a polished physical gold material and studio-style lighting. The original plain gold bangle remains available as a separate starter design. The product remains a general-purpose viewer for other 3D models.
 
 ## Current implementation
 
 - Responsive viewer shell with a Three.js viewport.
 - Orbit, zoom, bounded orthographic zoom, camera reset and isometric/top/front/right view presets.
-- Two selectable built-in starter designs: the plain gold bangle and an image-based twin wrapped-gold-hoop reconstruction.
+- Two selectable built-in starter designs: the original plain gold bangle and a single wrapped-gold bangle reconstructed from the reference photograph.
 - Two-point surface distance and three-point angle measurement. GLB/GLTF distance readouts use millimetres (with mm/cm/in display options), while OBJ/STL remain explicitly labelled in source units.
 - Adjustable X/Y/Z clipping plane for interior inspection. The clipping tool hides one side of the plane and does not generate closed section caps.
 - Export the rendered viewport as a PNG snapshot.
