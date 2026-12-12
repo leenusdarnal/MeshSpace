@@ -403,6 +403,16 @@
               <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
               <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
             </div>
+            <div class="absolute bottom-16 right-3 z-20 w-[116px] rounded-xl border border-white/10 bg-[#101114e8] p-2.5 shadow-xl backdrop-blur-md">
+              <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a99bdf]">Section A–A</p>
+              <svg viewBox="0 0 92 66" class="mt-1 w-full" role="img" aria-label="Schematic circular bangle section, 3.50 millimetres diameter">
+                <circle cx="46" cy="29" r="20" fill="#e9bd5d" fill-opacity=".18" stroke="#f0cb78" stroke-width="1.5"/>
+                <path d="M17 29H75M46 0V58" stroke="#8b94a5" stroke-width=".7" stroke-dasharray="2.5 2.5"/>
+                <path d="M21 9 27 15M71 9 65 15" stroke="#f0cb78" stroke-width="1"/>
+                <text x="46" y="63" text-anchor="middle" fill="#e8e3f2" font-size="7">Ø3.50 mm</text>
+              </svg>
+              <p class="text-[8px] leading-3 text-[#777580]">Section schematic · not to scale</p>
+            </div>
           {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
