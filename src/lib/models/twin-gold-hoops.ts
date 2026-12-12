@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 const HOOP_MAJOR_RADIUS = 28;
-const HOOP_TUBE_RADIUS = 2.15;
-const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.12;
-// Separate each coil enough to read as three individual gold ridges on a phone.
-const WRAP_WIRE_RADIUS = 0.22;
+const HOOP_TUBE_RADIUS = 2.3;
+const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.08;
+const WRAP_WIRE_RADIUS = 0.34;
 const WRAP_STATIONS = [Math.PI / 2, Math.PI, -Math.PI / 2] as const;
-const WRAP_OFFSETS = [-0.052, 0, 0.052] as const;
+// Wider spacing is intentional: all three gold ridges must remain legible on a phone.
+const WRAP_OFFSETS = [-0.075, 0, 0.075] as const;
 
 function createHoop(
   bodyMaterial: THREE.MeshPhysicalMaterial,
@@ -14,7 +14,6 @@ function createHoop(
 ): THREE.Group {
   const hoop = new THREE.Group();
   hoop.name = 'Single wrapped gold bangle';
-  hoop.rotation.x = Math.PI / 2;
 
   const body = new THREE.Mesh(
     new THREE.TorusGeometry(HOOP_MAJOR_RADIUS, HOOP_TUBE_RADIUS, 64, 768),
@@ -25,27 +24,27 @@ function createHoop(
   body.receiveShadow = true;
   hoop.add(body);
 
-  const normal = new THREE.Vector3(0, 0, 1);
+  const radial = new THREE.Vector3();
   const tangent = new THREE.Vector3();
   const centre = new THREE.Vector3();
+  const ringNormal = new THREE.Vector3(0, 0, 1);
 
   WRAP_STATIONS.forEach((station, stationIndex) => {
     WRAP_OFFSETS.forEach((offset, wrapIndex) => {
       const angle = station + offset;
-      centre.set(
-        HOOP_MAJOR_RADIUS * Math.cos(angle),
-        HOOP_MAJOR_RADIUS * Math.sin(angle),
-        0
-      );
-      tangent.set(-Math.sin(angle), Math.cos(angle), 0).normalize();
+      radial.set(Math.cos(angle), Math.sin(angle), 0);
+      tangent.set(-Math.sin(angle), Math.cos(angle), 0);
+      centre.copy(radial).multiplyScalar(HOOP_MAJOR_RADIUS);
 
+      // A small closed wire torus placed around the bangle's tube.  The torus
+      // axis follows the local tangent, so each coil wraps the complete cross-section.
       const wire = new THREE.Mesh(
         new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 24, 96),
         wrapMaterial
       );
       wire.name = 'Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1);
       wire.position.copy(centre);
-      wire.quaternion.setFromUnitVectors(normal, tangent);
+      wire.quaternion.setFromUnitVectors(ringNormal, tangent);
       wire.castShadow = true;
       wire.receiveShadow = true;
       hoop.add(wire);
@@ -56,9 +55,9 @@ function createHoop(
 }
 
 /**
- * Creates one image-based reconstruction of the gold bangle in the reference.
- * It has a rounded polished circular body and three clearly separated groups
- * of three raised wrap coils. The image supplies no scale, so dimensions are illustrative.
+ * Image-based single-bangle reconstruction. The loop is shown upright by the
+ * viewer so the triple-coil clusters remain visible in the reference pose.
+ * Scale is illustrative; the supplied images contain no physical dimensions.
  */
 export function createWrappedGoldBangle(): THREE.Group {
   const group = new THREE.Group();
@@ -67,18 +66,18 @@ export function createWrappedGoldBangle(): THREE.Group {
   const bodyMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xc58a2e,
     metalness: 1,
-    roughness: 0.17,
-    envMapIntensity: 1.8,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.12
+    roughness: 0.16,
+    envMapIntensity: 2,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.1
   });
   const wrapMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xe0a83f,
+    color: 0xe9b64f,
     metalness: 1,
-    roughness: 0.12,
-    envMapIntensity: 2.2,
+    roughness: 0.1,
+    envMapIntensity: 2.4,
     clearcoat: 1,
-    clearcoatRoughness: 0.06
+    clearcoatRoughness: 0.045
   });
 
   group.add(createHoop(bodyMaterial, wrapMaterial));
