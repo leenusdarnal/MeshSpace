@@ -214,7 +214,6 @@
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
-    camera.zoom = 1;
     controls.minZoom = 0.45;
     controls.maxZoom = 8;
     camera.zoom = 1;
@@ -260,7 +259,7 @@
     viewPreset = view;
   }
 
-    function toggleTechnicalView() {
+  function toggleTechnicalView() {
     technicalView = !technicalView;
     if (cadAnnotations) cadAnnotations.visible = technicalView;
     if (bangleWireframe) bangleWireframe.visible = technicalView;
@@ -639,7 +638,7 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
-          <div class="absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+          <div class="absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
             {#if hasCadTools}
               <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control">{technicalView ? 'CAD on' : 'CAD'}</button>
             {/if}
@@ -683,6 +682,8 @@
                 <text x="46" y="63" text-anchor="middle" fill="#e8e3f2" font-size="7">Ø3.50 mm</text>
               </svg>
               <p class="text-[8px] leading-3 text-[#777580]">Section schematic · not to scale</p>
+            </div>
+          {/if}
           {#if sectionEnabled}
             <div class="absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
               <div class="flex items-center justify-between gap-2">
@@ -705,8 +706,6 @@
               <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
             </div>
           {/if}
-            </div>
-          {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
@@ -717,7 +716,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
-          <span class="text-[11px] text-[#777580]">Bangle preview <span class="px-1.5 text-white/20">/</span> Orbit controls enabled</span>
+          <span class="text-[11px] text-[#777580]">Viewer canvas <span class="px-1.5 text-white/20">/</span> {measureMode ? 'Measurement mode' : 'Orbit controls enabled'}</span>
           <span class="text-[11px] text-[#777580]">GLB · GLTF · OBJ · STL</span>
         </div>
       </div>
