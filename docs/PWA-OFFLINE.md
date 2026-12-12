@@ -9,7 +9,7 @@ Saved models continue to live in the existing IndexedDB database, scoped to the 
 ## Implementation
 
 - `static/manifest.webmanifest` defines the installable standalone application. Relative `start_url` and `scope` keep it compatible with the GitHub Pages `/MeshSpace` subpath.
-- `static/icons/meshspace.svg` supplies the scalable application icon.
+- `static/icons/meshspace-192.png` and `static/icons/meshspace-512.png` provide the standard install icon sizes; `static/icons/meshspace.svg` supplies a scalable maskable fallback.
 - `src/service-worker/index.ts` uses SvelteKit 3's service-worker APIs to precache immutable build output, static assets and prerendered pages.
 - Navigation is network-first and falls back to the cached app shell when the network is unavailable.
 - Same-origin scripts, styles, images, fonts and the manifest are cache-first. Other origins and non-GET requests are not intercepted.

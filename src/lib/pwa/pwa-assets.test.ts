@@ -23,15 +23,33 @@ describe('PWA manifest', () => {
     expect(manifest.display).toBe('standalone');
   });
 
-  it('provides a valid local SVG app icon', () => {
-    expect(manifest.icons).toHaveLength(1);
-    const [icon] = manifest.icons;
-    expect(icon).toMatchObject({
-      sizes: 'any',
-      type: 'image/svg+xml',
-      purpose: 'any maskable'
-    });
-    expect(existsSync(resolve(process.cwd(), 'static', icon.src.replace(/^\.\//, '')))).toBe(true);
+  it('provides 192px and 512px raster icons plus a scalable vector fallback', () => {
+    expect(manifest.icons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          src: './icons/meshspace-192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any'
+        }),
+        expect.objectContaining({
+          src: './icons/meshspace-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any'
+        }),
+        expect.objectContaining({
+          src: './icons/meshspace.svg',
+          sizes: 'any',
+          type: 'image/svg+xml',
+          purpose: 'any maskable'
+        })
+      ])
+    );
+
+    for (const icon of manifest.icons) {
+      expect(existsSync(resolve(process.cwd(), 'static', icon.src.replace(/^\.\//, '')))).toBe(true);
+    }
   });
 
   it('uses the same dark theme in the app shell and manifest', () => {
