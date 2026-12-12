@@ -26,7 +26,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(front).toHaveAttribute('aria-pressed', 'true');
     const cad = page.getByRole('button', { name: 'CAD', exact: true });
     await cad.click();
-    await expect(cad).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'CAD on', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('DETAIL', { exact: false })).toBeVisible();
   });
 
