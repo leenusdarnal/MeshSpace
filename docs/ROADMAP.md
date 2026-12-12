@@ -6,15 +6,15 @@ Status is based on committed code and verified checks, not on planned work.
 | --- | --- | --- |
 | 0 | Project brief, repository inspection and architecture decisions | Initial brief, architecture, decisions and contributor instructions completed; revisit when scope changes |
 | 1 | SvelteKit shell and responsive 3D viewport | Implemented; type-check, tests and production build pass in CI; deployed to GitHub Pages |
-| 2 | Reliable import validation and format-specific error handling | GLB, self-contained GLTF, OBJ and STL are supported; GLB/GLTF use the Meshopt decoder for `EXT_meshopt_compression`. External GLTF resources are rejected. STEP/STP remain explicitly unsupported pending a separately reviewed CAD-kernel integration |
+| 2 | Reliable import validation and format-specific error handling | GLB, self-contained GLTF, OBJ and STL are supported; GLB/GLTF reject external buffer and image URIs before loader parsing. GLB/GLTF use the Meshopt decoder for `EXT_meshopt_compression`. STEP/STP remain explicitly unsupported pending a separately reviewed CAD-kernel integration |
 | 3 | Persistent IndexedDB model library | Implemented and verified: save, list, reopen and delete with unit tests |
 | 4 | Viewer controls, model information and inspection tools | Orthographic isometric/top/front/right views, bounded zoom, model inspector, mesh visibility browser, two-point surface distance and three-point angle measurement, X/Y/Z clipping inspection, bangle-specific CAD guides, reduced-motion-aware rotation and PNG viewport export implemented |
-| 5 | PWA installability and offline behavior | Implemented in this PR: manifest, 192px/512px raster and scalable SVG icons, versioned service-worker precache, offline navigation fallback and install/connectivity UI; desktop browser QA verified offline app-shell reload, IndexedDB model save/reopen and cleanup; Android install verification remains pending |
-| 6 | Automated unit, browser and accessibility tests | 37 unit tests across 8 files verified in this PR, including PWA manifest and icon regression tests. Svelte/type checks and production build run in CI. Mobile browser QA verified view presets, CAD toggle, two-point distance and unit conversion, clipping on X/Y/Z, and a valid non-empty PNG export. Model Browser is covered by the final post-deployment smoke test |
-| 7 | GitHub Pages release verification and mobile QA | GitHub Pages deployment verified; 390 × 844 mobile viewport smoke test completed |
-| 8 | Maintenance, security review and release handover | Ongoing; review native CAD parser licensing, asset size, memory budget and browser-worker failure recovery before adding STEP/IGES |
+| 5 | PWA installability and offline behavior | Implemented and verified: manifest, mobile install metadata, 192px/512px raster and scalable SVG icons, versioned service-worker precache, offline navigation fallback and install/connectivity UI; desktop offline model round-trip and Android install/standalone launch verified |
+| 6 | Automated unit, browser and accessibility tests | 39 unit tests across 8 files expected after GLB resource regression tests; Svelte/type checks and production build run in CI. Mobile browser QA verified view presets, CAD toggle, two-point distance and unit conversion, clipping on X/Y/Z, valid non-empty PNG export and Model Browser |
+| 7 | GitHub Pages release verification and mobile QA | GitHub Pages deployment verified; 390 × 844 mobile viewport smoke test and Android PWA install verified |
+| 8 | Maintenance, security review and release handover | In progress: GLB/GLTF external-resource validation hardened in this change. Remaining: decompressed geometry/texture memory limits, parser responsiveness/recovery, bundle-size review and native CAD parser licensing review before any STEP/IGES integration |
 
-Phase 5 verification is not complete until the deployed GitHub Pages app has passed the offline and install smoke tests in [PWA-OFFLINE.md](PWA-OFFLINE.md).
+Phase 5 verification is recorded in [PWA-OFFLINE.md](PWA-OFFLINE.md).
 
 ## Research decisions
 
