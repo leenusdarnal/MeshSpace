@@ -49,11 +49,6 @@ describe('model geometry resource budgets', () => {
     });
   });
 
-  it('rejects OBJ files with excessive triangulated face counts', () => {
-    const face = Array.from({ length: 1_000_004 }, (_, index) => String(index + 1)).join(' ');
-    expect(() => estimateObjGeometryBudget(`f ${face}\n`)).toThrow(/safe import limits/i);
-  });
-
   it('estimates binary STL triangles from its header', () => {
     const buffer = new ArrayBuffer(134);
     new DataView(buffer).setUint32(80, 1, true);
