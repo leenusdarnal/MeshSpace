@@ -600,7 +600,7 @@
 </script>
 
 <svelte:head>
-  <title>Plain Gold Bangle — MeshSpace</title>
+  <title>{selectedName} — MeshSpace</title>
 </svelte:head>
 
 <div class="min-h-screen bg-[#101114] text-[#f2f1ed]">
@@ -619,9 +619,9 @@
   <main id="home" class="mx-auto max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / First model</p>
-        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">Plain Gold Bangle</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Explore the supplied bangle design in 3D. Rotate, zoom and inspect its nominal CAD dimensions, then import another model whenever you’re ready.</p>
+        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / Model viewer</p>
+        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">{selectedName}</h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Inspect your model in an interactive 3D workspace. Orbit, measure, explore clipped views and export snapshots, or import another model whenever you’re ready.</p>
       </div>
       <div class="flex items-center gap-2 text-[11px] text-[#96939e]"><span class="size-1.5 rounded-full bg-[#83d8a8]"></span> Runs on this device</div>
     </div>
@@ -630,7 +630,7 @@
       <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
         <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
-          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">CAD preview · mm</span>
+          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
         </div>
         <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
           <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
@@ -772,6 +772,7 @@
             </dl>
           </div>
         {/if}
+        {#if hasCadTools}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Source dimensions</p>
           <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
@@ -782,6 +783,7 @@
           </dl>
           <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
         </div>
+        {/if}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>
           <ul class="mt-4 space-y-3 text-xs leading-5 text-[#aaa6b7]">
