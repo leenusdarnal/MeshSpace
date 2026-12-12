@@ -20,8 +20,10 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }
   ],
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:4173/',
+    // SvelteKit's paths.base controls generated URLs; Vite preview needs its
+    // own --base so the static output is actually served at the Pages subpath.
+    command: 'npm run preview -- --host 127.0.0.1 --base /MeshSpace/',
+    url: 'http://127.0.0.1:4173/MeshSpace/',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000
   }
