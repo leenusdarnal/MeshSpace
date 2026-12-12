@@ -30,6 +30,7 @@ describe('supplied bangle preview reconstruction', () => {
   it('provides separate CAD guides for outer, inner and section dimensions', () => {
     const annotations = createBangleCadAnnotations();
     expect(annotations.visible).toBe(false);
+    expect(annotations.rotation.x).toBeCloseTo(Math.PI / 2);
     expect(annotations.children).toHaveLength(3);
     for (const child of annotations.children) {
       expect(child).toBeInstanceOf(THREE.LineSegments);
