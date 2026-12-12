@@ -176,8 +176,6 @@ export function estimateGltfGeometryBudget(document: GltfDocument): GeometryBudg
 export function estimateObjGeometryBudget(text: string): GeometryBudget {
   let sourceVertexCount = 0;
   let triangleCount = 0;
-  let primitiveCount = 0;
-
   for (const _match of text.matchAll(/^[ \t]*v[ \t]+/gm)) sourceVertexCount += 1;
 
   for (const match of text.matchAll(/^[ \t]*f[ \t]+([^\r\n]+)/gm)) {
@@ -191,7 +189,7 @@ export function estimateObjGeometryBudget(text: string): GeometryBudget {
 
   const vertexCount = Math.max(sourceVertexCount, triangleCount * 3);
   const estimatedBytes = vertexCount * 48 + triangleCount * 12;
-  primitiveCount = triangleCount > 0 ? 1 : 0;
+  const primitiveCount = triangleCount > 0 ? 1 : 0;
 
   return enforceGeometryBudget({
     vertexCount,
@@ -214,7 +212,7 @@ export function estimateStlGeometryBudget(buffer: ArrayBuffer): GeometryBudget {
       return enforceGeometryBudget({
         vertexCount,
         triangleCount: binaryTriangleCount,
-        primitiveCount: binaryTriangleCount,
+        primitiveCount: binaryTriangleCount > 0 ? 1 : 0,
         estimatedBytes: vertexCount * 48 + binaryTriangleCount * 12
       });
     }
