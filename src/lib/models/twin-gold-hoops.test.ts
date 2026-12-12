@@ -57,7 +57,7 @@ describe('single wrapped gold bangle design', () => {
     for (let station = 1; station <= 4; station += 1) {
       const strands = wrapMeshes
         .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
-        .sort((a, b) => a.position.distanceTo(new THREE.Vector3()) - b.position.distanceTo(new THREE.Vector3()));
+        .sort((a, b) => a.name.localeCompare(b.name));
       expect(strands).toHaveLength(3);
 
       for (const strand of strands) {
