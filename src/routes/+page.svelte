@@ -16,7 +16,7 @@
   let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
-  let selectedName = $state('Sample object');
+  let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
   let error = $state('');
@@ -50,7 +50,7 @@
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
         camera = new three.PerspectiveCamera(42, 1, 0.01, 1000);
-        camera.position.set(3.2, 2.4, 4.2);
+        camera.position.set(82, 62, 92);
         renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
@@ -72,21 +72,23 @@
         const fill = new three.DirectionalLight(0xa99bff, 1.4);
         fill.position.set(-4, 1, -3);
         scene.add(fill);
-        const grid = new three.GridHelper(12, 24, 0x42404b, 0x292830);
-        grid.position.y = -1.1;
+        const grid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
+        grid.position.y = -2.2;
         scene.add(grid);
 
-        const geometry = new three.TorusGeometry(1, 0.24, 32, 100);
+        const geometry = new three.TorusGeometry(30.75, 1.75, 48, 192);
         const material = new three.MeshStandardMaterial({
-          color: 0xc7a76a,
-          metalness: 0.82,
-          roughness: 0.23
+          color: 0xd8ad45,
+          metalness: 0.92,
+          roughness: 0.19,
+          envMapIntensity: 1.25
         });
-        const sample = new three.Mesh(geometry, material);
-        sample.rotation.x = Math.PI / 2;
-        scene.add(sample);
-        activeObject = sample;
-        modelStats = inspectModelFn(sample);
+        const bangle = new three.Mesh(geometry, material);
+        bangle.name = 'Plain Gold Bangle · dimension-based preview';
+        scene.add(bangle);
+        activeObject = bangle;
+        modelStats = inspectModelFn(bangle);
+        frameObject(bangle);
 
         const resize = () => {
           if (!renderer) return;
@@ -278,9 +280,9 @@
   <main id="home" class="mx-auto max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / Untitled scene</p>
-        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">Make space to explore.</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Bring any model into view. Rotate, inspect and explore it right in your browser.</p>
+        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / First model</p>
+        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">Plain Gold Bangle</h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Explore the supplied bangle design in 3D. Rotate, zoom and inspect its nominal CAD dimensions, then import another model whenever you’re ready.</p>
       </div>
       <div class="flex items-center gap-2 text-[11px] text-[#96939e]"><span class="size-1.5 rounded-full bg-[#83d8a8]"></span> Runs on this device</div>
     </div>
@@ -289,7 +291,7 @@
       <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
         <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
-          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">Perspective</span>
+          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">CAD preview · mm</span>
         </div>
         <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
@@ -301,7 +303,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
-          <span class="text-[11px] text-[#777580]">3D viewport <span class="px-1.5 text-white/20">/</span> Orbit controls enabled</span>
+          <span class="text-[11px] text-[#777580]">Bangle preview <span class="px-1.5 text-white/20">/</span> Orbit controls enabled</span>
           <span class="text-[11px] text-[#777580]">GLB · GLTF · OBJ · STL</span>
         </div>
       </div>
@@ -342,11 +344,11 @@
           <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
             <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Model inspector</p>
             <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Geometry at a glance</h2>
-            <p class="mt-2 text-[11px] leading-5 text-[#92909b]">Dimensions are scene units from the model bounds, not calibrated physical measurements.</p>
+            <p class="mt-2 text-[11px] leading-5 text-[#92909b]">Bangle preview is built from the supplied nominal CAD dimensions. Values below are millimetres, not manufacturing tolerances.</p>
             <div class="mt-4 grid grid-cols-3 gap-2">
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Width</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Height</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Depth</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Outer X · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Section · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Outer Z · mm</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/[.07] pt-3">
               <div><dt class="text-[10px] text-[#777580]">Meshes</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.meshCount)}</dd></div>
@@ -356,6 +358,16 @@
             </dl>
           </div>
         {/if}
+        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Source dimensions</p>
+          <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
+            <div><dt class="text-[#777580]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
+            <div><dt class="text-[#777580]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
+            <div><dt class="text-[#777580]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
+            <div><dt class="text-[#777580]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
+          </dl>
+          <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
+        </div>
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>
           <ul class="mt-4 space-y-3 text-xs leading-5 text-[#aaa6b7]">
