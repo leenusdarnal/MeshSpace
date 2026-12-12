@@ -17,6 +17,19 @@ type GltfDocument = {
   asset?: { version?: string };
   buffers?: Array<{ uri?: string }>;
   images?: Array<{ uri?: string }>;
+  accessors?: Array<{
+    count?: number;
+    componentType?: number;
+    type?: string;
+    sparse?: { count?: number; indices?: { componentType?: number } };
+  }>;
+  meshes?: Array<{
+    primitives?: Array<{
+      attributes?: Record<string, number>;
+      indices?: number;
+      mode?: number;
+    }>;
+  }>;
 };
 
 async function createGltfLoader(): Promise<GLTFLoader> {
