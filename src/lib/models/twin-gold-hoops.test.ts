@@ -38,38 +38,43 @@ describe('single wrapped gold bangle design', () => {
     disposeObject(model);
   });
 
-  it('uses polished metallic physical materials and four groups of triple wraps', () => {
+  it('uses thick polished strands with a measured hairline gap in four triple-wrap groups', () => {
     const model = createWrappedGoldBangle();
     const names: string[] = [];
     const materials = new Set<THREE.Material>();
+    const wrapMeshes: THREE.Mesh[] = [];
     model.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       names.push(child.name);
+      if (child.name.includes('Triple wrap')) wrapMeshes.push(child);
       const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
       childMaterials.forEach((material) => materials.add(material));
     });
 
-    expect(names.filter((name) => name.includes('Triple wrap'))).toHaveLength(12);
-    const wrapMeshes: THREE.Mesh[] = [];
-    model.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.name.includes('Triple wrap')) wrapMeshes.push(child);
-    });
-    for (const wrap of wrapMeshes) {
-      const geometry = wrap.geometry as THREE.TorusGeometry;
-      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.33);
-      expect(geometry.parameters.radius).toBeGreaterThan(2.3);
-    }
+    expect(names.filter((name) => name.includes('Triple wrap')).length).toBe(12);
     expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(4);
 
-    // Each station must have three visibly separated coils, not three overlapping wires.
     for (let station = 1; station <= 4; station += 1) {
       const strands = wrapMeshes
         .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
         .sort((a, b) => a.position.distanceTo(new THREE.Vector3()) - b.position.distanceTo(new THREE.Vector3()));
       expect(strands).toHaveLength(3);
-      expect(strands[0]!.position.distanceTo(strands[1]!.position)).toBeGreaterThan(1.8);
-      expect(strands[1]!.position.distanceTo(strands[2]!.position)).toBeGreaterThan(1.3);
+
+      for (const strand of strands) {
+        const geometry = strand.geometry as THREE.TorusGeometry;
+        expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.8);
+        expect(geometry.parameters.radius).toBeGreaterThan(2.3);
+      }
+
+      const strandRadius = (strands[0]!.geometry as THREE.TorusGeometry).parameters.tube;
+      for (let index = 0; index < 2; index += 1) {
+        const centreDistance = strands[index]!.position.distanceTo(strands[index + 1]!.position);
+        const visibleGap = centreDistance - strandRadius * 2;
+        expect(visibleGap).toBeGreaterThanOrEqual(0.05);
+        expect(visibleGap).toBeLessThanOrEqual(0.12);
+      }
     }
+
     for (const material of materials) {
       expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
       if (material instanceof THREE.MeshPhysicalMaterial) {
