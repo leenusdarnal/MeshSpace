@@ -6,6 +6,13 @@ import { MAX_MODEL_FILE_SIZE } from './library';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
+const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
+
+type GltfDocument = {
+  asset?: { version?: string };
+  buffers?: Array<{ uri?: string }>;
+  images?: Array<{ uri?: string }>;
+};
 
 async function createGltfLoader(): Promise<GLTFLoader> {
   // Keep the decoder in its own lazy-loaded chunk; it is not needed for OBJ/STL.
@@ -17,25 +24,18 @@ function extensionOf(name: string): string {
   return name.split('.').pop()?.trim().toLowerCase() ?? '';
 }
 
-function ensureSelfContainedGltf(text: string): void {
-  let document: {
-    asset?: { version?: string };
-    buffers?: Array<{ uri?: string }>;
-    images?: Array<{ uri?: string }>;
-  };
-
-  try {
-    document = JSON.parse(text) as typeof document;
-  } catch {
-    throw new Error('This GLTF file is not valid JSON.');
-  }
-
+function ensureSelfContainedGltfDocument(
+  document: GltfDocument,
+  requireBufferUri: boolean
+): void {
   if (document.asset?.version !== '2.0') {
     throw new Error('Only glTF 2.0 files are supported.');
   }
 
   const externalBuffer = (document.buffers ?? []).some(
-    (buffer) => typeof buffer.uri !== 'string' || !buffer.uri.toLowerCase().startsWith('data:')
+    (buffer) =>
+      (requireBufferUri && typeof buffer.uri !== 'string') ||
+      (buffer.uri !== undefined && !buffer.uri.toLowerCase().startsWith('data:'))
   );
   const externalImage = (document.images ?? []).some(
     (image) => image.uri !== undefined && !image.uri.toLowerCase().startsWith('data:')
@@ -43,11 +43,27 @@ function ensureSelfContainedGltf(text: string): void {
 
   if (externalBuffer || externalImage) {
     throw new Error(
-      'This GLTF references external buffers or textures. MeshSpace currently accepts self-contained GLTF files only. Export the model as a GLB to include its resources.'
+      'This model references external buffers or textures. MeshSpace accepts self-contained GLB/GLTF files only. Export the model as a GLB to include its resources.'
     );
   }
 }
 
+function parseGltfDocument(text: string): GltfDocument {
+  try {
+    return JSON.parse(text) as GltfDocument;
+  } catch {
+    throw new Error('This GLTF file is not valid JSON.');
+  }
+}
+
+function ensureSelfContainedGltf(text: string): void {
+  ensureSelfContainedGltfDocument(parseGltfDocument(text), true);
+}
+
+/**
+ * Validates the GLB container and its JSON resource references before handing
+ * the bytes to Three.js. GLTFLoader can otherwise resolve URI resources.
+ */
 function ensureValidGlb(buffer: ArrayBuffer): void {
   if (buffer.byteLength < 20) {
     throw new Error('This GLB file is incomplete.');
@@ -57,10 +73,33 @@ function ensureValidGlb(buffer: ArrayBuffer): void {
   const magic = view.getUint32(0, true);
   const version = view.getUint32(4, true);
   const declaredLength = view.getUint32(8, true);
+  const jsonLength = view.getUint32(12, true);
+  const jsonType = view.getUint32(16, true);
 
-  if (magic !== 0x46546c67 || version !== 2 || declaredLength !== buffer.byteLength) {
+  if (
+    magic !== 0x46546c67 ||
+    version !== 2 ||
+    declaredLength !== buffer.byteLength ||
+    jsonType !== GLB_JSON_CHUNK_TYPE ||
+    jsonLength < 2 ||
+    jsonLength % 4 !== 0 ||
+    jsonLength > buffer.byteLength - 20
+  ) {
     throw new Error('This is not a valid glTF 2.0 binary (GLB) file.');
   }
+
+  let document: GltfDocument;
+  try {
+    const jsonBytes = new Uint8Array(buffer, 20, jsonLength);
+    document = parseGltfDocument(new TextDecoder().decode(jsonBytes).trim());
+  } catch (cause) {
+    if (cause instanceof Error && cause.message === 'This GLTF file is not valid JSON.') {
+      throw new Error('This GLB file contains an invalid JSON chunk.');
+    }
+    throw cause;
+  }
+
+  ensureSelfContainedGltfDocument(document, false);
 }
 
 function hasMesh(object: THREE.Object3D): boolean {
