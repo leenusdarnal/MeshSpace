@@ -10,12 +10,16 @@
   let renderer: THREE.WebGLRenderer | undefined;
   let threeRuntime: typeof import('three') | undefined;
   let scene: THREE.Scene;
-  let camera: THREE.PerspectiveCamera;
+  let camera: THREE.OrthographicCamera;
   let controls: OrbitControlsType;
   let loadModelFileFn: typeof import('../lib/models/import').loadModelFile | undefined;
   let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
+  let cadAnnotations: THREE.Group | undefined;
+  let bangleWireframe: THREE.LineSegments | undefined;
+  let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
+  let technicalView = $state(false);
   let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
@@ -36,12 +40,13 @@
 
     async function initializeViewer() {
       try {
-        const [three, controlsModule, importModule, inspectorModule, bangleModule] = await Promise.all([
+        const [three, controlsModule, importModule, inspectorModule, bangleModule, environmentModule] = await Promise.all([
           import('three'),
           import('three/addons/controls/OrbitControls.js'),
           import('../lib/models/import'),
           import('../lib/models/inspect'),
-          import('../lib/models/bangle')
+          import('../lib/models/bangle'),
+          import('three/addons/environments/RoomEnvironment.js')
         ]);
         if (destroyed) return;
 
@@ -52,7 +57,7 @@
 
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
-        camera = new three.PerspectiveCamera(42, 1, 0.01, 1000);
+        camera = new three.OrthographicCamera(-48, 48, 48, -48, 0.1, 1000);
         camera.position.set(82, 62, 92);
         renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -61,6 +66,12 @@
         renderer.toneMapping = three.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.15;
         viewport.appendChild(renderer.domElement);
+
+        const room = new environmentModule.RoomEnvironment();
+        const environmentGenerator = new three.PMREMGenerator(renderer);
+        scene.environment = environmentGenerator.fromScene(room).texture;
+        room.dispose();
+        environmentGenerator.dispose();
 
         controls = new controlsModule.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
@@ -80,7 +91,9 @@
         scene.add(grid);
 
         const bangle = bangleModule.createBanglePreview();
-        scene.add(bangle);
+        bangleWireframe = bangleModule.createBangleWireframe(bangle);
+        cadAnnotations = bangleModule.createBangleCadAnnotations();
+        scene.add(bangle, cadAnnotations);
         activeObject = bangle;
         modelStats = inspectModelFn(bangle);
         frameObject(bangle);
@@ -89,8 +102,7 @@
           if (!renderer) return;
           const width = viewport.clientWidth;
           const height = viewport.clientHeight;
-          camera.aspect = width / height;
-          camera.updateProjectionMatrix();
+          updateCameraFrustum(width, height);
           renderer.setSize(width, height);
         };
         const observer = new ResizeObserver(resize);
@@ -133,6 +145,16 @@
     };
   });
 
+  function updateCameraFrustum(width = viewport.clientWidth, height = viewport.clientHeight) {
+    const aspect = Math.max(width, 1) / Math.max(height, 1);
+    const halfHeight = 43;
+    camera.left = -halfHeight * aspect;
+    camera.right = halfHeight * aspect;
+    camera.top = halfHeight;
+    camera.bottom = -halfHeight;
+    camera.updateProjectionMatrix();
+  }
+
   function frameObject(object: THREE.Object3D) {
     if (!threeRuntime) return;
     const box = new threeRuntime.Box3().setFromObject(object);
@@ -140,13 +162,54 @@
     const center = box.getCenter(new threeRuntime.Vector3());
     object.position.sub(center);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    const distance = maxDim * 2.5;
-    camera.position.set(distance * 0.9, distance * 0.65, distance * 1.15);
-    camera.near = maxDim / 1000;
-    camera.far = maxDim * 100;
+    const halfHeight = maxDim * 0.78;
+    const aspect = Math.max(viewport.clientWidth, 1) / Math.max(viewport.clientHeight, 1);
+    camera.left = -halfHeight * aspect;
+    camera.right = halfHeight * aspect;
+    camera.top = halfHeight;
+    camera.bottom = -halfHeight;
+    camera.zoom = 1;
+    camera.near = 0.1;
+    camera.far = maxDim * 20;
+    camera.up.set(0, 1, 0);
+    camera.position.set(maxDim * 1.45, maxDim * 1.05, maxDim * 1.65);
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
+    controls.autoRotate = true;
     controls.update();
+    viewPreset = 'iso';
+  }
+
+  function setCameraView(view: 'iso' | 'top' | 'front' | 'right') {
+    if (!activeObject || !threeRuntime) return;
+    const bounds = new threeRuntime.Box3().setFromObject(activeObject);
+    const extent = bounds.getSize(new threeRuntime.Vector3());
+    const distance = Math.max(extent.x, extent.y, extent.z, 65) * 3.5;
+    camera.up.set(0, 1, 0);
+    if (view === 'top') {
+      camera.position.set(0, distance, 0.001);
+      camera.up.set(0, 0, -1);
+    } else if (view === 'front') {
+      camera.position.set(0, 0, distance);
+      camera.up.set(0, 1, 0);
+    } else if (view === 'right') {
+      camera.position.set(distance, 0, 0);
+      camera.up.set(0, 1, 0);
+    } else {
+      camera.position.set(distance * 1.35, distance, distance * 1.55);
+      camera.up.set(0, 1, 0);
+    }
+    controls.target.set(0, 0, 0);
+    controls.autoRotate = view === 'iso';
+    controls.update();
+    viewPreset = view;
+  }
+
+  function toggleTechnicalView() {
+    technicalView = !technicalView;
+    if (cadAnnotations) cadAnnotations.visible = technicalView;
+    if (bangleWireframe) bangleWireframe.visible = technicalView;
   }
 
   async function refreshLibrary() {
@@ -173,6 +236,19 @@
         scene.remove(activeObject);
         disposeModelFn(activeObject);
       }
+      if (cadAnnotations) {
+        scene.remove(cadAnnotations);
+        cadAnnotations.traverse((child) => {
+          if (child instanceof THREE.LineSegments) {
+            child.geometry.dispose();
+            const material = child.material;
+            (Array.isArray(material) ? material : [material]).forEach((item) => item.dispose());
+          }
+        });
+      }
+      cadAnnotations = undefined;
+      bangleWireframe = undefined;
+      technicalView = false;
       activeObject = object;
       scene.add(object);
       frameObject(object);
