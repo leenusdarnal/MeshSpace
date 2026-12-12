@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "MeshSpace — 3D Model Viewer",
+  "short_name": "MeshSpace",
+  "description": "A local-first 3D workspace for viewing and inspecting models.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#101114",
+  "theme_color": "#101114",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/meshspace.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
