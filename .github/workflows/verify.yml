@@ -26,12 +26,6 @@ jobs:
           package-manager-cache: false
       - name: Install application and browser-test dependencies
         run: npm install --no-audit --no-fund
-      - name: Upload generated lockfile for deterministic CI bootstrap
-        uses: actions/upload-artifact@v4
-        with:
-          name: meshspace-package-lock-bootstrap
-          path: package-lock.json
-          if-no-files-found: error
       - name: Run unit, type and build verification
         run: npm run verify
       - name: Install Chromium
