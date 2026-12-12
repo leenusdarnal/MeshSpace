@@ -11,7 +11,7 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 - Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit).
 - Drag-and-drop import.
 - Save imported models to a device-local IndexedDB library and reopen or remove saved entries.
-- Inspect model bounds, mesh, material, vertex and triangle counts. Dimensions are reported in scene units.
+- Inspect model bounds, mesh, material, vertex and triangle counts. GLB/GLTF dimensions are converted from metres to millimetres; OBJ/STL dimensions retain their source units because those formats do not standardize units.
 - Models are processed in the browser. Model files are not uploaded to a MeshSpace server.
 - Browser storage is scoped to this site and browser profile, may be cleared or evicted, and is not a backup. Keep original files elsewhere.
 
