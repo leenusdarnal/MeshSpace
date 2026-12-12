@@ -69,6 +69,9 @@ function estimatedAccessorBytes(accessors: GltfAccessor[]): number {
     const components = TYPE_COMPONENTS[accessor.type ?? ''] ?? 16;
     const baseBytes = (count ?? 0) * componentBytes * components;
     const sparseCount = accessor.sparse?.count ?? 0;
+    if (!Number.isSafeInteger(sparseCount) || sparseCount < 0) {
+      throw new Error('This model contains invalid sparse geometry metadata.');
+    }
     const sparseIndexBytes = COMPONENT_BYTES[accessor.sparse?.indices?.componentType ?? 5123] ?? 4;
     const sparseBytes = sparseCount * (sparseIndexBytes + componentBytes * components);
     return total + baseBytes + sparseBytes;
@@ -188,6 +191,7 @@ export function estimateObjGeometryBudget(text: string): GeometryBudget {
 
   const vertexCount = Math.max(sourceVertexCount, triangleCount * 3);
   const estimatedBytes = vertexCount * 48 + triangleCount * 12;
+  primitiveCount = triangleCount > 0 ? 1 : 0;
 
   return enforceGeometryBudget({
     vertexCount,
@@ -216,19 +220,44 @@ export function estimateStlGeometryBudget(buffer: ArrayBuffer): GeometryBudget {
     }
   }
 
-  const text = new TextDecoder().decode(bytes);
+  const isWhitespace = (value: number) =>
+    value === 9 || value === 10 || value === 13 || value === 32;
+  const matchesWord = (offset: number, word: string): boolean => {
+    if (offset > 0 && !isWhitespace(bytes[offset - 1])) return false;
+    if (offset + word.length < bytes.length && !isWhitespace(bytes[offset + word.length])) {
+      return false;
+    }
+    for (let index = 0; index < word.length; index += 1) {
+      const value = bytes[offset + index] ?? 0;
+      const lower = value >= 65 && value <= 90 ? value + 32 : value;
+      if (lower !== word.charCodeAt(index)) return false;
+    }
+    return true;
+  };
+
   let vertexRecords = 0;
   let facets = 0;
-  for (const _match of text.matchAll(/\bvertex[ \t]+/gi)) vertexRecords += 1;
-  for (const _match of text.matchAll(/\bfacet[ \t]+normal\b/gi)) facets += 1;
+  for (let index = 0; index < bytes.length; index += 1) {
+    const value = bytes[index];
+    if ((value === 86 || value === 118) && matchesWord(index, 'vertex')) {
+      vertexRecords += 1;
+    } else if ((value === 70 || value === 102) && matchesWord(index, 'facet')) {
+      let normalOffset = index + 5;
+      while (normalOffset < bytes.length && isWhitespace(bytes[normalOffset] ?? 0)) {
+        normalOffset += 1;
+      }
+      if (matchesWord(normalOffset, 'normal')) facets += 1;
+    }
+  }
 
   const triangleCount = facets || Math.floor(vertexRecords / 3);
   const vertexCount = Math.max(vertexRecords, triangleCount * 3);
+  const primitiveCount = triangleCount > 0 ? 1 : 0;
 
   return enforceGeometryBudget({
     vertexCount,
     triangleCount,
-    primitiveCount: triangleCount,
+    primitiveCount,
     estimatedBytes: vertexCount * 48 + triangleCount * 12
   });
 }
