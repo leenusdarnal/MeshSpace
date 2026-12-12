@@ -2,57 +2,53 @@
 
 **Your 3D workspace.** Explore, rotate and inspect 3D models from a phone, tablet or desktop browser.
 
-MeshSpace is a mobile-first, local-first 3D model viewer built with SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS, Three.js and Threlte. The first sample is a dimensioned gold bangle, but the application is designed for arbitrary 3D objects.
+MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene includes a sample gold-coloured torus, but the product is designed for general-purpose 3D models.
 
-## Current capabilities
+## Current implementation
 
-- Touch-first 3D viewport with orbit, pinch zoom, auto-rotation and camera reset.
-- Import GLB, GLTF, OBJ and STL files up to 80 MB each.
-- Keep imported models in an IndexedDB library on the current browser/device.
-- Search and remove locally saved models.
-- Installable PWA shell and basic offline access to the application shell and bundled sample.
-- Responsive interface, keyboard-focus styling and reduced-motion support.
+- Responsive viewer shell with a Three.js viewport.
+- Orbit, zoom, auto-rotation and camera reset controls.
+- Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit).
+- Drag-and-drop import.
+- Imported models replace the active scene; a persistent library is planned but not implemented yet.
+- Models are processed in the browser. This first version does not upload model files.
 
-### Format limitations
+## Format limitations
 
-- GLB is the recommended interchange format.
-- GLTF is supported for self-contained files; external textures and linked buffers are not packaged automatically in this first slice.
-- OBJ loads geometry from the OBJ file. Separate MTL/material sidecars are not imported yet.
-- STL is shown with a neutral default material; file-provided colours are not currently preserved.
-- FBX and STEP are not supported for direct in-browser rendering yet. STEP needs a dedicated CAD parser/conversion pipeline.
+- GLB is the recommended format for a self-contained model.
+- GLTF works when its referenced resources are embedded or otherwise resolvable by the browser. Selecting a single .gltf file does not automatically package adjacent buffers or textures.
+- OBJ geometry is supported. Separate MTL/material sidecars are not loaded yet.
+- STL is displayed with a neutral material; file-provided colours are not preserved.
+- FBX and STEP are not supported for direct in-browser rendering.
 
-See [format support](docs/MODEL-FORMATS.md) for the explicit capability matrix.
+See [format support](docs/MODEL-FORMATS.md) for the capability matrix and known limitations.
 
 ## Run locally
 
-Requirements: Node.js 22.12 or newer and npm.
+Requirements: Node.js 22.17 or newer and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Commit the generated `package-lock.json` after the first successful install so subsequent installs can use `npm ci` consistently.
+After the first successful install, commit the generated `package-lock.json` so future CI installs can use `npm ci`.
 
 ## Verification
 
 ```bash
-npm test
 npm run check
 npm run build
+npm run verify
 ```
-
-Or run all three with `npm run verify`.
 
 ## GitHub Pages
 
-The repository is configured for static deployment at `https://leenusdarnal.github.io/MeshSpace/`. The Pages workflow derives the base path from the GitHub Pages configuration, builds a static site and deploys it through GitHub Actions.
+The deployment workflow builds the static site with the repository base path `/MeshSpace` and deploys the `build/` directory to GitHub Pages.
 
-One-time setup: in **Settings → Pages**, set the build source to **GitHub Actions**. The first deployment runs after the workflow is enabled and a commit lands on `main`; verify the actual workflow and Pages environment before treating the site as live.
+One-time setup: in **Settings → Pages**, choose **GitHub Actions** as the build and deployment source. The deployment is complete only after the workflow and Pages environment show success.
 
-## Privacy and storage
-
-MeshSpace does not upload imported model files. User imports are saved in IndexedDB for the current browser origin and device profile. Browser storage can be cleared by the user or evicted by the browser; keep original files elsewhere. The built-in sample model is served as a static public asset.
+Expected URL: https://leenusdarnal.github.io/MeshSpace/
 
 ## Project guidance
 
@@ -66,4 +62,4 @@ MeshSpace does not upload imported model files. User imports are saved in Indexe
 - [Security policy](SECURITY.md)
 - [Agent instructions](AGENTS.md)
 
-MeshSpace follows the [ForgeKit project starter guide](https://github.com/leenusdarnal/ForgeKit/blob/main/docs/PROJECT-STARTER-GUIDE.md) and its [Make No Mistakes Standard](https://github.com/leenusdarnal/ForgeKit/blob/main/docs/MAKE-NO-MISTAKES.md).
+MeshSpace uses [ForgeKit](https://github.com/leenusdarnal/FORGEKIT) as its engineering reference. Contributors must follow the [Project Starter Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/PROJECT-STARTER-GUIDE.md), [Make No Mistakes Standard](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/MAKE-NO-MISTAKES.md) and [Quality Gates](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/QUALITY-GATES.md).

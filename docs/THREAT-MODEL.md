@@ -1,0 +1,35 @@
+# Threat model
+
+## Assets and trust boundaries
+
+- User-selected GLB, GLTF, OBJ and STL files.
+- Metadata, textures and linked resources inside or referenced by a model.
+- Browser memory, WebGL resources and future IndexedDB records.
+- Static application assets delivered from GitHub Pages.
+
+All imported files are untrusted. MeshSpace does not need server access to parse a local model.
+
+## Principal risks
+
+- Malformed model data causing parser exceptions or browser crashes.
+- Large or highly complex geometry exhausting memory or GPU resources.
+- Unexpected remote resource references in GLTF/GLTF assets causing network access.
+- Embedded metadata containing misleading names or unsafe text.
+- Long-running parse operations making the interface unresponsive.
+
+## Mitigations in scope
+
+- Enforce file extension allow-list and an 80 MB source-file limit before parsing.
+- Keep model files local and do not upload them.
+- Render imported metadata as text, never as HTML.
+- Catch loader errors and preserve the last valid model where possible.
+- Revoke temporary object URLs after parsing.
+- Add format-specific and size-boundary tests as import handling evolves.
+
+## Residual risks
+
+The source-size limit does not bound decompressed geometry size, texture dimensions or GPU memory. Current loaders may resolve external GLTF references. The current application is not a sandbox against malicious parser inputs. Do not use it as a trusted CAD conversion service.
+
+## Review
+
+Revisit this model before introducing persistence, remote model URLs, sharing, plugins or server-side processing. Apply ForgeKit's [Threat Modeling skill](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/threat-modeling).
