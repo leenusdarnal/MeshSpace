@@ -2,10 +2,11 @@ import * as THREE from 'three';
 
 const HOOP_MAJOR_RADIUS = 28;
 const HOOP_TUBE_RADIUS = 2.15;
-const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.16;
-const WRAP_WIRE_RADIUS = 0.25;
+const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.12;
+// Separate each coil enough to read as three individual gold ridges on a phone.
+const WRAP_WIRE_RADIUS = 0.22;
 const WRAP_STATIONS = [Math.PI / 2, Math.PI, -Math.PI / 2] as const;
-const WRAP_OFFSETS = [-0.018, 0, 0.018] as const;
+const WRAP_OFFSETS = [-0.052, 0, 0.052] as const;
 
 function createHoop(
   bodyMaterial: THREE.MeshPhysicalMaterial,
@@ -16,7 +17,7 @@ function createHoop(
   hoop.rotation.x = Math.PI / 2;
 
   const body = new THREE.Mesh(
-    new THREE.TorusGeometry(HOOP_MAJOR_RADIUS, HOOP_TUBE_RADIUS, 48, 512),
+    new THREE.TorusGeometry(HOOP_MAJOR_RADIUS, HOOP_TUBE_RADIUS, 64, 768),
     bodyMaterial
   );
   body.name = 'Polished gold bangle body';
@@ -39,7 +40,7 @@ function createHoop(
       tangent.set(-Math.sin(angle), Math.cos(angle), 0).normalize();
 
       const wire = new THREE.Mesh(
-        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 16, 64),
+        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 24, 96),
         wrapMaterial
       );
       wire.name = 'Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1);
@@ -56,8 +57,8 @@ function createHoop(
 
 /**
  * Creates one image-based reconstruction of the gold bangle in the reference.
- * It has a rounded polished circular body and three clusters of three fine
- * raised wrap wires. The image supplies no scale, so dimensions are illustrative.
+ * It has a rounded polished circular body and three clearly separated groups
+ * of three raised wrap coils. The image supplies no scale, so dimensions are illustrative.
  */
 export function createWrappedGoldBangle(): THREE.Group {
   const group = new THREE.Group();
@@ -72,12 +73,12 @@ export function createWrappedGoldBangle(): THREE.Group {
     clearcoatRoughness: 0.12
   });
   const wrapMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xd99b35,
+    color: 0xe0a83f,
     metalness: 1,
-    roughness: 0.16,
-    envMapIntensity: 2,
+    roughness: 0.12,
+    envMapIntensity: 2.2,
     clearcoat: 1,
-    clearcoatRoughness: 0.09
+    clearcoatRoughness: 0.06
   });
 
   group.add(createHoop(bodyMaterial, wrapMaterial));
