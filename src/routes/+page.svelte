@@ -98,8 +98,8 @@
         environmentGenerator.dispose();
 
         controls = new controlsModule.OrbitControls(camera, renderer.domElement);
-        renderer.domElement.setAttribute('role', 'img');
-        renderer.domElement.setAttribute('aria-label', 'Interactive 3D viewport. Drag to orbit and pinch or scroll to zoom.');
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D model viewport. Drag to orbit, pinch or scroll to zoom, and use arrow keys to pan.');
+        renderer.domElement.setAttribute('tabindex', '0');
         renderer.domElement.addEventListener('pointerdown', handleMeasurePointerDown);
         renderer.domElement.addEventListener('pointerup', handleMeasurePointerUp);
         renderer.domElement.addEventListener('pointercancel', handleMeasurePointerCancel);
@@ -141,17 +141,15 @@
         const observer = new ResizeObserver(resize);
         observer.observe(viewport);
 
-        let frame = 0;
-        const animate = () => {
-          frame = requestAnimationFrame(animate);
-          controls.update();
+        const clock = new three.Clock();
+        renderer.setAnimationLoop(() => {
+          controls.update(clock.getDelta());
           renderer?.render(scene, camera);
-        };
-        animate();
+        });
         isReady = true;
 
         teardown = () => {
-          cancelAnimationFrame(frame);
+          renderer?.setAnimationLoop(null);
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
           renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
@@ -399,6 +397,15 @@
 
   function setSectionAxis(axis: 'x' | 'y' | 'z') {
     sectionAxis = axis;
+    if (sectionEnabled && activeObject && threeRuntime) {
+      const bounds = new threeRuntime.Box3().setFromObject(activeObject);
+      const extent = bounds.getSize(new threeRuntime.Vector3());
+      const axisExtent = axis === 'x' ? extent.x : axis === 'y' ? extent.y : extent.z;
+      const half = Math.max(axisExtent / 2, 0.01);
+      sectionMin = -half;
+      sectionMax = half;
+      sectionOffset = Math.min(Math.max(sectionOffset, -half), half);
+    }
     applySectionPlane();
   }
 
@@ -680,7 +687,7 @@
               <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
               <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
             </div>
-            <div class="absolute bottom-16 right-3 z-20 w-[116px] rounded-xl border border-white/10 bg-[#101114e8] p-2.5 shadow-xl backdrop-blur-md">
+            <div class="absolute bottom-16 right-3 z-20 hidden w-[116px] sm:block rounded-xl border border-white/10 bg-[#101114e8] p-2.5 shadow-xl backdrop-blur-md">
               <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a99bdf]">Section A–A</p>
               <svg viewBox="0 0 92 66" class="mt-1 w-full" role="img" aria-label="Schematic circular bangle section, 3.50 millimetres diameter">
                 <circle cx="46" cy="29" r="20" fill="#e9bd5d" fill-opacity=".18" stroke="#f0cb78" stroke-width="1.5"/>
