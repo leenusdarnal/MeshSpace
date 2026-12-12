@@ -32,6 +32,8 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Install pinned browser-test tooling
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.58.2 @axe-core/playwright@4.11.0
       - name: Verify
         run: npm run verify
       - name: Upload Pages artifact
