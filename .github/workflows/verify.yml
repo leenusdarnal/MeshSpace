@@ -24,7 +24,20 @@ jobs:
         with:
           node-version: 22.17.0
           package-manager-cache: false
-      - name: Install dependencies
+      - name: Install application dependencies
         run: npm install --no-audit --no-fund
-      - name: Verify
+      - name: Run unit, type and build verification
         run: npm run verify
+      - name: Install pinned browser-test tooling
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.58.2 @axe-core/playwright@4.11.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build GitHub Pages production preview
+        run: npm run build
+        env:
+          BASE_PATH: /MeshSpace
+      - name: Run desktop, mobile and accessibility browser tests
+        run: npm run test:e2e
+        env:
+          CI: true
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/MeshSpace/
