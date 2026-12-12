@@ -104,6 +104,8 @@ export function createTwinGoldHoopDesign(): THREE.Group {
 export function createTwinGoldHoopWireframe(model: THREE.Group): THREE.Group {
   const wireframes = new THREE.Group();
   wireframes.name = 'Twin gold hoop wireframe overlays';
+  model.updateMatrixWorld(true);
+  const inverseModelMatrix = new THREE.Matrix4().copy(model.matrixWorld).invert();
 
   model.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || !object.name.endsWith('polished gold hoop')) return;
@@ -116,12 +118,12 @@ export function createTwinGoldHoopWireframe(model: THREE.Group): THREE.Group {
     });
     const lines = new THREE.LineSegments(geometry, material);
     lines.name = object.name + ' · wireframe';
-    lines.position.copy(object.position);
-    lines.quaternion.copy(object.quaternion);
-    lines.scale.copy(object.scale);
+    const localMatrix = inverseModelMatrix.clone().multiply(object.matrixWorld);
+    localMatrix.decompose(lines.position, lines.quaternion, lines.scale);
     wireframes.add(lines);
   });
 
   wireframes.visible = false;
+  model.add(wireframes);
   return wireframes;
 }
