@@ -2,10 +2,10 @@ import * as THREE from 'three';
 
 const HOOP_MAJOR_RADIUS = 28;
 const HOOP_TUBE_RADIUS = 2.15;
-const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.1;
-const WRAP_WIRE_RADIUS = 0.17;
+const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.16;
+const WRAP_WIRE_RADIUS = 0.25;
 const WRAP_STATIONS = [Math.PI / 2, Math.PI, -Math.PI / 2] as const;
-const WRAP_OFFSETS = [-0.045, 0, 0.045] as const;
+const WRAP_OFFSETS = [-0.018, 0, 0.018] as const;
 
 function createHoop(
   bodyMaterial: THREE.MeshPhysicalMaterial,
@@ -72,9 +72,9 @@ export function createWrappedGoldBangle(): THREE.Group {
     clearcoatRoughness: 0.12
   });
   const wrapMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xf0c66d,
+    color: 0xd99b35,
     metalness: 1,
-    roughness: 0.13,
+    roughness: 0.16,
     envMapIntensity: 2,
     clearcoat: 1,
     clearcoatRoughness: 0.09
