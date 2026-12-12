@@ -85,6 +85,7 @@
         });
         const bangle = new three.Mesh(geometry, material);
         bangle.name = 'Plain Gold Bangle · dimension-based preview';
+        bangle.rotation.x = Math.PI / 2;
         scene.add(bangle);
         activeObject = bangle;
         modelStats = inspectModelFn(bangle);
