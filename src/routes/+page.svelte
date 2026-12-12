@@ -21,6 +21,9 @@
   let environmentTexture: THREE.Texture | undefined;
   let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
   let technicalView = $state(false);
+  let hasCadTools = $state(true);
+  let rotationEnabled = $state(true);
+  let cameraHalfHeight = 43;
   let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
@@ -156,7 +159,7 @@
 
   function updateCameraFrustum(width = viewport.clientWidth, height = viewport.clientHeight) {
     const aspect = Math.max(width, 1) / Math.max(height, 1);
-    const halfHeight = 43;
+    const halfHeight = cameraHalfHeight;
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
@@ -172,6 +175,7 @@
     object.position.sub(center);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
     const halfHeight = maxDim * 0.78;
+    cameraHalfHeight = halfHeight;
     const aspect = Math.max(viewport.clientWidth, 1) / Math.max(viewport.clientHeight, 1);
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
@@ -186,6 +190,7 @@
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
     controls.autoRotate = true;
+    rotationEnabled = true;
     controls.update();
     viewPreset = 'iso';
   }
@@ -211,6 +216,7 @@
     }
     controls.target.set(0, 0, 0);
     controls.autoRotate = view === 'iso';
+    rotationEnabled = view === 'iso';
     controls.update();
     viewPreset = view;
   }
@@ -252,6 +258,7 @@
       cadAnnotations = undefined;
       bangleWireframe = undefined;
       technicalView = false;
+      hasCadTools = false;
       activeObject = object;
       scene.add(object);
       frameObject(object);
@@ -333,7 +340,10 @@
     if (!activeObject) return;
     frameObject(activeObject);
   }
-  function toggleRotation() { controls.autoRotate = !controls.autoRotate; }
+  function toggleRotation() {
+    rotationEnabled = !rotationEnabled;
+    controls.autoRotate = rotationEnabled;
+  }
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     isDragging = false;
@@ -382,9 +392,11 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
-          <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control absolute right-3 top-3 z-20 rounded-xl border border-white/10 bg-[#101114dd] px-3 py-2 backdrop-blur-md">
-            {technicalView ? '✓ CAD details' : '＋ CAD details'}
-          </button>
+          {#if hasCadTools}
+            <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control absolute right-3 top-3 z-20 rounded-xl border border-white/10 bg-[#101114dd] px-3 py-2 backdrop-blur-md">
+              {technicalView ? '✓ CAD details' : '＋ CAD details'}
+            </button>
+          {/if}
           {#if technicalView}
             <div class="absolute left-3 top-[62px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
               <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
@@ -396,7 +408,7 @@
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
           <div class="absolute bottom-4 right-4 flex gap-2">
-            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>↻ Auto rotate</button>
+            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>{rotationEnabled ? 'Ⅱ Pause rotation' : '↻ Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
           </div>
         </div>
