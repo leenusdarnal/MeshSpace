@@ -66,7 +66,7 @@ export function createModelLibrary(
   function openDatabase(): Promise<IDBDatabase> {
     if (databasePromise) return databasePromise;
 
-    databasePromise = new Promise((resolve, reject) => {
+    databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDb.open(databaseName, DATABASE_VERSION);
       request.onupgradeneeded = () => {
         const database = request.result;
@@ -89,7 +89,7 @@ export function createModelLibrary(
       throw error;
     });
 
-    return databasePromise;
+    return databasePromise!;
   }
 
   async function save(file: File): Promise<ModelSummary> {

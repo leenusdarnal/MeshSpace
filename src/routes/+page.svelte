@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { createModelLibrary, MAX_MODEL_FILE_SIZE, type ModelSummary } from '$lib/models/library';
+  import { createModelLibrary, MAX_MODEL_FILE_SIZE, type ModelSummary } from '../lib/models/library';
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

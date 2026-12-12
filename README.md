@@ -58,7 +58,6 @@ Expected URL: https://leenusdarnal.github.io/MeshSpace/
 - [Roadmap](docs/ROADMAP.md)
 - [Format support](docs/MODEL-FORMATS.md)
 - [Threat model](docs/THREAT-MODEL.md)
-- [Threat model](docs/THREAT-MODEL.md)
 - [Decision records](docs/decisions/)
 - [Contributor guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
