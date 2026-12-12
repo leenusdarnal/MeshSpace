@@ -48,6 +48,9 @@
   let error = $state('');
   let isReady = $state(false);
   let modelStats = $state<ModelStats | null>(null);
+  let modelParts = $state<Array<{ id: number; name: string; visible: boolean }>>([]);
+  let modelPartObjects = new Map<number, THREE.Mesh>();
+  let partSearch = $state('');
   let modelDimensionNote = $state('The first bangle is reconstructed from the supplied GLB dimensions and mesh density; the original GLB file is not embedded in this deployment.');
   let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
@@ -129,6 +132,7 @@
         scene.add(bangle, cadAnnotations);
         activeObject = bangle;
         modelStats = inspectModelFn(bangle);
+        refreshModelParts(bangle);
         frameObject(bangle);
 
         const resize = () => {
@@ -255,6 +259,35 @@
     rotationEnabled = view === 'iso';
     controls.update();
     viewPreset = view;
+  }
+
+  function refreshModelParts(object: THREE.Object3D) {
+    if (!threeRuntime) return;
+    modelPartObjects.clear();
+    let nextId = 0;
+    const parts: Array<{ id: number; name: string; visible: boolean }> = [];
+    object.traverse((child) => {
+      if (!(child instanceof threeRuntime!.Mesh)) return;
+      const id = nextId++;
+      modelPartObjects.set(id, child);
+      parts.push({ id, name: child.name.trim() || 'Mesh ' + (id + 1), visible: child.visible });
+    });
+    modelParts = parts;
+    partSearch = '';
+  }
+
+  function toggleModelPart(id: number) {
+    const mesh = modelPartObjects.get(id);
+    if (!mesh) return;
+    mesh.visible = !mesh.visible;
+    modelParts = modelParts.map((part) =>
+      part.id === id ? { ...part, visible: mesh.visible } : part
+    );
+  }
+
+  function setAllModelPartsVisible(visible: boolean) {
+    for (const mesh of modelPartObjects.values()) mesh.visible = visible;
+    modelParts = modelParts.map((part) => ({ ...part, visible }));
   }
 
   function toggleTechnicalView() {
@@ -521,6 +554,7 @@
       scene.add(object);
       frameObject(object);
       modelStats = inspectModelFn(object);
+      refreshModelParts(object);
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
         measurementUnit = 'mm';
