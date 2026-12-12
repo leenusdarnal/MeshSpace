@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const manifestPath = resolve(process.cwd(), 'static/manifest.webmanifest');
+const appShell = readFileSync(resolve(process.cwd(), 'src/app.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
   name: string;
   short_name: string;
@@ -15,6 +16,11 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
 };
 
 describe('PWA manifest', () => {
+  it('declares installable metadata for Android and iOS browsers', () => {
+    expect(appShell).toContain('<meta name="mobile-web-app-capable" content="yes" />');
+    expect(appShell).toContain('<meta name="apple-mobile-web-app-capable" content="yes" />');
+  });
+
   it('defines a standalone app with relative paths for GitHub Pages', () => {
     expect(manifest.name).toBe('MeshSpace — 3D Model Viewer');
     expect(manifest.short_name).toBe('MeshSpace');
