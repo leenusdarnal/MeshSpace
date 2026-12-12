@@ -22,8 +22,8 @@
   let createBanglePreviewFn: (() => THREE.Mesh) | undefined;
   let createBangleWireframeFn: ((mesh: THREE.Mesh) => THREE.LineSegments) | undefined;
   let createCadAnnotationsFn: (() => THREE.Group) | undefined;
-  let createTwinDesignFn: (() => THREE.Group) | undefined;
-  let createTwinWireframeFn: ((model: THREE.Group) => THREE.Group) | undefined;
+  let createWrappedBangleFn: (() => THREE.Group) | undefined;
+  let createWrappedBangleWireframeFn: ((model: THREE.Group) => THREE.Group) | undefined;
   let environmentTexture: THREE.Texture | undefined;
   let raycaster: THREE.Raycaster;
   let sectionPlane: THREE.Plane | undefined;
@@ -48,7 +48,7 @@
   let rotationEnabled = $state(true);
   let cameraHalfHeight = 43;
   let rotationBeforeMeasure = false;
-  let selectedDesign = $state<'plain-bangle' | 'twin-gold-hoops' | 'custom'>('plain-bangle');
+  let selectedDesign = $state<'plain-bangle' | 'wrapped-gold-bangle' | 'custom'>('plain-bangle');
   let selectedName = $state('Plain Gold Bangle');
   let fileName = $state('');
   let isDragging = $state(false);
@@ -90,8 +90,8 @@
         createBanglePreviewFn = bangleModule.createBanglePreview;
         createBangleWireframeFn = bangleModule.createBangleWireframe;
         createCadAnnotationsFn = bangleModule.createBangleCadAnnotations;
-        createTwinDesignFn = twinHoopModule.createTwinGoldHoopDesign;
-        createTwinWireframeFn = twinHoopModule.createTwinGoldHoopWireframe;
+        createWrappedBangleFn = twinHoopModule.createWrappedGoldBangle;
+        createWrappedBangleWireframeFn = twinHoopModule.createWrappedGoldBangleWireframe;
 
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
@@ -103,7 +103,7 @@
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.outputColorSpace = three.SRGBColorSpace;
         renderer.toneMapping = three.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.15;
+        renderer.toneMappingExposure = 1.28;
         viewport.appendChild(renderer.domElement);
 
         const room = new environmentModule.RoomEnvironment();
@@ -128,18 +128,30 @@
         sectionPlane = new three.Plane(new three.Vector3(1, 0, 0), 0);
         controls.autoRotateSpeed = 0.8;
 
-        scene.add(new three.HemisphereLight(0xe8e3ff, 0x34313b, 2.1));
-        const key = new three.DirectionalLight(0xffffff, 3.2);
-        key.position.set(4, 6, 5);
+        // Studio-style lighting: broad ambient fill plus warm key and cool rim
+        // sources create long metallic reflections without flattening the gold.
+        scene.add(new three.HemisphereLight(0xfff1d5, 0x39303a, 1.45));
+        scene.environmentIntensity = 1.35;
+        const key = new three.DirectionalLight(0xffedc7, 4.8);
+        key.position.set(5, 8, 6);
         scene.add(key);
-        const fill = new three.DirectionalLight(0xa99bff, 1.4);
-        fill.position.set(-4, 1, -3);
+        const fill = new three.DirectionalLight(0xffdca0, 2.35);
+        fill.position.set(-6, 2, 4);
         scene.add(fill);
+        const rim = new three.DirectionalLight(0xffffff, 4.2);
+        rim.position.set(-3, 5, -7);
+        scene.add(rim);
+        const topStrip = new three.DirectionalLight(0xfff5df, 2.8);
+        topStrip.position.set(1, 9, -1);
+        scene.add(topStrip);
+        const frontSoftbox = new three.DirectionalLight(0xffffff, 1.5);
+        frontSoftbox.position.set(0, -2, 8);
+        scene.add(frontSoftbox);
         const grid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
         grid.position.y = -2.2;
         scene.add(grid);
 
-        selectStarterDesign('twin-gold-hoops');
+        selectStarterDesign('wrapped-gold-bangle');
 
         const resize = () => {
           if (!renderer) return;
@@ -270,12 +282,12 @@
     viewPreset = view;
   }
 
-  function selectStarterDesign(design: 'plain-bangle' | 'twin-gold-hoops') {
+  function selectStarterDesign(design: 'plain-bangle' | 'wrapped-gold-bangle') {
     if (
       !threeRuntime ||
       !inspectModelFn ||
       !createBanglePreviewFn ||
-      !createTwinDesignFn ||
+      !createWrappedBangleFn ||
       !controls
     ) return;
 
@@ -312,13 +324,13 @@
       modelDimensionNote = 'Image-based reconstruction of the supplied bangle. The preview matches its nominal dimensions and inspected GLB mesh density; the original GLB binary is not embedded.';
       dimensionAxisLabels = ['Outer X · mm', 'Section · mm', 'Outer Z · mm'];
     } else {
-      const twinHoops = createTwinDesignFn();
-      nextObject = twinHoops;
-      bangleWireframe = createTwinWireframeFn?.(twinHoops);
-      selectedName = 'Twin Wrapped Gold Bangles';
+      const wrappedBangle = createWrappedBangleFn();
+      nextObject = wrappedBangle;
+      bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
+      selectedName = 'Wrapped Gold Bangle';
       measurementUnit = 'source';
-      modelDimensionNote = 'Visual reconstruction from the reference photograph: two overlapping rounded gold hoops with three groups of triple wire-wrap details on each hoop. No physical measurements were supplied, so dimensions are illustrative model units only.';
-      dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
+      modelDimensionNote = 'Visual reconstruction from the reference photograph: one rounded circular gold bangle with three clusters of three fine raised wrap wires at the top, left side and bottom. No physical measurements were supplied, so dimensions are illustrative model units only.';
+      dimensionAxisLabels = ['Outer X · model', 'Depth · model', 'Outer Z · model'];
     }
 
     activeObject = nextObject;
@@ -348,7 +360,7 @@
     const mesh = modelPartObjects.get(id);
     if (!mesh) return;
     mesh.visible = !mesh.visible;
-    if (activeObject && threeRuntime && selectedDesign === 'twin-gold-hoops') {
+    if (activeObject && threeRuntime && selectedDesign === 'wrapped-gold-bangle') {
       activeObject.traverse((child) => {
         if (child instanceof threeRuntime!.LineSegments && child.name === mesh.name + ' · wireframe') {
           child.visible = mesh.visible && technicalView;
@@ -362,7 +374,7 @@
 
   function setAllModelPartsVisible(visible: boolean) {
     for (const mesh of modelPartObjects.values()) mesh.visible = visible;
-    if (activeObject && threeRuntime && selectedDesign === 'twin-gold-hoops') {
+    if (activeObject && threeRuntime && selectedDesign === 'wrapped-gold-bangle') {
       activeObject.traverse((child) => {
         if (child instanceof threeRuntime!.LineSegments && child.name.endsWith(' · wireframe')) {
           child.visible = visible && technicalView;
@@ -377,7 +389,7 @@
     technicalView = !technicalView;
     if (cadAnnotations) cadAnnotations.visible = technicalView;
     if (bangleWireframe) bangleWireframe.visible = technicalView;
-    if (selectedDesign === 'twin-gold-hoops' && activeObject && threeRuntime) {
+    if (selectedDesign === 'wrapped-gold-bangle' && activeObject && threeRuntime) {
       activeObject.traverse((child) => {
         if (!(child instanceof threeRuntime!.LineSegments) || !child.name.endsWith(' · wireframe')) return;
         const sourceName = child.name.slice(0, -' · wireframe'.length);
@@ -861,8 +873,8 @@
                 <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
                 <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
                 <span class="cad-measure measure-section">SECTION <strong>Ø3.50 mm</strong></span>
-              {:else if selectedDesign === 'twin-gold-hoops'}
-                <span class="cad-measure measure-outer">PAIR <strong>2 hoops</strong></span>
+              {:else if selectedDesign === 'wrapped-gold-bangle'}
+                <span class="cad-measure measure-outer">FORM <strong>single bangle</strong></span>
                 <span class="cad-measure measure-inner">DETAIL <strong>triple wraps</strong></span>
                 <span class="cad-measure measure-section">FINISH <strong>polished gold</strong></span>
               {/if}
@@ -931,13 +943,13 @@
               </span>
               {#if selectedDesign === 'plain-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
-            <button onclick={() => selectStarterDesign('twin-gold-hoops')} aria-pressed={selectedDesign === 'twin-gold-hoops'} class="design-option" class:design-selected={selectedDesign === 'twin-gold-hoops'}>
+            <button onclick={() => selectStarterDesign('wrapped-gold-bangle')} aria-pressed={selectedDesign === 'wrapped-gold-bangle'} class="design-option" class:design-selected={selectedDesign === 'wrapped-gold-bangle'}>
               <span class="design-icon">◎</span>
               <span class="min-w-0 flex-1">
-                <span class="block text-xs font-semibold text-[#e8e5ef]">Twin Wrapped Gold Bangles</span>
-                <span class="mt-1 block text-[10px] text-[#898594]">Pair of hoops with triple wire wraps</span>
+                <span class="block text-xs font-semibold text-[#e8e5ef]">Wrapped Gold Bangle</span>
+                <span class="mt-1 block text-[10px] text-[#898594]">Single polished hoop with three triple-wrap bands</span>
               </span>
-              {#if selectedDesign === 'twin-gold-hoops'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
+              {#if selectedDesign === 'wrapped-gold-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
           </div>
           {#if selectedDesign === 'custom'}
@@ -1032,10 +1044,10 @@
               <div><dt class="text-[#777580]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
             </dl>
             <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
-          {:else if selectedDesign === 'twin-gold-hoops'}
+          {:else if selectedDesign === 'wrapped-gold-bangle'}
             <dl class="mt-4 space-y-3 text-xs">
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Hoops</dt><dd class="font-semibold">2 overlapping rings</dd></div>
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">3 × triple wraps each</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Hoops</dt><dd class="font-semibold">1 circular ring</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">3 clusters × 3 wraps</dd></div>
               <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
             </dl>
             <p class="mt-3 text-[10px] leading-4 text-[#777580]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
