@@ -80,7 +80,7 @@ describe('model geometry resource budgets', () => {
     });
   });
 
-  it('rejects invalid or non-finite budget metadata', () => {
+  it('rejects invalid and over-limit budget values', () => {
     expect(() =>
       enforceGeometryBudget({
         vertexCount: -1,
@@ -98,5 +98,14 @@ describe('model geometry resource budgets', () => {
         estimatedBytes: Number.POSITIVE_INFINITY
       })
     ).toThrow(/invalid geometry metadata/i);
+
+    expect(() =>
+      enforceGeometryBudget({
+        vertexCount: MAX_MODEL_VERTICES + 1,
+        triangleCount: 0,
+        primitiveCount: 0,
+        estimatedBytes: 0
+      })
+    ).toThrow(/safe import limits.*vertices/i);
   });
 });
