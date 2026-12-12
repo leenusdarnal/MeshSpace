@@ -20,9 +20,9 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }
   ],
   webServer: {
-    // SvelteKit's paths.base controls generated URLs; Vite preview needs its
-    // own --base so the static output is actually served at the Pages subpath.
-    command: 'npm run preview -- --host 127.0.0.1 --base /MeshSpace/',
+    // Serve the adapter-static output under the same subpath used by GitHub Pages.
+    // Vite preview resets SvelteKit's internal base, so a small static server is used.
+    command: 'node e2e/serve-pages-preview.mjs',
     url: 'http://127.0.0.1:4173/MeshSpace/',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000
