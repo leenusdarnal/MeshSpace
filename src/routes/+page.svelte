@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { createModelLibrary, MAX_MODEL_FILE_SIZE, type ModelSummary } from '../lib/models/library';
   import * as THREE from 'three';
+  import { inspectModel, type ModelStats } from '../lib/models/inspect';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
@@ -19,6 +20,7 @@
   let isDragging = $state(false);
   let error = $state('');
   let isReady = $state(false);
+  let modelStats = $state<ModelStats | null>(null);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
   let storageAvailable = $state(true);
@@ -58,6 +60,7 @@
     sample.rotation.x = Math.PI / 2;
     scene.add(sample);
     activeObject = sample;
+    modelStats = inspectModel(sample);
     const resize = () => {
       if (!renderer) return;
       const width = viewport.clientWidth;
@@ -153,6 +156,7 @@
       activeObject = object;
       scene.add(object);
       frameObject(object);
+      modelStats = inspectModel(object);
       selectedName = file.name;
       fileName = file.name;
       if (saveToLibrary) {
@@ -205,6 +209,14 @@
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not remove the saved model.';
     }
+  }
+
+  function formatDimension(value: number) {
+    return Number(value.toFixed(3)).toString();
+  }
+
+  function formatCount(value: number) {
+    return new Intl.NumberFormat().format(value);
   }
 
   function formatBytes(bytes: number) {
@@ -305,6 +317,24 @@
             {/if}
           </div>
         </div>
+        {#if modelStats}
+          <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+            <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Model inspector</p>
+            <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Geometry at a glance</h2>
+            <p class="mt-2 text-[11px] leading-5 text-[#92909b]">Dimensions are scene units from the model bounds, not calibrated physical measurements.</p>
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Width</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Height</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">Depth</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/[.07] pt-3">
+              <div><dt class="text-[10px] text-[#777580]">Meshes</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.meshCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#777580]">Materials</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.materialCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#777580]">Vertices</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.vertexCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#777580]">Triangles</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.triangleCount)}</dd></div>
+            </dl>
+          </div>
+        {/if}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>
           <ul class="mt-4 space-y-3 text-xs leading-5 text-[#aaa6b7]">

@@ -9,6 +9,7 @@ MeshSpace is a static SvelteKit application. Svelte renders the interface; Three
 - UI: route components and responsive Tailwind styles.
 - 3D runtime: client-side Three.js scene and controls.
 - Import boundary: browser-selected files are size/type checked before loader parsing.
+- Model inspection: `src/lib/models/inspect.ts` derives world-space bounds and geometry counts; dimensions remain in scene units.
 - Local data: `src/lib/models/library.ts` stores source files in IndexedDB and exposes metadata-only list results. Model bytes remain on the current browser origin/device profile.
 - Delivery: GitHub Actions builds and publishes the static `build/` output.
 
