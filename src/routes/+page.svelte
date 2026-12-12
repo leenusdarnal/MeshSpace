@@ -895,6 +895,32 @@
 
       <aside class="flex w-full min-w-0 flex-col gap-4">
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Starter designs</p>
+          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Choose a 3D design.</h2>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]">Switch between built-in models without importing a file.</p>
+          <div class="mt-4 space-y-2">
+            <button onclick={() => selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
+              <span class="design-icon">○</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-semibold text-[#e8e5ef]">Plain Gold Bangle</span>
+                <span class="mt-1 block text-[10px] text-[#898594]">Single smooth circular hoop</span>
+              </span>
+              {#if selectedDesign === 'plain-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
+            </button>
+            <button onclick={() => selectStarterDesign('twin-gold-hoops')} aria-pressed={selectedDesign === 'twin-gold-hoops'} class="design-option" class:design-selected={selectedDesign === 'twin-gold-hoops'}>
+              <span class="design-icon">◎</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-semibold text-[#e8e5ef]">Twin Wrapped Gold Bangles</span>
+                <span class="mt-1 block text-[10px] text-[#898594]">Pair of hoops with triple wire wraps</span>
+              </span>
+              {#if selectedDesign === 'twin-gold-hoops'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
+            </button>
+          </div>
+          {#if selectedDesign === 'custom'}
+            <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">A custom imported model is currently open. Choose a starter design to switch back.</p>
+          {/if}
+        </div>
+        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <div class="flex items-center justify-between">
             <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Your library</p>
             <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] text-[#aaa6b7]">{savedModels.length} saved</span>
@@ -973,14 +999,23 @@
         {/if}
         {#if hasCadTools}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Source dimensions</p>
-          <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
-            <div><dt class="text-[#777580]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
-            <div><dt class="text-[#777580]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
-            <div><dt class="text-[#777580]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
-            <div><dt class="text-[#777580]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
-          </dl>
-          <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">{selectedDesign === 'plain-bangle' ? 'Source dimensions' : 'Design details'}</p>
+          {#if selectedDesign === 'plain-bangle'}
+            <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
+              <div><dt class="text-[#777580]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
+              <div><dt class="text-[#777580]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
+              <div><dt class="text-[#777580]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
+              <div><dt class="text-[#777580]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
+            </dl>
+            <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
+          {:else if selectedDesign === 'twin-gold-hoops'}
+            <dl class="mt-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Hoops</dt><dd class="font-semibold">2 overlapping rings</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">3 × triple wraps each</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
+            </dl>
+            <p class="mt-3 text-[10px] leading-4 text-[#777580]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
+          {/if}
         </div>
         {/if}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
@@ -1004,6 +1039,11 @@
 <style>
   .viewer :global(canvas) { display:block; width:100%; max-width:100%; height:100%; touch-action:none; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
+  .design-option { display:flex; width:100%; min-width:0; min-height:64px; align-items:center; gap:.7rem; border:1px solid #ffffff12; border-radius:12px; padding:.7rem; text-align:left; transition:background 160ms ease,border-color 160ms ease; }
+  .design-option:hover { background:#ffffff08; }
+  .design-option:focus-visible { outline:2px solid #c0b1ff; outline-offset:2px; }
+  .design-option.design-selected { border-color:#c0b1ff88; background:#b6a4ff12; }
+  .design-icon { display:grid; width:32px; height:32px; flex-shrink:0; place-items:center; border-radius:9px; background:#b6a4ff18; color:#d2c8ff; font-size:20px; }
   .cad-control { min-height: 34px; border-radius: 8px; padding: 0.45rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
   .cad-control:hover { background: #ffffff16; color: #fff; }
   .cad-control:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
