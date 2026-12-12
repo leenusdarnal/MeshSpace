@@ -9,6 +9,7 @@
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
+  let floorGrid: THREE.GridHelper | undefined;
   let threeRuntime: typeof import('three') | undefined;
   let scene: THREE.Scene;
   let camera: THREE.OrthographicCamera;
@@ -147,9 +148,8 @@
         const frontSoftbox = new three.DirectionalLight(0xffffff, 1.5);
         frontSoftbox.position.set(0, -2, 8);
         scene.add(frontSoftbox);
-        const grid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
-        grid.position.y = -2.2;
-        scene.add(grid);
+        floorGrid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
+        scene.add(floorGrid);
 
         selectStarterDesign('wrapped-gold-bangle');
 
@@ -243,12 +243,19 @@
     camera.near = 0.1;
     camera.far = maxDim * 20;
     camera.up.set(0, 1, 0);
-    camera.position.set(maxDim * 1.45, maxDim * 1.05, maxDim * 1.65);
+    // Rest the model on the studio floor instead of letting the grid cut through it.
+    const groundedBounds = new threeRuntime.Box3().setFromObject(object);
+    if (floorGrid) floorGrid.position.y = groundedBounds.min.y - Math.max(maxDim * 0.006, 0.35);
+
+    // A near-front three-quarter view keeps circular proportions readable while
+    // revealing enough section depth to understand the model's shape.
+    camera.position.set(maxDim * 0.42, maxDim * 0.3, maxDim * 2.8);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
-    controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    rotationEnabled = controls.autoRotate;
+    // Keep the presentation still by default; users can enable auto-rotation.
+    controls.autoRotate = false;
+    rotationEnabled = false;
     controls.update();
     controls.saveState();
     viewPreset = 'iso';
@@ -272,7 +279,7 @@
       camera.position.set(distance, 0, 0);
       camera.up.set(0, 1, 0);
     } else {
-      camera.position.set(distance * 1.35, distance, distance * 1.55);
+      camera.position.set(distance * 0.42, distance * 0.3, distance * 2.8);
       camera.up.set(0, 1, 0);
     }
     controls.target.set(0, 0, 0);
@@ -332,8 +339,8 @@
       bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
       selectedName = 'Wrapped Gold Bangle';
       measurementUnit = 'source';
-      modelDimensionNote = 'Visual reconstruction from the reference photograph: one rounded circular gold bangle with four clusters of three fine raised wrap wires at the top, right, bottom and left sides. No physical measurements were supplied, so dimensions are illustrative model units only.';
-      dimensionAxisLabels = ['Outer X · model', 'Depth · model', 'Outer Z · model'];
+      modelDimensionNote = 'Visual reconstruction from the reference photograph: one upright circular gold bangle with four clusters of three raised wrap strands. The model rests on the studio floor and opens in a steady near-front three-quarter view. No physical measurements were supplied, so dimensions are illustrative model units only.';
+      dimensionAxisLabels = ['Outer X · model', 'Outer Y · model', 'Depth Z · model'];
     }
 
     activeObject = nextObject;
