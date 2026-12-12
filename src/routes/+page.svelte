@@ -1,0 +1,235 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+  let viewport: HTMLDivElement;
+  let fileInput: HTMLInputElement;
+  let renderer: THREE.WebGLRenderer | undefined;
+  let scene: THREE.Scene;
+  let camera: THREE.PerspectiveCamera;
+  let controls: OrbitControls;
+  let activeObject: THREE.Object3D | undefined;
+  let selectedName = $state('Sample object');
+  let fileName = $state('');
+  let isDragging = $state(false);
+  let error = $state('');
+  let isReady = $state(false);
+
+  onMount(() => {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#17181d');
+    camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1000);
+    camera.position.set(3.2, 2.4, 4.2);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    viewport.appendChild(renderer.domElement);
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.8;
+    scene.add(new THREE.HemisphereLight(0xe8e3ff, 0x34313b, 2.1));
+    const key = new THREE.DirectionalLight(0xffffff, 3.2);
+    key.position.set(4, 6, 5);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xa99bff, 1.4);
+    fill.position.set(-4, 1, -3);
+    scene.add(fill);
+    const grid = new THREE.GridHelper(12, 24, 0x42404b, 0x292830);
+    grid.position.y = -1.1;
+    scene.add(grid);
+    const geometry = new THREE.TorusGeometry(1, 0.24, 32, 100);
+    const material = new THREE.MeshStandardMaterial({ color: 0xc7a76a, metalness: 0.82, roughness: 0.23 });
+    const sample = new THREE.Mesh(geometry, material);
+    sample.rotation.x = Math.PI / 2;
+    scene.add(sample);
+    activeObject = sample;
+    const resize = () => {
+      if (!renderer) return;
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(viewport);
+    let frame = 0;
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      controls.update();
+      renderer?.render(scene, camera);
+    };
+    animate();
+    isReady = true;
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      controls.dispose();
+      renderer?.dispose();
+      renderer?.domElement.remove();
+      geometry.dispose();
+      material.dispose();
+    };
+  });
+
+  function frameObject(object: THREE.Object3D) {
+    const box = new THREE.Box3().setFromObject(object);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    object.position.sub(center);
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const distance = maxDim * 2.5;
+    camera.position.set(distance * 0.9, distance * 0.65, distance * 1.15);
+    camera.near = maxDim / 1000;
+    camera.far = maxDim * 100;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  async function loadFile(file: File) {
+    error = '';
+    if (file.size > 80 * 1024 * 1024) {
+      error = 'This file is larger than the 80 MB import limit.';
+      return;
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    const url = URL.createObjectURL(file);
+    try {
+      let object: THREE.Object3D;
+      if (ext === 'glb' || ext === 'gltf') {
+        object = (await new GLTFLoader().loadAsync(url)).scene;
+      } else if (ext === 'obj') {
+        object = new OBJLoader().parse(await file.text());
+      } else if (ext === 'stl') {
+        const geometry = new STLLoader().parse(await file.arrayBuffer());
+        geometry.computeVertexNormals();
+        object = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 }));
+      } else {
+        error = 'Choose a GLB, GLTF, OBJ or STL file.';
+        return;
+      }
+      if (activeObject) {
+        scene.remove(activeObject);
+        activeObject.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.geometry.dispose();
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            materials.forEach((material) => material.dispose());
+          }
+        });
+      }
+      activeObject = object;
+      scene.add(object);
+      frameObject(object);
+      selectedName = file.name;
+      fileName = file.name;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'The model could not be loaded.';
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function resetView() {
+    if (!activeObject) return;
+    frameObject(activeObject);
+  }
+  function toggleRotation() { controls.autoRotate = !controls.autoRotate; }
+  function handleDrop(event: DragEvent) {
+    event.preventDefault();
+    isDragging = false;
+    const file = event.dataTransfer?.files[0];
+    if (file) void loadFile(file);
+  }
+</script>
+
+<svelte:head>
+  <title>MeshSpace — Your 3D workspace</title>
+</svelte:head>
+
+<div class="min-h-screen bg-[#101114] text-[#f2f1ed]">
+  <header class="flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
+    <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
+      <span class="grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
+      <span class="text-[17px] font-semibold tracking-[-0.04em]">meshspace</span>
+      <span class="hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <span class="hidden text-xs text-[#8f8c98] sm:inline">Local workspace</span>
+      <button onclick={() => fileInput.click()} class="rounded-full bg-[#c0b1ff] px-4 py-2.5 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] active:scale-[.98]">＋ <span class="hidden sm:inline">Import model</span><span class="sm:hidden">Import</span></button>
+    </div>
+  </header>
+
+  <main id="home" class="mx-auto max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / Untitled scene</p>
+        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">Make space to explore.</h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Bring any model into view. Rotate, inspect and explore it right in your browser.</p>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-[#96939e]"><span class="size-1.5 rounded-full bg-[#83d8a8]"></span> Runs on this device</div>
+    </div>
+
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
+        <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
+          <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
+          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">Perspective</span>
+        </div>
+        <div bind:this={viewport} class:dragging={isDragging} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
+          {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
+          {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
+          <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
+          <div class="absolute bottom-4 right-4 flex gap-2">
+            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744]">↻ Auto rotate</button>
+            <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744]">⌖ Reset view</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
+          <span class="text-[11px] text-[#777580]">3D viewport <span class="px-1.5 text-white/20">/</span> Orbit controls enabled</span>
+          <span class="text-[11px] text-[#777580]">GLB · GLTF · OBJ · STL</span>
+        </div>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Your library</p>
+          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Start with a model</h2>
+          <p class="mt-2 text-xs leading-5 text-[#92909b]">Import a 3D file from your device. Your files stay in this browser session and are not uploaded.</p>
+          <button onclick={() => fileInput.click()} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
+          <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
+          {#if error}<p role="alert" class="mt-3 break-words text-xs leading-5 text-[#ff9e9e]">{error}</p>{/if}
+          {#if fileName}<div class="mt-4 flex items-center justify-between gap-2 rounded-lg bg-white/[.045] px-3 py-2"><span class="truncate text-[11px] text-[#c9c5d2]">{fileName}</span><span class="text-[10px] text-[#83d8a8]">Loaded</span></div>{/if}
+        </div>
+        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>
+          <ul class="mt-4 space-y-3 text-xs leading-5 text-[#aaa6b7]">
+            <li class="flex gap-3"><span class="text-[#c0b1ff]">01</span> Drag to orbit around your model.</li>
+            <li class="flex gap-3"><span class="text-[#c0b1ff]">02</span> Pinch or scroll to zoom in and out.</li>
+            <li class="flex gap-3"><span class="text-[#c0b1ff]">03</span> Drop a file anywhere in the viewport.</li>
+          </ul>
+        </div>
+        <div class="rounded-[20px] border border-[#b6a4ff25] bg-[#b6a4ff0a] p-5">
+          <p class="text-xs font-semibold text-[#d2c8ff]">Made for the curious.</p>
+          <p class="mt-2 text-[11px] leading-5 text-[#9691a8]">A lightweight 3D space that works on your phone, tablet and desktop.</p>
+        </div>
+      </aside>
+    </section>
+    <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#66636e]"><span>MeshSpace · Your 3D workspace</span><span>Models are processed locally in your browser</span></footer>
+  </main>
+</div>
+
+<style>
+  .viewer :global(canvas) { display:block; width:100%; height:100%; touch-action:none; }
+  .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
+</style>
