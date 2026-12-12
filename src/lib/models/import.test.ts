@@ -12,7 +12,9 @@ function padToFour(bytes: Uint8Array, padding: number): Uint8Array {
   return result;
 }
 
-function createTriangleGlb(): File {
+function createTriangleGlb(
+  overrides: { buffers?: Array<{ byteLength: number; uri?: string }>; images?: Array<{ uri?: string }> } = {}
+): File {
   const binary = new ArrayBuffer(44);
   const view = new DataView(binary);
   [0, 1, 2].forEach((index, offset) => view.setUint16(offset * 2, index, true));
@@ -33,7 +35,8 @@ function createTriangleGlb(): File {
     meshes: [{ primitives: [{ attributes: { POSITION: 1 }, indices: 0 }] }],
     nodes: [{ mesh: 0 }],
     scenes: [{ nodes: [0] }],
-    scene: 0
+    scene: 0,
+    ...overrides
   };
 
   const json = padToFour(new TextEncoder().encode(JSON.stringify(document)), 0x20);
@@ -83,6 +86,18 @@ describe('model file importer', () => {
       vertexCount: 3,
       triangleCount: 1
     });
+  });
+
+  it('rejects GLB files that reference external buffers before parsing', async () => {
+    const file = createTriangleGlb({
+      buffers: [{ byteLength: 44, uri: 'https://example.invalid/model.bin' }]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/);
+  });
+
+  it('rejects GLB files that reference external textures before parsing', async () => {
+    const file = createTriangleGlb({ images: [{ uri: 'https://example.invalid/texture.png' }] });
+    await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/);
   });
 
   it('parses OBJ quad faces as renderable triangles', async () => {

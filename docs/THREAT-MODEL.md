@@ -20,7 +20,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 ## Mitigations in scope
 
 - Enforce a file extension allow-list, non-empty input and an 80 MB source-file limit before parsing.
-- Validate the GLB 2.0 header and reject standalone GLTF files that reference external resources.
+- Validate the GLB 2.0 header and JSON chunk, then reject external buffer and image URIs in both GLB and standalone GLTF before invoking Three.js loaders.
 - Keep model files local and do not upload them.
 - Enforce the same extension and 80 MB size checks before saving in IndexedDB.
 - Treat IndexedDB as device-local convenience storage, not backup; browser quota and eviction can remove stored models.
@@ -39,7 +39,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 ## Residual risks
 
-The source-size limit does not bound decompressed geometry size, texture dimensions or GPU memory. Current loaders may resolve external GLTF references. The current application is not a sandbox against malicious parser inputs. Do not use it as a trusted CAD conversion service.
+The source-size limit does not bound decompressed geometry size, texture dimensions or GPU memory. A malicious but syntactically valid model can still consume excessive resources or trigger expensive parser work. The current application is not a sandbox against malicious parser inputs. Do not use it as a trusted CAD conversion service.
 
 ## Review
 
