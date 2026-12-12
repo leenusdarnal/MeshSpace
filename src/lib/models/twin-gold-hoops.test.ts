@@ -17,14 +17,14 @@ function disposeObject(object: THREE.Object3D): void {
 }
 
 describe('single wrapped gold bangle design', () => {
-  it('creates one upright circular bangle with nine individually named wrap strands', () => {
+  it('creates one upright circular bangle with twelve individually named wrap strands', () => {
     const model = createWrappedGoldBangle();
     expect(model.children).toHaveLength(1);
     const hoop = model.children[0];
     expect(hoop).toBeInstanceOf(THREE.Group);
     expect(hoop?.name).toBe('Single wrapped gold bangle');
     const meshes = hoop?.children.filter((child) => child instanceof THREE.Mesh) ?? [];
-    expect(meshes).toHaveLength(10);
+    expect(meshes).toHaveLength(13);
     expect(meshes[0]?.name).toBe('Polished gold bangle body');
     expect(meshes.slice(1).every((mesh) => mesh.name.includes('Triple wrap'))).toBe(true);
 
@@ -38,7 +38,7 @@ describe('single wrapped gold bangle design', () => {
     disposeObject(model);
   });
 
-  it('uses polished metallic physical materials and three groups of triple wraps', () => {
+  it('uses polished metallic physical materials and four groups of triple wraps', () => {
     const model = createWrappedGoldBangle();
     const names: string[] = [];
     const materials = new Set<THREE.Material>();
@@ -49,7 +49,7 @@ describe('single wrapped gold bangle design', () => {
       childMaterials.forEach((material) => materials.add(material));
     });
 
-    expect(names.filter((name) => name.includes('Triple wrap'))).toHaveLength(9);
+    expect(names.filter((name) => name.includes('Triple wrap'))).toHaveLength(12);
     const wrapMeshes: THREE.Mesh[] = [];
     model.traverse((child) => {
       if (child instanceof THREE.Mesh && child.name.includes('Triple wrap')) wrapMeshes.push(child);
@@ -59,10 +59,10 @@ describe('single wrapped gold bangle design', () => {
       expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.33);
       expect(geometry.parameters.radius).toBeGreaterThan(2.3);
     }
-    expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(3);
+    expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(4);
 
     // Each station must have three visibly separated coils, not three overlapping wires.
-    for (let station = 1; station <= 3; station += 1) {
+    for (let station = 1; station <= 4; station += 1) {
       const strands = wrapMeshes
         .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
         .sort((a, b) => a.position.distanceTo(new THREE.Vector3()) - b.position.distanceTo(new THREE.Vector3()));
