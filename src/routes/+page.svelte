@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { createModelLibrary, MAX_MODEL_FILE_SIZE, type ModelSummary } from '$lib/models/library';
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -18,8 +19,13 @@
   let isDragging = $state(false);
   let error = $state('');
   let isReady = $state(false);
+  let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
+  let savedModels = $state<ModelSummary[]>([]);
+  let storageAvailable = $state(true);
+  let notice = $state('');
 
   onMount(() => {
+    void refreshLibrary();
     scene = new THREE.Scene();
     scene.background = new THREE.Color('#17181d');
     camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1000);
@@ -96,13 +102,29 @@
     controls.update();
   }
 
-  async function loadFile(file: File) {
+  async function refreshLibrary() {
+    try {
+      modelLibrary ??= createModelLibrary();
+      savedModels = await modelLibrary.list();
+      storageAvailable = true;
+    } catch (cause) {
+      storageAvailable = false;
+      notice = cause instanceof Error ? cause.message : 'Local storage is unavailable in this browser.';
+    }
+  }
+
+  async function loadFile(file: File, saveToLibrary = true) {
     error = '';
-    if (file.size > 80 * 1024 * 1024) {
+    notice = '';
+    if (file.size > MAX_MODEL_FILE_SIZE) {
       error = 'This file is larger than the 80 MB import limit.';
       return;
     }
     const ext = file.name.split('.').pop()?.toLowerCase();
+    if (!['glb', 'gltf', 'obj', 'stl'].includes(ext ?? '')) {
+      error = 'Choose a GLB, GLTF, OBJ or STL file.';
+      return;
+    }
     const url = URL.createObjectURL(file);
     try {
       let object: THREE.Object3D;
@@ -133,11 +155,61 @@
       frameObject(object);
       selectedName = file.name;
       fileName = file.name;
+      if (saveToLibrary) {
+        try {
+          modelLibrary ??= createModelLibrary();
+          await modelLibrary.save(file);
+          savedModels = await modelLibrary.list();
+          storageAvailable = true;
+          notice = 'Saved to this device. Your model is not uploaded.';
+        } catch (cause) {
+          notice = cause instanceof Error
+            ? `Model opened, but could not be saved locally: ${cause.message}`
+            : 'Model opened, but could not be saved in this browser.';
+        }
+      } else {
+        notice = 'Opened from your device-local library.';
+      }
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'The model could not be loaded.';
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  async function openSavedModel(id: string) {
+    try {
+      modelLibrary ??= createModelLibrary();
+      const stored = await modelLibrary.get(id);
+      if (!stored) {
+        await refreshLibrary();
+        notice = 'That saved model is no longer available in this browser.';
+        return;
+      }
+      const file = new File([stored.data], stored.name, {
+        type: stored.mimeType,
+        lastModified: stored.lastModified
+      });
+      await loadFile(file, false);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not reopen the saved model.';
+    }
+  }
+
+  async function removeSavedModel(id: string) {
+    try {
+      modelLibrary ??= createModelLibrary();
+      await modelLibrary.remove(id);
+      savedModels = await modelLibrary.list();
+      notice = 'Removed from this device.';
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not remove the saved model.';
+    }
+  }
+
+  function formatBytes(bytes: number) {
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   function resetView() {
@@ -203,13 +275,35 @@
 
       <aside class="flex flex-col gap-4">
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Your library</p>
-          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Start with a model</h2>
-          <p class="mt-2 text-xs leading-5 text-[#92909b]">Import a 3D file from your device. Your files stay in this browser session and are not uploaded.</p>
+          <div class="flex items-center justify-between">
+            <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Your library</p>
+            <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] text-[#aaa6b7]">{savedModels.length} saved</span>
+          </div>
+          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Your models, close at hand.</h2>
+          <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved in this browser on this device. Nothing is uploaded. Browser data can be cleared, so keep your original files too.</p>
           <button onclick={() => fileInput.click()} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
           <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
           {#if error}<p role="alert" class="mt-3 break-words text-xs leading-5 text-[#ff9e9e]">{error}</p>{/if}
+          {#if notice}<p aria-live="polite" class="mt-3 break-words text-xs leading-5 text-[#c1b7e8]">{notice}</p>{/if}
+          {#if !storageAvailable}<p class="mt-3 text-xs leading-5 text-[#f2c58b]">Local library is unavailable. You can still open a model for this session.</p>{/if}
           {#if fileName}<div class="mt-4 flex items-center justify-between gap-2 rounded-lg bg-white/[.045] px-3 py-2"><span class="truncate text-[11px] text-[#c9c5d2]">{fileName}</span><span class="text-[10px] text-[#83d8a8]">Loaded</span></div>{/if}
+          <div class="mt-4 border-t border-white/[.07] pt-3">
+            {#if savedModels.length === 0}
+              <p class="py-3 text-xs leading-5 text-[#777580]">No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.</p>
+            {:else}
+              <ul class="space-y-2">
+                {#each savedModels as model (model.id)}
+                  <li class="flex items-center gap-2 rounded-xl bg-white/[.035] p-2">
+                    <button class="min-w-0 flex-1 text-left" onclick={() => void openSavedModel(model.id)} aria-label={`Open ${model.name}`}>
+                      <span class="block truncate text-xs font-medium text-[#d9d6e0]">{model.name}</span>
+                      <span class="mt-1 block text-[10px] uppercase tracking-[.12em] text-[#777580]">{model.format} · {formatBytes(model.size)}</span>
+                    </button>
+                    <button class="rounded-lg px-2 py-2 text-[10px] text-[#a49eaf] transition hover:bg-white/[.07] hover:text-[#ffaaaa]" onclick={() => void removeSavedModel(model.id)} aria-label={`Remove ${model.name} from library`}>Remove</button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
         </div>
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>

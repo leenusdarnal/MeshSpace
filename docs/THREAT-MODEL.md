@@ -4,7 +4,7 @@
 
 - User-selected GLB, GLTF, OBJ and STL files.
 - Metadata, textures and linked resources inside or referenced by a model.
-- Browser memory, WebGL resources and future IndexedDB records.
+- Browser memory, WebGL resources and IndexedDB records containing source model files.
 - Static application assets delivered from GitHub Pages.
 
 All imported files are untrusted. MeshSpace does not need server access to parse a local model.
@@ -21,6 +21,8 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 - Enforce file extension allow-list and an 80 MB source-file limit before parsing.
 - Keep model files local and do not upload them.
+- Enforce the same extension and 80 MB size checks before saving in IndexedDB.
+- Treat IndexedDB as device-local convenience storage, not backup; browser quota and eviction can remove stored models.
 - Render imported metadata as text, never as HTML.
 - Catch loader errors and preserve the last valid model where possible.
 - Revoke temporary object URLs after parsing.

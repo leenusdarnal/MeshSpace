@@ -10,8 +10,9 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 - Orbit, zoom, auto-rotation and camera reset controls.
 - Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit).
 - Drag-and-drop import.
-- Imported models replace the active scene; a persistent library is planned but not implemented yet.
-- Models are processed in the browser. This first version does not upload model files.
+- Save imported models to a device-local IndexedDB library and reopen or remove saved entries.
+- Models are processed in the browser. Model files are not uploaded to a MeshSpace server.
+- Browser storage is scoped to this site and browser profile, may be cleared or evicted, and is not a backup. Keep original files elsewhere.
 
 ## Format limitations
 
@@ -56,6 +57,7 @@ Expected URL: https://leenusdarnal.github.io/MeshSpace/
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Format support](docs/MODEL-FORMATS.md)
+- [Threat model](docs/THREAT-MODEL.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Decision records](docs/decisions/)
 - [Contributor guide](CONTRIBUTING.md)

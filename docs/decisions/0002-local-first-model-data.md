@@ -13,6 +13,9 @@ Process selected model files in the browser. Persistent storage, when implemente
 
 ## Consequences
 
+- Imported model files are persisted to IndexedDB in the current browser origin/profile.
+- The library supports listing metadata, reopening a saved file and deleting a saved entry.
+- Browser quota and eviction behavior varies; IndexedDB is not a backup.
 - No server upload endpoint is included.
 - Local storage must report quota and persistence failures honestly.
 - Users should keep original model files elsewhere until backup/export behavior exists.

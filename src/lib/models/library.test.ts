@@ -1,0 +1,73 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createModelLibrary, MAX_MODEL_FILE_SIZE } from './library';
+
+let databaseSequence = 0;
+function createTestLibrary() {
+  databaseSequence += 1;
+  return createModelLibrary(indexedDB, `meshspace-library-test-${databaseSequence}`);
+}
+
+function makeFile(name = 'sample.glb', content = 'mesh-data') {
+  return new File([content], name, {
+    type: 'model/gltf-binary',
+    lastModified: 1_700_000_000_000
+  });
+}
+
+describe('MeshSpace local model library', () => {
+  it('saves a model and returns metadata without exposing its file data', async () => {
+    const library = createTestLibrary();
+    const summary = await library.save(makeFile());
+
+    expect(summary).toMatchObject({
+      name: 'sample.glb',
+      format: 'glb',
+      size: 9,
+      mimeType: 'model/gltf-binary',
+      lastModified: 1_700_000_000_000
+    });
+    expect(summary.id).toBeTruthy();
+    expect('data' in summary).toBe(false);
+    await library.close();
+  });
+
+  it('lists saved models and reloads the original file bytes', async () => {
+    const library = createTestLibrary();
+    const file = makeFile('part.obj', 'v 0 0 0');
+    const summary = await library.save(file);
+
+    await expect(library.list()).resolves.toEqual([summary]);
+    const stored = await library.get(summary.id);
+    expect(stored?.name).toBe('part.obj');
+    await expect(stored?.data.text()).resolves.toBe('v 0 0 0');
+    await library.close();
+  });
+
+  it('deletes a saved model', async () => {
+    const library = createTestLibrary();
+    const summary = await library.save(makeFile());
+    await library.remove(summary.id);
+
+    await expect(library.list()).resolves.toEqual([]);
+    await expect(library.get(summary.id)).resolves.toBeUndefined();
+    await library.close();
+  });
+
+  it('rejects unsupported formats and empty files', async () => {
+    const library = createTestLibrary();
+
+    await expect(library.save(makeFile('scene.fbx'))).rejects.toThrow('Unsupported model format');
+    await expect(library.save(makeFile('empty.stl', ''))).rejects.toThrow('empty');
+    await library.close();
+  });
+
+  it('rejects files larger than the shared import limit', async () => {
+    const library = createTestLibrary();
+    const file = makeFile();
+    Object.defineProperty(file, 'size', { value: MAX_MODEL_FILE_SIZE + 1 });
+
+    await expect(library.save(file)).rejects.toThrow('80 MB import limit');
+    await library.close();
+  });
+});
