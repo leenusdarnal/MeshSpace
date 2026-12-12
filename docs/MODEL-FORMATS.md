@@ -16,7 +16,7 @@ The initial scene uses a deterministic, generated reconstruction of the supplied
 
 ## Built-in starter designs
 
-- **Wrapped Gold Bangle**: the default visual reconstruction from the supplied jewelry photograph. It shows one rounded circular hoop with three groups of three fine raised wrap wires, positioned at the top, left side and bottom of the bangle. The body and nine wrap wires are separate named meshes and can be controlled through the Model Browser.
+- **Wrapped Gold Bangle**: the default visual reconstruction from the supplied jewelry photograph. It shows one rounded circular hoop with four groups of three fine raised wrap wires, positioned at the top, right, bottom and left sides of the bangle. The body and twelve wrap wires are separate named meshes and can be controlled through the Model Browser.
 - **Plain Gold Bangle**: the original supplied-design reconstruction with nominal dimensions documented above.
 - The wrapped-bangle photograph does not provide a scale or physical dimensions. Its model size is illustrative only and is labelled as model/source units. Do not treat it as a manufacturing drawing or dimensionally faithful CAD source.
 - Both starter designs are procedural Three.js geometry and can be switched in the Starter Designs panel. They are not imported source GLB/STEP files.
