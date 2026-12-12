@@ -2,7 +2,7 @@
 
 **Your 3D workspace.** Explore, rotate and inspect 3D models from a phone, tablet or desktop browser.
 
-MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene opens with a dimension-based 3D preview of the supplied plain gold bangle (65.00 mm outer diameter, 58.00 mm inner diameter and 3.50 mm section). The preview is generated from the supplied CAD dimensions; it is not a direct rendering of the STEP file. The product remains a general-purpose viewer for other 3D models.
+MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene opens with a high-resolution reconstruction of the supplied plain gold bangle: 65.00 mm outer diameter, 58.00 mm inner diameter, 3.50 mm section, 24,576 vertices and 49,152 triangles. It uses the source GLB's inspected PBR gold material values. This is a generated reconstruction, not the original GLB binary loaded directly. The product remains a general-purpose viewer for other 3D models.
 
 ## Current implementation
 
