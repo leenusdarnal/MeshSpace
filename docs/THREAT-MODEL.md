@@ -29,6 +29,14 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 - Revoke temporary object URLs after parsing.
 - Add format-specific and size-boundary tests as import handling evolves.
 
+## PWA cache boundary
+
+- The service worker handles same-origin GET requests only; it does not intercept cross-origin requests or non-GET operations.
+- It precaches the generated application build, static app assets and prerendered pages. Runtime caching is limited to same-origin scripts, styles, images, fonts and the web manifest.
+- Imported model files are selected as local File objects and stored in IndexedDB. They are not added to Cache Storage, uploaded, or fetched from remote model URLs.
+- Cache names are versioned and scoped to the MeshSpace prefix; activation removes only older MeshSpace caches.
+- Cache Storage is browser-managed convenience storage and may be cleared or evicted. It is not a backup or a guarantee of permanent offline availability.
+
 ## Residual risks
 
 The source-size limit does not bound decompressed geometry size, texture dimensions or GPU memory. Current loaders may resolve external GLTF references. The current application is not a sandbox against malicious parser inputs. Do not use it as a trusted CAD conversion service.

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -814,7 +815,7 @@
       <span class="hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
     </a>
     <div class="flex items-center gap-2">
-      <span class="hidden text-xs text-[#8f8c98] sm:inline">Local workspace</span>
+      <OfflineStatus />
       <button onclick={() => fileInput.click()} disabled={!isReady} class="rounded-full bg-[#c0b1ff] px-4 py-2.5 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] active:scale-[.98]">＋ <span class="hidden sm:inline">Import model</span><span class="sm:hidden">Import</span></button>
     </div>
   </header>

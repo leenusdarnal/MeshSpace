@@ -18,6 +18,8 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 - Save imported models to a device-local IndexedDB library and reopen or remove saved entries.
 - Inspect model bounds, mesh, material, vertex and triangle counts. Browse mesh objects and show or hide individual meshes, or restore all visibility. GLB/GLTF dimensions are converted from metres to millimetres; OBJ/STL dimensions retain their source units because those formats do not standardize units.
 - Models are processed in the browser. Model files are not uploaded to a MeshSpace server.
+- Installable PWA with a versioned offline application shell. The manifest includes 192×192 and 512×512 PNG icons plus an SVG fallback. After the first successful online visit and service-worker activation, the workspace and app assets can be reopened offline.
+- Saved models remain in the device-local IndexedDB library and can be reopened offline in the same browser profile. Offline support is not a backup; browser storage can still be cleared or evicted.
 - Browser storage is scoped to this site and browser profile, may be cleared or evicted, and is not a backup. Keep original files elsewhere.
 
 ## Format limitations
@@ -28,7 +30,7 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 - STL is displayed with a neutral material; file-provided colours are not preserved.
 - STEP/STP and FBX are not supported for direct in-browser rendering. Export CAD solids to GLB, STL or OBJ first.
 
-See [format support](docs/MODEL-FORMATS.md) for the capability matrix and known limitations.
+See [format support](docs/MODEL-FORMATS.md) for the capability matrix and known limitations. See [PWA and offline behavior](docs/PWA-OFFLINE.md) for caching boundaries and verification steps.
 
 ## Run locally
 
