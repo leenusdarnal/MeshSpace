@@ -1,29 +1,25 @@
 import * as THREE from 'three';
 
 const HOOP_MAJOR_RADIUS = 28;
-const HOOP_TUBE_RADIUS = 2.25;
-const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.12;
-const WRAP_WIRE_RADIUS = 0.28;
-const WRAP_STATIONS = [Math.PI / 2, 0, -Math.PI / 2] as const;
-const WRAP_OFFSETS = [-0.065, 0, 0.065] as const;
+const HOOP_TUBE_RADIUS = 2.15;
+const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.1;
+const WRAP_WIRE_RADIUS = 0.17;
+const WRAP_STATIONS = [Math.PI / 2, Math.PI, -Math.PI / 2] as const;
+const WRAP_OFFSETS = [-0.045, 0, 0.045] as const;
 
 function createHoop(
-  name: string,
-  position: THREE.Vector3,
-  tilt: number,
-  bodyMaterial: THREE.MeshStandardMaterial,
-  wrapMaterial: THREE.MeshStandardMaterial
+  bodyMaterial: THREE.MeshPhysicalMaterial,
+  wrapMaterial: THREE.MeshPhysicalMaterial
 ): THREE.Group {
   const hoop = new THREE.Group();
-  hoop.name = name;
-  hoop.position.copy(position);
-  hoop.rotation.set(Math.PI / 2, 0, tilt);
+  hoop.name = 'Single wrapped gold bangle';
+  hoop.rotation.x = Math.PI / 2;
 
   const body = new THREE.Mesh(
-    new THREE.TorusGeometry(HOOP_MAJOR_RADIUS, HOOP_TUBE_RADIUS, 28, 384),
+    new THREE.TorusGeometry(HOOP_MAJOR_RADIUS, HOOP_TUBE_RADIUS, 48, 512),
     bodyMaterial
   );
-  body.name = name + ' · polished gold hoop';
+  body.name = 'Polished gold bangle body';
   body.castShadow = true;
   body.receiveShadow = true;
   hoop.add(body);
@@ -43,10 +39,10 @@ function createHoop(
       tangent.set(-Math.sin(angle), Math.cos(angle), 0).normalize();
 
       const wire = new THREE.Mesh(
-        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 12, 48),
+        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 16, 64),
         wrapMaterial
       );
-      wire.name = name + ' · wrap ' + (stationIndex + 1) + '.' + (wrapIndex + 1);
+      wire.name = 'Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1);
       wire.position.copy(centre);
       wire.quaternion.setFromUnitVectors(normal, tangent);
       wire.castShadow = true;
@@ -59,61 +55,49 @@ function createHoop(
 }
 
 /**
- * Creates an image-based visual reconstruction of a paired gold hoop design.
- * The reference contains two rounded circular hoops with three narrow raised
- * wire wraps at three points around each hoop. No physical dimensions were
- * supplied, so geometry dimensions are illustrative model units only.
+ * Creates one image-based reconstruction of the gold bangle in the reference.
+ * It has a rounded polished circular body and three clusters of three fine
+ * raised wrap wires. The image supplies no scale, so dimensions are illustrative.
  */
-export function createTwinGoldHoopDesign(): THREE.Group {
+export function createWrappedGoldBangle(): THREE.Group {
   const group = new THREE.Group();
-  group.name = 'Twin Gold Hoop Bangles · image-based reconstruction';
+  group.name = 'Single Wrapped Gold Bangle · image-based reconstruction';
 
-  const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd9a33f,
+  const bodyMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xc58a2e,
     metalness: 1,
-    roughness: 0.2
+    roughness: 0.17,
+    envMapIntensity: 1.8,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.12
   });
-  const wrapMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf2ce79,
+  const wrapMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xf0c66d,
     metalness: 1,
-    roughness: 0.16
+    roughness: 0.13,
+    envMapIntensity: 2,
+    clearcoat: 1,
+    clearcoatRoughness: 0.09
   });
 
-  // The hoops sit slightly offset in depth and width, matching the paired,
-  // overlapping presentation in the reference photograph.
-  const rear = createHoop(
-    'Rear hoop',
-    new THREE.Vector3(-7.5, -2.5, 0),
-    -0.035,
-    bodyMaterial,
-    wrapMaterial
-  );
-  const front = createHoop(
-    'Front hoop',
-    new THREE.Vector3(7.5, 2.5, 0),
-    0.035,
-    bodyMaterial,
-    wrapMaterial
-  );
-
-  group.add(rear, front);
+  group.add(createHoop(bodyMaterial, wrapMaterial));
   return group;
 }
 
-/** Adds a hidden, per-hoop wireframe overlay for technical inspection. */
-export function createTwinGoldHoopWireframe(model: THREE.Group): THREE.Group {
+/** Adds a hidden wireframe overlay for the single bangle body. */
+export function createWrappedGoldBangleWireframe(model: THREE.Group): THREE.Group {
   const wireframes = new THREE.Group();
-  wireframes.name = 'Twin gold hoop wireframe overlays';
+  wireframes.name = 'Wrapped gold bangle wireframe overlay';
   model.updateMatrixWorld(true);
   const inverseModelMatrix = new THREE.Matrix4().copy(model.matrixWorld).invert();
 
   model.traverse((object) => {
-    if (!(object instanceof THREE.Mesh) || !object.name.endsWith('polished gold hoop')) return;
+    if (!(object instanceof THREE.Mesh) || object.name !== 'Polished gold bangle body') return;
     const geometry = new THREE.WireframeGeometry(object.geometry);
     const material = new THREE.LineBasicMaterial({
       color: '#25384a',
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.4,
       depthTest: true
     });
     const lines = new THREE.LineSegments(geometry, material);
