@@ -146,15 +146,18 @@
         const observer = new ResizeObserver(resize);
         observer.observe(viewport);
 
-        const clock = new three.Clock();
-        renderer.setAnimationLoop(() => {
-          controls.update(clock.getDelta());
+        const timer = new three.Timer();
+        timer.connect(document);
+        renderer.setAnimationLoop((timestamp) => {
+          timer.update(timestamp);
+          controls.update(timer.getDelta());
           renderer?.render(scene, camera);
         });
         isReady = true;
 
         teardown = () => {
           renderer?.setAnimationLoop(null);
+          timer.dispose();
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
           renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
