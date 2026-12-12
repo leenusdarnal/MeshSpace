@@ -26,10 +26,10 @@ jobs:
           package-manager-cache: false
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
-      - name: Run unit, type and build verification
-        run: npm run verify
       - name: Install pinned browser-test tooling
         run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.58.2 @axe-core/playwright@4.11.0
+      - name: Run unit, type and build verification
+        run: npm run verify
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build GitHub Pages production preview
