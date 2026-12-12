@@ -49,6 +49,15 @@ describe('single wrapped gold bangle design', () => {
     });
 
     expect(names.filter((name) => name.includes('Triple wrap'))).toHaveLength(9);
+    const wrapMeshes: THREE.Mesh[] = [];
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.name.includes('Triple wrap')) wrapMeshes.push(child);
+    });
+    for (const wrap of wrapMeshes) {
+      const geometry = wrap.geometry as THREE.TorusGeometry;
+      expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.24);
+      expect(geometry.parameters.radius).toBeGreaterThan(2.25);
+    }
     expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(3);
     for (const material of materials) {
       expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
