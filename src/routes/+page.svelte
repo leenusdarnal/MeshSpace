@@ -8,6 +8,7 @@
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
+  let threeRuntime: typeof import('three') | undefined;
   let scene: THREE.Scene;
   let camera: THREE.PerspectiveCamera;
   let controls: OrbitControlsType;
@@ -41,6 +42,7 @@
         ]);
         if (destroyed) return;
 
+        threeRuntime = three;
         loadModelFileFn = importModule.loadModelFile;
         disposeModelFn = importModule.disposeModel;
         inspectModelFn = inspectorModule.inspectModel;
@@ -135,9 +137,10 @@
   });
 
   function frameObject(object: THREE.Object3D) {
-    const box = new THREE.Box3().setFromObject(object);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
+    if (!threeRuntime) return;
+    const box = new threeRuntime.Box3().setFromObject(object);
+    const size = box.getSize(new threeRuntime.Vector3());
+    const center = box.getCenter(new threeRuntime.Vector3());
     object.position.sub(center);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
     const distance = maxDim * 2.5;
