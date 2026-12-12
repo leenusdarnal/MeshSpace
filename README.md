@@ -12,10 +12,10 @@ MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses Svelte
 - Adjustable X/Y/Z clipping plane for interior inspection. The clipping tool hides one side of the plane and does not generate closed section caps.
 - Export the rendered viewport as a PNG snapshot.
 - Touch-friendly inspection controls and reduced-motion-aware default rotation.
-- Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit).
+- Import and display of GLB, GLTF, OBJ and STL files (80 MB per file limit). GLB/GLTF imports use the Meshopt decoder for `EXT_meshopt_compression` geometry.
 - Drag-and-drop import.
 - Save imported models to a device-local IndexedDB library and reopen or remove saved entries.
-- Inspect model bounds, mesh, material, vertex and triangle counts. GLB/GLTF dimensions are converted from metres to millimetres; OBJ/STL dimensions retain their source units because those formats do not standardize units.
+- Inspect model bounds, mesh, material, vertex and triangle counts. Browse mesh objects and show or hide individual meshes, or restore all visibility. GLB/GLTF dimensions are converted from metres to millimetres; OBJ/STL dimensions retain their source units because those formats do not standardize units.
 - Models are processed in the browser. Model files are not uploaded to a MeshSpace server.
 - Browser storage is scoped to this site and browser profile, may be cleared or evicted, and is not a backup. Keep original files elsewhere.
 
