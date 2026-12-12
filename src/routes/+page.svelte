@@ -316,7 +316,9 @@
     }
     measurePointerDown = null;
     measurePrompt = measureMode
-      ? 'Tap a point on the model to set the first endpoint.'
+      ? measurementType === 'distance'
+        ? 'Tap a point on the model to set the first endpoint.'
+        : 'Tap point A to begin the three-point angle.'
       : 'Measurement mode paused. Your last measurement is kept.';
   }
 
@@ -416,9 +418,14 @@
       };
       addArm(vertex, pointA);
       addArm(vertex, pointC);
-      const angle = calculateAngleDegrees(pointA, vertex, pointC);
-      measurementResult = angle.toFixed(2) + '°';
-      measurePrompt = 'Angle A–B–C at the second picked point (B).';
+      try {
+        const angle = calculateAngleDegrees(pointA, vertex, pointC);
+        measurementResult = angle.toFixed(2) + '°';
+        measurePrompt = 'Angle A–B–C at the second picked point (B).';
+      } catch {
+        measurementResult = null;
+        measurePrompt = 'The angle needs three distinct points. Clear and choose different surface points.';
+      }
     }
   }
 
