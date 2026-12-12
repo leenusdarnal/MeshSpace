@@ -22,3 +22,34 @@ export function convertMillimetres(distance: number, unit: Exclude<MeasurementUn
   if (unit === 'in') return distance / 25.4;
   return distance;
 }
+
+
+export interface Vector3Like {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Returns the smaller angle A–vertex–C in degrees (0 through 180). */
+export function calculateAngleDegrees(
+  a: Vector3Like,
+  vertex: Vector3Like,
+  c: Vector3Like
+): number {
+  const ab = { x: a.x - vertex.x, y: a.y - vertex.y, z: a.z - vertex.z };
+  const cb = { x: c.x - vertex.x, y: c.y - vertex.y, z: c.z - vertex.z };
+  const values = [ab.x, ab.y, ab.z, cb.x, cb.y, cb.z];
+  if (!values.every(Number.isFinite)) {
+    throw new RangeError('Angle points must contain finite coordinates.');
+  }
+
+  const lengthAB = Math.hypot(ab.x, ab.y, ab.z);
+  const lengthCB = Math.hypot(cb.x, cb.y, cb.z);
+  if (lengthAB <= Number.EPSILON || lengthCB <= Number.EPSILON) {
+    throw new RangeError('An angle needs three distinct points and two non-zero arms.');
+  }
+
+  const dot = ab.x * cb.x + ab.y * cb.y + ab.z * cb.z;
+  const cosine = Math.min(1, Math.max(-1, dot / (lengthAB * lengthCB)));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
