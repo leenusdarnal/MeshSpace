@@ -4,7 +4,7 @@
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
-  import { formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
+  import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -29,7 +29,8 @@
   let measurePointerDown: { x: number; y: number; id: number } | null = null;
   let measureMode = $state(false);
   let measurePrompt = $state('Enable Measure, then tap two points on the model.');
-  let measuredDistance = $state<string | null>(null);
+  let measurementResult = $state<string | null>(null);
+  let measurementType = $state<'distance' | 'angle'>('distance');
   let measurementUnit = $state<MeasurementUnit>('mm');
   let sectionEnabled = $state(false);
   let sectionAxis = $state<'x' | 'y' | 'z'>('x');
@@ -357,7 +358,8 @@
       return;
     }
 
-    if (measurementPoints.length >= 2) clearMeasurement();
+    const requiredPoints = measurementType === 'distance' ? 2 : 3;
+    if (measurementPoints.length >= requiredPoints) clearMeasurement();
     const point = hit.point.clone();
     measurementPoints.push(point);
     measurementGroup ??= new threeRuntime.Group();
@@ -368,10 +370,11 @@
       modelStats ? modelStats.depth : 1,
       1
     ) * 0.009;
+    const markerColors = ['#a9c7ff', '#8de2c0', '#f0cb78'];
     const marker = new threeRuntime.Mesh(
       new threeRuntime.SphereGeometry(markerRadius, 16, 12),
       new threeRuntime.MeshBasicMaterial({
-        color: measurementPoints.length === 1 ? '#a9c7ff' : '#8de2c0',
+        color: markerColors[measurementPoints.length - 1],
         depthTest: false
       })
     );
@@ -379,27 +382,56 @@
     marker.renderOrder = 20;
     measurementGroup.add(marker);
 
-    if (measurementPoints.length === 1) {
-      measuredDistance = null;
-      measurePrompt = 'First point set. Tap a second point on the model.';
+    if (measurementPoints.length < requiredPoints) {
+      measurementResult = null;
+      if (measurementType === 'distance') {
+        measurePrompt = 'First point set. Tap a second point on the model.';
+      } else {
+        measurePrompt = measurementPoints.length === 1
+          ? 'Point A set. Tap the angle vertex (point B).'
+          : 'Vertex B set. Tap the third point (point C).';
+      }
       return;
     }
 
-    const [start, end] = measurementPoints;
-    const line = new threeRuntime.Line(
-      new threeRuntime.BufferGeometry().setFromPoints([start, end]),
-      new threeRuntime.LineBasicMaterial({ color: '#f0cb78', depthTest: false })
-    );
-    line.renderOrder = 19;
-    measurementGroup.add(line);
-    measuredDistance = formatMeasuredDistance(start.distanceTo(end), measurementUnit);
-    measurePrompt = 'Straight-line distance between the two picked surface points.';
+    if (measurementType === 'distance') {
+      const [startPoint, endPoint] = measurementPoints;
+      const line = new threeRuntime.Line(
+        new threeRuntime.BufferGeometry().setFromPoints([startPoint, endPoint]),
+        new threeRuntime.LineBasicMaterial({ color: '#f0cb78', depthTest: false })
+      );
+      line.renderOrder = 19;
+      measurementGroup.add(line);
+      measurementResult = formatMeasuredDistance(startPoint.distanceTo(endPoint), measurementUnit);
+      measurePrompt = 'Straight-line distance between two picked surface points.';
+    } else {
+      const [pointA, vertex, pointC] = measurementPoints;
+      const addArm = (from: THREE.Vector3, to: THREE.Vector3) => {
+        const line = new threeRuntime!.Line(
+          new threeRuntime!.BufferGeometry().setFromPoints([from, to]),
+          new threeRuntime!.LineBasicMaterial({ color: '#f0cb78', depthTest: false })
+        );
+        line.renderOrder = 19;
+        measurementGroup!.add(line);
+      };
+      addArm(vertex, pointA);
+      addArm(vertex, pointC);
+      const angle = calculateAngleDegrees(pointA, vertex, pointC);
+      measurementResult = angle.toFixed(2) + '°';
+      measurePrompt = 'Angle A–B–C at the second picked point (B).';
+    }
+  }
+
+  function setMeasurementType(type: 'distance' | 'angle') {
+    if (measurementType === type) return;
+    measurementType = type;
+    clearMeasurement();
   }
 
   function setMeasurementUnit(unit: MeasurementUnit) {
     measurementUnit = unit;
-    if (measurementPoints.length === 2) {
-      measuredDistance = formatMeasuredDistance(measurementPoints[0].distanceTo(measurementPoints[1]), measurementUnit);
+    if (measurementType === 'distance' && measurementPoints.length === 2) {
+      measurementResult = formatMeasuredDistance(measurementPoints[0].distanceTo(measurementPoints[1]), measurementUnit);
     }
   }
 
@@ -410,10 +442,12 @@
       measurementGroup = undefined;
     }
     measurementPoints = [];
-    measuredDistance = null;
+    measurementResult = null;
     measurePrompt = measureMode
-      ? 'Tap a point on the model to set the first endpoint.'
-      : 'Enable Measure, then tap two points on the model.';
+      ? measurementType === 'distance'
+        ? 'Tap a point on the model to set the first endpoint.'
+        : 'Tap point A to begin the three-point angle.'
+      : 'Enable Measure, then pick points on the model.';
   }
 
   function applySectionPlane() {
@@ -693,22 +727,31 @@
             <button onclick={toggleMeasureMode} aria-pressed={measureMode} class:cad-active={measureMode} class="cad-control" disabled={!isReady}>Measure</button>
             <button onclick={() => setSectionEnabled(!sectionEnabled)} aria-pressed={sectionEnabled} class:cad-active={sectionEnabled} class="cad-control" disabled={!isReady}>Clip</button>
           </div>
-          {#if measureMode || measuredDistance}
+          {#if measureMode || measurementResult}
             <div class="absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
               <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
-              <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
-              {#if measuredDistance}
-                <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measuredDistance}</p>
+              <div class="mt-2 flex items-center gap-2">
+                <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
+                <select id="measure-type" value={measurementType} onchange={(event) => setMeasurementType(event.currentTarget.value as 'distance' | 'angle')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                  <option value="distance">Distance · 2 points</option>
+                  <option value="angle">Angle · 3 points</option>
+                </select>
+              </div>
+              <p class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
+              {#if measurementResult}
+                <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measurementResult}</p>
               {/if}
               <div class="mt-2 flex items-center gap-2">
-                {#if measurementUnit !== 'source'}
+                {#if measurementType === 'distance' && measurementUnit !== 'source'}
                   <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
                     <option value="mm">mm</option>
                     <option value="cm">cm</option>
                     <option value="in">in</option>
                   </select>
-                {:else}
+                {:else if measurementType === 'distance'}
                   <span class="text-[10px] text-[#777580]">Source units</span>
+                {:else}
+                  <span class="text-[10px] text-[#777580]">Degrees</span>
                 {/if}
                 <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
                 <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
