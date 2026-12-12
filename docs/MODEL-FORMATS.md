@@ -9,6 +9,11 @@
 | STEP / STP | Not supported | CAD B-rep solid format; requires a dedicated CAD import/triangulation engine. Export as GLB, STL or OBJ for viewing. |
 | FBX | Not supported | No FBX loader is configured. |
 
+
+## First bundled model: Plain Gold Bangle
+
+The initial scene uses a deterministic, generated reconstruction of the supplied bangle rather than embedding the uploaded GLB binary. It matches the source's nominal torus dimensions (65 mm outer diameter, 58 mm inner diameter, 3.5 mm section) and mesh density (24,576 vertices and 49,152 triangles). Its material uses the source GLB's inspected PBR base colour, metallic factor and roughness. This is a faithful preview reconstruction, not a byte-for-byte import of the supplied file; the original GLB remains available as a separate test fixture.
+
 ## Import safeguards
 
 - The source file must be non-empty and no larger than 80 MB.
