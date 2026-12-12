@@ -12,7 +12,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Top', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Front', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Full screen/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
@@ -27,7 +27,7 @@ test.describe('MeshSpace workspace', () => {
     const cad = page.getByRole('button', { name: 'CAD', exact: true });
     await cad.click();
     await expect(page.getByRole('button', { name: 'CAD on', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByText('DETAIL', { exact: false })).toBeVisible();
+    await expect(page.getByText('DETAIL triple wraps', { exact: true })).toBeVisible();
   });
 
   test('opens measurement and clipping tools with axis controls', async ({ page }) => {
