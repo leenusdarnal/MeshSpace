@@ -66,3 +66,77 @@ export function createBanglePreview(): THREE.Mesh {
   mesh.rotation.x = Math.PI / 2;
   return mesh;
 }
+
+
+function createDimensionLines(
+  points: number[],
+  color: THREE.ColorRepresentation
+): THREE.LineSegments {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const material = new THREE.LineBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.95,
+    depthTest: false
+  });
+  const lines = new THREE.LineSegments(geometry, material);
+  lines.renderOrder = 10;
+  return lines;
+}
+
+/** CAD dimension guides are expressed in millimetres in the bangle's local frame. */
+export function createBangleCadAnnotations(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'Bangle CAD dimensions';
+
+  const outer: number[] = [];
+  const inner: number[] = [];
+  const section: number[] = [];
+  const segment = (target: number[], a: THREE.Vector3, b: THREE.Vector3) => {
+    target.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  };
+
+  // Outer diameter: dimension line offset beyond the lower tangent.
+  segment(outer, new THREE.Vector3(-32.5, 2.3, -37.5), new THREE.Vector3(32.5, 2.3, -37.5));
+  for (const x of [-32.5, 32.5]) {
+    segment(outer, new THREE.Vector3(x, 2.3, -32.5), new THREE.Vector3(x, 2.3, -37.5));
+    segment(outer, new THREE.Vector3(x - 0.9, 2.3, -36.6), new THREE.Vector3(x + 0.9, 2.3, -38.4));
+  }
+
+  // Inner diameter: dimension line across the clear opening.
+  segment(inner, new THREE.Vector3(-29, 2.45, 0), new THREE.Vector3(29, 2.45, 0));
+  for (const x of [-29, 29]) {
+    segment(inner, new THREE.Vector3(x, 2.45, -1), new THREE.Vector3(x, 2.45, 1));
+  }
+
+  // Section diameter: vertical callout at the right-hand section tangent.
+  segment(section, new THREE.Vector3(35.2, -1.75, 0), new THREE.Vector3(35.2, 1.75, 0));
+  for (const y of [-1.75, 1.75]) {
+    segment(section, new THREE.Vector3(32.5, y, 0), new THREE.Vector3(35.2, y, 0));
+    segment(section, new THREE.Vector3(34.3, y - 0.45, 0), new THREE.Vector3(36.1, y + 0.45, 0));
+  }
+
+  group.add(createDimensionLines(outer, '#a9c7ff'));
+  group.add(createDimensionLines(inner, '#8de2c0'));
+  group.add(createDimensionLines(section, '#f0cb78'));
+  group.visible = false;
+  return group;
+}
+
+/** Adds a low-contrast triangle wireframe overlay for technical inspection. */
+export function createBangleWireframe(mesh: THREE.Mesh): THREE.LineSegments {
+  const geometry = new THREE.WireframeGeometry(mesh.geometry);
+  const material = new THREE.LineBasicMaterial({
+    color: '#25384a',
+    transparent: true,
+    opacity: 0.52,
+    depthTest: true
+  });
+  const lines = new THREE.LineSegments(geometry, material);
+  lines.name = 'CAD mesh wireframe';
+  lines.renderOrder = 2;
+  lines.visible = false;
+  mesh.add(lines);
+  return lines;
+}
