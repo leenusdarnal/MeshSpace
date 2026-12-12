@@ -139,7 +139,7 @@
         grid.position.y = -2.2;
         scene.add(grid);
 
-        selectStarterDesign('plain-bangle');
+        selectStarterDesign('twin-gold-hoops');
 
         const resize = () => {
           if (!renderer) return;
