@@ -24,6 +24,19 @@ Saved models continue to live in the existing IndexedDB database, scoped to the 
 - The first successful online visit is required to install the service worker and populate its precache.
 - A browser with WebGL disabled or unsupported cannot render 3D models offline or online.
 
+## Deployment QA record (12 December 2026)
+
+A controlled browser acceptance test was run against the deployed GitHub Pages app at `https://leenusdarnal.github.io/MeshSpace/` after deployment run #90:
+
+- Confirmed the active service worker controlled the `/MeshSpace/` page.
+- Generated a disposable 604-byte GLB v2 triangle entirely in browser memory and imported it through the existing file input; the library displayed one saved model and IndexedDB contained the matching record.
+- Enabled Chrome DevTools Protocol offline emulation, reloaded the app, and confirmed the cached shell remained usable.
+- Reopened the saved GLB from the IndexedDB library while offline; the viewer reported one mesh, three vertices and one triangle.
+- Restored connectivity, removed the disposable fixture, reloaded, and verified the library and IndexedDB record count returned to zero.
+- No upload, install, repository modification or remote resource modification was performed.
+
+**Result:** desktop browser offline shell and saved-model round-trip passed. Android installation and standalone launch remain to be verified on a physical mobile device.
+
 ## Manual acceptance checks
 
 1. Open the deployed GitHub Pages site online and wait until the header reports **Offline ready**.
