@@ -132,11 +132,15 @@ export function disposeModel(object: THREE.Object3D): void {
   const textures = new Set<THREE.Texture>();
 
   object.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return;
-
-    geometries.add(child.geometry);
-    const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
-    childMaterials.forEach((material) => materials.add(material));
+    if (
+      child instanceof THREE.Mesh ||
+      child instanceof THREE.Line ||
+      child instanceof THREE.Points
+    ) {
+      geometries.add(child.geometry);
+      const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
+      childMaterials.forEach((material) => materials.add(material));
+    }
   });
 
   for (const material of materials) {
