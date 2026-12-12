@@ -5,6 +5,7 @@
   import type { ModelStats } from '../lib/models/inspect';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
+  import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -243,13 +244,13 @@
     camera.near = 0.1;
     camera.far = maxDim * 20;
     camera.up.set(0, 1, 0);
-    // Rest the model on the studio floor instead of letting the grid cut through it.
+    // Keep the grid just below the model, with clearance scaled to its size.
     const groundedBounds = new threeRuntime.Box3().setFromObject(object);
-    if (floorGrid) floorGrid.position.y = groundedBounds.min.y - Math.max(maxDim * 0.006, 0.35);
+    if (floorGrid) floorGrid.position.y = getGroundGridY(groundedBounds.min.y, maxDim);
 
-    // A near-front three-quarter view keeps circular proportions readable while
-    // revealing enough section depth to understand the model's shape.
-    camera.position.set(maxDim * 0.42, maxDim * 0.3, maxDim * 2.8);
+    // Keep the circular face dominant while revealing a little tube depth.
+    const cameraPosition = getDefaultCameraPosition(maxDim);
+    camera.position.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
@@ -279,12 +280,14 @@
       camera.position.set(distance, 0, 0);
       camera.up.set(0, 1, 0);
     } else {
-      camera.position.set(distance * 0.42, distance * 0.3, distance * 2.8);
+      const cameraPosition = getDefaultCameraPosition(Math.max(extent.x, extent.y, extent.z, 0.001));
+      camera.position.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
       camera.up.set(0, 1, 0);
     }
     controls.target.set(0, 0, 0);
-    controls.autoRotate = view === 'iso';
-    rotationEnabled = view === 'iso';
+    // Changing the view preset should not unexpectedly start model rotation.
+    controls.autoRotate = false;
+    rotationEnabled = false;
     controls.update();
     viewPreset = view;
   }
