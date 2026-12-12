@@ -7,6 +7,12 @@ import { MAX_MODEL_FILE_SIZE } from './library';
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
 
+async function createGltfLoader(): Promise<GLTFLoader> {
+  // Keep the decoder in its own lazy-loaded chunk; it is not needed for OBJ/STL.
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+}
+
 function extensionOf(name: string): string {
   return name.split('.').pop()?.trim().toLowerCase() ?? '';
 }
@@ -92,12 +98,12 @@ export async function loadModelFile(file: File): Promise<THREE.Object3D> {
   if (extension === 'glb') {
     const buffer = await file.arrayBuffer();
     ensureValidGlb(buffer);
-    object = (await new GLTFLoader().parseAsync(buffer, '')).scene;
+    object = (await (await createGltfLoader()).parseAsync(buffer, '')).scene;
     object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'gltf') {
     const text = await file.text();
     ensureSelfContainedGltf(text);
-    object = (await new GLTFLoader().parseAsync(text, '')).scene;
+    object = (await (await createGltfLoader()).parseAsync(text, '')).scene;
     object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'obj') {
     object = new OBJLoader().parse(await file.text());
