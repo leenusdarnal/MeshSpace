@@ -19,13 +19,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Setup Node.js
+      - name: Bootstrap Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22.17.0
           package-manager-cache: false
-      - name: Install application and browser-test dependencies
-        run: npm install --no-audit --no-fund
+      - name: Resolve dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Setup Node.js with npm cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.17.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
       - name: Run unit, type and build verification
         run: npm run verify
       - name: Install Chromium
