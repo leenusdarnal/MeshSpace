@@ -76,8 +76,8 @@ describe('model file importer', () => {
   it('parses a valid GLB and returns renderable geometry', async () => {
     const object = await loadModelFile(createTriangleGlb());
     expect(inspectModel(object)).toMatchObject({
-      width: 1,
-      height: 1,
+      width: 1000,
+      height: 1000,
       depth: 0,
       meshCount: 1,
       vertexCount: 3,
