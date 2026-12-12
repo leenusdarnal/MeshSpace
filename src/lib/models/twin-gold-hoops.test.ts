@@ -69,6 +69,5 @@ describe('twin gold hoop design', () => {
       expect(child).toBeInstanceOf(THREE.LineSegments);
     }
     disposeObject(model);
-    disposeObject(wireframe);
   });
 });
