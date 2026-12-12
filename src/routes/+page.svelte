@@ -80,7 +80,17 @@
       }
     }
     function handleFullscreenKeydown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && fullscreenMode === 'expanded') fullscreenMode = null;
+      if (event.key !== 'Escape') return;
+      if (fullscreenMode === 'expanded') {
+        fullscreenMode = null;
+        return;
+      }
+      if (fullscreenMode === 'native' && document.fullscreenElement === viewport) {
+        event.preventDefault();
+        void document.exitFullscreen().catch(() => {
+          fullscreenMode = null;
+        });
+      }
     }
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('keydown', handleFullscreenKeydown);
@@ -888,7 +898,7 @@
       <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
         <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
-          <span class="text-[10px] uppercase tracking-[.14em] text-[#777580]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
+          <span class="text-[10px] uppercase tracking-[.14em] text-[#aaa6b7]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
         </div>
         <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} class:expanded={fullscreenMode === 'expanded'} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
           <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
@@ -938,9 +948,9 @@
                     <option value="in">in</option>
                   </select>
                 {:else if measurementType === 'distance'}
-                  <span class="text-[10px] text-[#777580]">Source units</span>
+                  <span class="text-[10px] text-[#aaa6b7]">Source units</span>
                 {:else}
-                  <span class="text-[10px] text-[#777580]">Degrees</span>
+                  <span class="text-[10px] text-[#aaa6b7]">Degrees</span>
                 {/if}
                 <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
                 <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
@@ -968,7 +978,7 @@
                 <path d="M21 9 27 15M71 9 65 15" stroke="#f0cb78" stroke-width="1"/>
                 <text x="46" y="63" text-anchor="middle" fill="#e8e3f2" font-size="7">Ø3.50 mm</text>
               </svg>
-              <p class="text-[8px] leading-3 text-[#777580]">Section schematic · not to scale</p>
+              <p class="text-[8px] leading-3 text-[#aaa6b7]">Section schematic · not to scale</p>
             </div>
             {/if}
           {/if}
@@ -987,10 +997,10 @@
                 </select>
               </div>
               <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
-              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#777580]">
+              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#aaa6b7]">
                 <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
               </div>
-              <p class="mt-2 text-[9px] leading-4 text-[#777580]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
+              <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
               <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
             </div>
           {/if}
@@ -1004,8 +1014,8 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
-          <span class="text-[11px] text-[#777580]">Viewer canvas <span class="px-1.5 text-white/20">/</span> {measureMode ? 'Measurement mode' : 'Orbit controls enabled'}</span>
-          <span class="text-[11px] text-[#777580]">GLB · GLTF · OBJ · STL</span>
+          <span class="text-[11px] text-[#aaa6b7]">Viewer canvas <span class="px-1.5 text-white/20">/</span> {measureMode ? 'Measurement mode' : 'Orbit controls enabled'}</span>
+          <span class="text-[11px] text-[#aaa6b7]">GLB · GLTF · OBJ · STL</span>
         </div>
       </div>
 
@@ -1019,7 +1029,7 @@
               <span class="design-icon">○</span>
               <span class="min-w-0 flex-1">
                 <span class="block text-xs font-semibold text-[#e8e5ef]">Plain Gold Bangle</span>
-                <span class="mt-1 block text-[10px] text-[#898594]">Single smooth circular hoop</span>
+                <span class="mt-1 block text-[10px] text-[#aaa6b7]">Single smooth circular hoop</span>
               </span>
               {#if selectedDesign === 'plain-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
@@ -1027,7 +1037,7 @@
               <span class="design-icon">◎</span>
               <span class="min-w-0 flex-1">
                 <span class="block text-xs font-semibold text-[#e8e5ef]">Wrapped Gold Bangle</span>
-                <span class="mt-1 block text-[10px] text-[#898594]">Single polished hoop with four triple-wrap bands</span>
+                <span class="mt-1 block text-[10px] text-[#aaa6b7]">Single polished hoop with four triple-wrap bands</span>
               </span>
               {#if selectedDesign === 'wrapped-gold-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
@@ -1051,14 +1061,14 @@
           {#if fileName}<div class="mt-4 flex items-center justify-between gap-2 rounded-lg bg-white/[.045] px-3 py-2"><span class="truncate text-[11px] text-[#c9c5d2]">{fileName}</span><span class="text-[10px] text-[#83d8a8]">Loaded</span></div>{/if}
           <div class="mt-4 border-t border-white/[.07] pt-3">
             {#if savedModels.length === 0}
-              <p class="py-3 text-xs leading-5 text-[#777580]">No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.</p>
+              <p class="py-3 text-xs leading-5 text-[#aaa6b7]">No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.</p>
             {:else}
               <ul class="space-y-2">
                 {#each savedModels as model (model.id)}
                   <li class="flex items-center gap-2 rounded-xl bg-white/[.035] p-2">
                     <button class="min-w-0 flex-1 text-left" onclick={() => void openSavedModel(model.id)} aria-label={`Open ${model.name}`}>
                       <span class="block truncate text-xs font-medium text-[#d9d6e0]">{model.name}</span>
-                      <span class="mt-1 block text-[10px] uppercase tracking-[.12em] text-[#777580]">{model.format} · {formatBytes(model.size)}</span>
+                      <span class="mt-1 block text-[10px] uppercase tracking-[.12em] text-[#aaa6b7]">{model.format} · {formatBytes(model.size)}</span>
                     </button>
                     <button class="rounded-lg px-2 py-2 text-[10px] text-[#a49eaf] transition hover:bg-white/[.07] hover:text-[#ffaaaa]" onclick={() => void removeSavedModel(model.id)} aria-label={`Remove ${model.name} from library`}>Remove</button>
                   </li>
@@ -1073,15 +1083,15 @@
             <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Geometry at a glance</h2>
             <p class="mt-2 text-[11px] leading-5 text-[#92909b]">{modelDimensionNote}</p>
             <div class="mt-4 grid grid-cols-3 gap-2">
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[0]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[1]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
-              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#777580]">{dimensionAxisLabels[2]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#aaa6b7]">{dimensionAxisLabels[0]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.width)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#aaa6b7]">{dimensionAxisLabels[1]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.height)}</span></div>
+              <div class="rounded-lg bg-white/[.045] p-2"><span class="block text-[9px] uppercase tracking-[.12em] text-[#aaa6b7]">{dimensionAxisLabels[2]}</span><span class="mt-1 block text-sm font-semibold tabular-nums">{formatDimension(modelStats.depth)}</span></div>
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/[.07] pt-3">
-              <div><dt class="text-[10px] text-[#777580]">Meshes</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.meshCount)}</dd></div>
-              <div><dt class="text-[10px] text-[#777580]">Materials</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.materialCount)}</dd></div>
-              <div><dt class="text-[10px] text-[#777580]">Vertices</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.vertexCount)}</dd></div>
-              <div><dt class="text-[10px] text-[#777580]">Triangles</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.triangleCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#aaa6b7]">Meshes</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.meshCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#aaa6b7]">Materials</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.materialCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#aaa6b7]">Vertices</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.vertexCount)}</dd></div>
+              <div><dt class="text-[10px] text-[#aaa6b7]">Triangles</dt><dd class="mt-1 text-xs font-semibold tabular-nums">{formatCount(modelStats.triangleCount)}</dd></div>
             </dl>
           </div>
         {/if}
@@ -1089,7 +1099,7 @@
           <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Model browser</p>
-              <span class="text-[10px] tabular-nums text-[#777580]">{modelParts.filter((part) => part.visible).length}/{modelParts.length} visible</span>
+              <span class="text-[10px] tabular-nums text-[#aaa6b7]">{modelParts.filter((part) => part.visible).length}/{modelParts.length} visible</span>
             </div>
             <div class="mt-3 flex gap-2">
               <button onclick={() => setAllModelPartsVisible(true)} class="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-[#c9c5d2] hover:bg-white/10">Show all</button>
@@ -1104,13 +1114,13 @@
                   <button onclick={() => toggleModelPart(part.id)} aria-pressed={part.visible} class="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-white/[.06]">
                     <span class="grid size-6 shrink-0 place-items-center rounded-md bg-white/[.05] text-[#a99bdf]">◇</span>
                     <span class="min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
-                    <span class="text-[9px] uppercase tracking-[.08em] text-[#777580]">{part.visible ? 'Visible' : 'Hidden'}</span>
+                    <span class="text-[9px] uppercase tracking-[.08em] text-[#aaa6b7]">{part.visible ? 'Visible' : 'Hidden'}</span>
                     <span class="text-[#aaa6b7]">{part.visible ? '◉' : '○'}</span>
                   </button>
                 </li>
               {/each}
             </ul>
-            <p class="mt-2 text-[9px] leading-4 text-[#777580]">Visibility applies to mesh objects. This is a mesh list, not a full CAD assembly constraint tree.</p>
+            <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Visibility applies to mesh objects. This is a mesh list, not a full CAD assembly constraint tree.</p>
           </div>
         {/if}
         {#if hasCadTools}
@@ -1118,19 +1128,19 @@
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">{selectedDesign === 'plain-bangle' ? 'Source dimensions' : 'Design details'}</p>
           {#if selectedDesign === 'plain-bangle'}
             <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
-              <div><dt class="text-[#777580]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
-              <div><dt class="text-[#777580]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
-              <div><dt class="text-[#777580]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
-              <div><dt class="text-[#777580]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
             </dl>
-            <p class="mt-3 text-[10px] leading-4 text-[#777580]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
+            <p class="mt-3 text-[10px] leading-4 text-[#aaa6b7]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
           {:else if selectedDesign === 'wrapped-gold-bangle'}
             <dl class="mt-4 space-y-3 text-xs">
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Hoops</dt><dd class="font-semibold">1 circular ring</dd></div>
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Decorative detail</dt><dd class="font-semibold">4 clusters × 3 wraps</dd></div>
-              <div class="flex items-center justify-between gap-3"><dt class="text-[#777580]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Hoops</dt><dd class="font-semibold">1 circular ring</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Decorative detail</dt><dd class="font-semibold">4 clusters × 3 wraps</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
             </dl>
-            <p class="mt-3 text-[10px] leading-4 text-[#777580]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
+            <p class="mt-3 text-[10px] leading-4 text-[#aaa6b7]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
           {/if}
         </div>
         {/if}
@@ -1148,7 +1158,7 @@
         </div>
       </aside>
     </section>
-    <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#66636e]"><span>MeshSpace · Your 3D workspace</span><span>Models are processed locally in your browser</span></footer>
+    <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#aaa6b7]"><span>MeshSpace · Your 3D workspace</span><span>Models are processed locally in your browser</span></footer>
   </main>
 </div>
 
