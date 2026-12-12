@@ -1,17 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type * as THREE from 'three';
+  import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
+  import type { ModelStats } from '../lib/models/inspect';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
-  import * as THREE from 'three';
-  import { inspectModel, type ModelStats } from '../lib/models/inspect';
-  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-  import { loadModelFile, disposeModel } from '../lib/models/import';
 
   let viewport: HTMLDivElement;
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
   let scene: THREE.Scene;
   let camera: THREE.PerspectiveCamera;
-  let controls: OrbitControls;
+  let controls: OrbitControlsType;
+  let loadModelFileFn: typeof import('../lib/models/import').loadModelFile | undefined;
+  let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
+  let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
   let selectedName = $state('Sample object');
   let fileName = $state('');
@@ -26,68 +28,109 @@
 
   onMount(() => {
     void refreshLibrary();
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color('#17181d');
-    camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1000);
-    camera.position.set(3.2, 2.4, 4.2);
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    viewport.appendChild(renderer.domElement);
-    controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.8;
-    scene.add(new THREE.HemisphereLight(0xe8e3ff, 0x34313b, 2.1));
-    const key = new THREE.DirectionalLight(0xffffff, 3.2);
-    key.position.set(4, 6, 5);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xa99bff, 1.4);
-    fill.position.set(-4, 1, -3);
-    scene.add(fill);
-    const grid = new THREE.GridHelper(12, 24, 0x42404b, 0x292830);
-    grid.position.y = -1.1;
-    scene.add(grid);
-    const geometry = new THREE.TorusGeometry(1, 0.24, 32, 100);
-    const material = new THREE.MeshStandardMaterial({ color: 0xc7a76a, metalness: 0.82, roughness: 0.23 });
-    const sample = new THREE.Mesh(geometry, material);
-    sample.rotation.x = Math.PI / 2;
-    scene.add(sample);
-    activeObject = sample;
-    modelStats = inspectModel(sample);
-    const resize = () => {
-      if (!renderer) return;
-      const width = viewport.clientWidth;
-      const height = viewport.clientHeight;
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(viewport);
-    let frame = 0;
-    const animate = () => {
-      frame = requestAnimationFrame(animate);
-      controls.update();
-      renderer?.render(scene, camera);
-    };
-    animate();
-    isReady = true;
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      controls.dispose();
-      renderer?.dispose();
-      renderer?.domElement.remove();
-      if (activeObject) {
-        scene.remove(activeObject);
-        disposeModel(activeObject);
-        activeObject = undefined;
+    let destroyed = false;
+    let teardown: (() => void) | undefined;
+
+    async function initializeViewer() {
+      try {
+        const [three, controlsModule, importModule, inspectorModule] = await Promise.all([
+          import('three'),
+          import('three/addons/controls/OrbitControls.js'),
+          import('../lib/models/import'),
+          import('../lib/models/inspect')
+        ]);
+        if (destroyed) return;
+
+        loadModelFileFn = importModule.loadModelFile;
+        disposeModelFn = importModule.disposeModel;
+        inspectModelFn = inspectorModule.inspectModel;
+
+        scene = new three.Scene();
+        scene.background = new three.Color('#17181d');
+        camera = new three.PerspectiveCamera(42, 1, 0.01, 1000);
+        camera.position.set(3.2, 2.4, 4.2);
+        renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.outputColorSpace = three.SRGBColorSpace;
+        renderer.toneMapping = three.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        viewport.appendChild(renderer.domElement);
+
+        controls = new controlsModule.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.8;
+
+        scene.add(new three.HemisphereLight(0xe8e3ff, 0x34313b, 2.1));
+        const key = new three.DirectionalLight(0xffffff, 3.2);
+        key.position.set(4, 6, 5);
+        scene.add(key);
+        const fill = new three.DirectionalLight(0xa99bff, 1.4);
+        fill.position.set(-4, 1, -3);
+        scene.add(fill);
+        const grid = new three.GridHelper(12, 24, 0x42404b, 0x292830);
+        grid.position.y = -1.1;
+        scene.add(grid);
+
+        const geometry = new three.TorusGeometry(1, 0.24, 32, 100);
+        const material = new three.MeshStandardMaterial({
+          color: 0xc7a76a,
+          metalness: 0.82,
+          roughness: 0.23
+        });
+        const sample = new three.Mesh(geometry, material);
+        sample.rotation.x = Math.PI / 2;
+        scene.add(sample);
+        activeObject = sample;
+        modelStats = inspectModelFn(sample);
+
+        const resize = () => {
+          if (!renderer) return;
+          const width = viewport.clientWidth;
+          const height = viewport.clientHeight;
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          renderer.setSize(width, height);
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(viewport);
+
+        let frame = 0;
+        const animate = () => {
+          frame = requestAnimationFrame(animate);
+          controls.update();
+          renderer?.render(scene, camera);
+        };
+        animate();
+        isReady = true;
+
+        teardown = () => {
+          cancelAnimationFrame(frame);
+          observer.disconnect();
+          controls.dispose();
+          renderer?.dispose();
+          renderer?.domElement.remove();
+          if (activeObject) {
+            scene.remove(activeObject);
+            disposeModelFn?.(activeObject);
+            activeObject = undefined;
+          }
+        };
+      } catch (cause) {
+        if (!destroyed) {
+          error = cause instanceof Error
+            ? `The 3D viewer could not start: ${cause.message}`
+            : 'The 3D viewer could not start in this browser.';
+        }
       }
+    }
+
+    void initializeViewer();
+    return () => {
+      destroyed = true;
+      teardown?.();
     };
   });
 
@@ -120,16 +163,20 @@
   async function loadFile(file: File, saveToLibrary = true) {
     error = '';
     notice = '';
+    if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
+      error = 'The 3D viewer is still preparing. Try importing again in a moment.';
+      return;
+    }
     try {
-      const object = await loadModelFile(file);
+      const object = await loadModelFileFn(file);
       if (activeObject) {
         scene.remove(activeObject);
-        disposeModel(activeObject);
+        disposeModelFn(activeObject);
       }
       activeObject = object;
       scene.add(object);
       frameObject(object);
-      modelStats = inspectModel(object);
+      modelStats = inspectModelFn(object);
       selectedName = file.name;
       fileName = file.name;
       if (saveToLibrary) {
@@ -221,7 +268,7 @@
     </a>
     <div class="flex items-center gap-2">
       <span class="hidden text-xs text-[#8f8c98] sm:inline">Local workspace</span>
-      <button onclick={() => fileInput.click()} class="rounded-full bg-[#c0b1ff] px-4 py-2.5 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] active:scale-[.98]">＋ <span class="hidden sm:inline">Import model</span><span class="sm:hidden">Import</span></button>
+      <button onclick={() => fileInput.click()} disabled={!isReady} class="rounded-full bg-[#c0b1ff] px-4 py-2.5 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] active:scale-[.98]">＋ <span class="hidden sm:inline">Import model</span><span class="sm:hidden">Import</span></button>
     </div>
   </header>
 
@@ -246,8 +293,8 @@
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
           <div class="absolute bottom-4 right-4 flex gap-2">
-            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744]">↻ Auto rotate</button>
-            <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744]">⌖ Reset view</button>
+            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>↻ Auto rotate</button>
+            <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
@@ -264,7 +311,7 @@
           </div>
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Your models, close at hand.</h2>
           <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved in this browser on this device. Nothing is uploaded. Browser data can be cleared, so keep your original files too.</p>
-          <button onclick={() => fileInput.click()} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
+          <button onclick={() => fileInput.click()} disabled={!isReady} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
           <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl,.step,.stp" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
           {#if error}<p role="alert" class="mt-3 break-words text-xs leading-5 text-[#ff9e9e]">{error}</p>{/if}
           {#if notice}<p aria-live="polite" class="mt-3 break-words text-xs leading-5 text-[#c1b7e8]">{notice}</p>{/if}
