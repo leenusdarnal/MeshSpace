@@ -2,11 +2,15 @@ import * as THREE from 'three';
 
 const HOOP_MAJOR_RADIUS = 28;
 const HOOP_TUBE_RADIUS = 2.3;
-const WRAP_RADIUS = HOOP_TUBE_RADIUS + 0.08;
-const WRAP_WIRE_RADIUS = 0.34;
+const WRAP_WIRE_RADIUS = 0.82;
+const WRAP_STRAND_GAP = 0.08;
+const WRAP_CENTRE_PITCH = WRAP_WIRE_RADIUS * 2 + WRAP_STRAND_GAP;
+// Keep neighbouring strands just a hairline apart along the hoop surface.
+const WRAP_ANGLE_OFFSET = 2 * Math.asin(WRAP_CENTRE_PITCH / (2 * HOOP_MAJOR_RADIUS));
+const WRAP_OFFSETS = [-WRAP_ANGLE_OFFSET, 0, WRAP_ANGLE_OFFSET] as const;
+// Embed the thicker wires very slightly into the hoop so they sit flush against it.
+const WRAP_RADIUS = HOOP_TUBE_RADIUS + WRAP_WIRE_RADIUS - 0.06;
 const WRAP_STATIONS = [Math.PI / 2, 0, -Math.PI / 2, Math.PI] as const;
-// Wider spacing is intentional: all three gold ridges must remain legible on a phone.
-const WRAP_OFFSETS = [-0.075, 0, 0.075] as const;
 
 function createHoop(
   bodyMaterial: THREE.MeshPhysicalMaterial,
@@ -36,10 +40,11 @@ function createHoop(
       tangent.set(-Math.sin(angle), Math.cos(angle), 0);
       centre.copy(radial).multiplyScalar(HOOP_MAJOR_RADIUS);
 
-      // A small closed wire torus placed around the bangle's tube.  The torus
-      // axis follows the local tangent, so each coil wraps the complete cross-section.
+      // A closed wire torus wraps the complete cross-section of the bangle.
+      // The wider wire diameter and calculated spacing leave a hairline gap
+      // between adjacent strands while keeping all three coils distinct.
       const wire = new THREE.Mesh(
-        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 24, 96),
+        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 32, 128),
         wrapMaterial
       );
       wire.name = 'Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1);
