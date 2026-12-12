@@ -21,7 +21,7 @@ The production build uses `BASE_PATH=/MeshSpace` so generated asset URLs resolve
 
 ## Failure behavior
 
-Unsupported extensions and files over the limit must be rejected before parsing. Loader failures should be shown to the user without replacing a previously loaded model. Browser storage failures (when persistence is introduced) must not be represented as successful saves.
+Unsupported extensions and files over the limit must be rejected before parsing. Loader failures should be shown to the user without replacing a previously loaded model. IndexedDB failures must not be represented as successful saves. Cache Storage writes are best-effort after a successful network response so quota exhaustion does not break online use.
 
 ## Current limitations
 
