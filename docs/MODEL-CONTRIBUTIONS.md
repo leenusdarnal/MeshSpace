@@ -4,6 +4,10 @@ MeshSpace keeps curated public presets in `static/models/`. Personal models impo
 
 A shared preset is added only through a reviewed pull request.
 
+## Current public preset catalog
+
+The public catalog contains 32 reviewed Kenney CC0-1.0 GLB presets. Model-level source, licence, attribution and conversion details are documented in [MODEL-CATALOG-SOURCES.md](MODEL-CATALOG-SOURCES.md). New public assets still require an explicit reviewed contribution; private imports in the browser's local library are never published automatically.
+
 ## Before preparing a contribution
 
 1. Confirm that you created the model or have explicit permission to redistribute it.
