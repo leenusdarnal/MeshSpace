@@ -54,6 +54,6 @@ The implementation is not considered fully released until the deployed offline a
 
 ## Latest deployment verification — 13 December 2026
 
-The post-merge GitHub Pages deployment for commit `b8caa575e4511256f7f0bcee6998d9b0324850a7` completed successfully in workflow [#49097063875](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063875). The matching main verification workflow [#49097063859](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063859) passed the responsive desktop/mobile and Axe browser checks.
+The post-merge GitHub Pages deployment for commit `0c9f350922c2a81b7e7501656312916b75550062` completed successfully in workflow [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004). The matching main verification workflow [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) passed formatting, production dependency audit, catalog validation, unit/type checks, production build and the desktop/mobile/accessibility browser suite.
 
 These hosted checks do not replace physical Android installation, standalone-mode, offline and low-memory recovery testing.
