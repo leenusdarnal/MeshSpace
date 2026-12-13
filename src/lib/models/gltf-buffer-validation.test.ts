@@ -683,6 +683,20 @@ describe('Meshopt fallback buffer ownership', () => {
     }
   );
 
+
+  it('rejects non-boolean fallback markers from untrusted JSON', () => {
+    const document = {
+      buffers: [{
+        byteLength: 96,
+        extensions: {
+          EXT_meshopt_compression: { fallback: 'true' }
+        }
+      }]
+    } as unknown as GltfBufferRangeDocument;
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
   it('rejects a fallback buffer referenced through the other Meshopt extension', () => {
     const document: GltfBufferRangeDocument = {
       buffers: [
