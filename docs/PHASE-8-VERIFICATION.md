@@ -44,7 +44,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Meshopt fallback-buffer regressions accept correctly paired KHR and EXT references and reject uncompressed/other-extension views or compressed-source references to tagged fallback buffers.
 - A browser regression imports a CI-generated version-0 `EXT_meshopt_compression` model encoded from original test geometry. CI installs `meshoptimizer@1.3.0` only as a temporary test encoder (`--no-save`, `--package-lock=false`, scripts disabled); it is not a production/runtime dependency, and the generated fixture is not committed.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
-- Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
+- Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup, finite-geometry validation in the main-thread fallback, and GLB/GLTF parse cancellation that stops awaiting immediately and disposes a late scene result. These controlled tests do not claim that the underlying `GLTFLoader.parseAsync` operation is interruptible.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
 - IndexedDB save and delete transaction-abort tests that verify rollback and subsequent reads; cleanup-abort coverage confirms a secondary abort exception does not mask the original save failure.
 - Merged PR #37 adds list/get read-transaction abort recovery tests, verifying failed reads reject and later reads still return persisted data.
