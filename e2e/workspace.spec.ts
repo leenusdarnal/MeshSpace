@@ -95,7 +95,6 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
     await navigation.getByRole('button', { name: 'My models' }).click();
     await expect(navigation.getByRole('button', { name: 'My models' })).toHaveAttribute('aria-pressed', 'true');
-    await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
     await navigation.getByRole('button', { name: 'Inspect' }).click();
     await expect(navigation.getByRole('button', { name: 'Inspect' })).toHaveAttribute('aria-pressed', 'true');
@@ -112,7 +111,6 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('The public catalogue is ready for its first models.')).toHaveCount(0);
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
-    await openMyModelsPanel(page);
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
@@ -159,7 +157,7 @@ test.describe('MeshSpace workspace', () => {
 
     for (const [index, name] of presetNames.entries()) {
       await openButtons.nth(index).click();
-      await expect(page.getByTestId('active-model-name')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('active-model-name')).toHaveText(name, { timeout: 15_000 });
     }
 
     await openMyModelsPanel(page);
@@ -219,7 +217,6 @@ test.describe('MeshSpace workspace', () => {
 
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
-    await openMyModelsPanel(page);
     const savedModel = page.getByRole('button', { name: 'Open offline-reload-triangle.glb' });
     await expect(savedModel).toBeVisible();
     await savedModel.click();
@@ -272,7 +269,6 @@ test.describe('MeshSpace workspace', () => {
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
     await page.goto('./');
 
-    await openInspectPanel(page);
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry.getByRole('heading', { name: 'Geometry at a glance' })).toBeVisible();
@@ -792,7 +788,6 @@ test.describe('MeshSpace workspace', () => {
       page.getByTestId('active-model-name')
     ).toBeVisible({ timeout: 20_000 });
     await openInspectPanel(page);
-    await openInspectPanel(page);
     await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
@@ -812,7 +807,6 @@ test.describe('MeshSpace workspace', () => {
       await expect(viewport).toBeVisible();
       await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-      await openInspectPanel(page);
       await openInspectPanel(page);
     await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
 
