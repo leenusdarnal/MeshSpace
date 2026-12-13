@@ -92,6 +92,29 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('imports a personal model, reopens it from IndexedDB and removes it independently', async ({ page }) => {
+    await page.goto('./');
+
+    await page.getByRole('button', { name: 'Import a model' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'private-triangle.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+    const savedModel = page.getByRole('button', { name: 'Open private-triangle.glb' });
+    await expect(savedModel).toBeVisible();
+    await savedModel.click();
+    await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
+    await expect(page.getByText('Removed from this device.')).toBeVisible();
+    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+  });
+
   test('filters public presets by name, description and category', async ({ page }) => {
     const glb = createTriangleGlb();
     const catalog = presetManifest(glb.byteLength);
