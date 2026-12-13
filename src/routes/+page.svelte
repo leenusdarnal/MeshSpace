@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { base } from '$app/paths';
+  import { asset } from '$app/paths';
+  import type { AssetPath } from '$app/types';
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
