@@ -11,7 +11,7 @@
     storageAvailable,
     fileName,
     formatBytes,
-    onImport,
+    onImportRequest,
     onCancelImport,
     onOpenSavedModel,
     onRemoveSavedModel
@@ -25,20 +25,12 @@
     storageAvailable: boolean;
     fileName: string;
     formatBytes: (bytes: number) => string;
-    onImport: (file: File) => void;
+    onImportRequest: () => void;
     onCancelImport: () => void;
     onOpenSavedModel: (id: string) => void;
     onRemoveSavedModel: (id: string) => void;
   } = $props();
 
-  let fileInput: HTMLInputElement;
-
-  function handleFileChange(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) onImport(file);
-    input.value = '';
-  }
 </script>
 
 <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="personal-library-heading">
@@ -50,8 +42,8 @@
   <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved in this browser on this device. Nothing is uploaded. Browser data can be cleared, so keep your original files too.</p>
   <button
     type="button"
-    onclick={() => fileInput.click()}
-    disabled={!ready}
+    onclick={onImportRequest}
+    disabled={!ready || importing}
     class="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50"
   >＋ Import a model</button>
   <input
