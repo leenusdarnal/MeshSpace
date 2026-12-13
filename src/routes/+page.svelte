@@ -3,6 +3,7 @@
   import { asset } from '$app/paths';
   import type { AssetPath } from '$app/types';
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
+  import ViewerToolbar from '../lib/components/ViewerToolbar.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -1209,25 +1210,18 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
-          <div class="absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
-            {#if hasCadTools}
-              <button onclick={toggleTechnicalView} aria-pressed={technicalView} class:cad-active={technicalView} class="cad-control">{technicalView ? 'CAD on' : 'CAD'}</button>
-            {/if}
-            <button onclick={toggleMeasureMode} aria-pressed={measureMode} class:cad-active={measureMode} class="cad-control" disabled={!isReady}>Measure</button>
-            <button onclick={() => setSectionEnabled(!sectionEnabled)} aria-pressed={sectionEnabled} class:cad-active={sectionEnabled} class="cad-control" disabled={!isReady}>Clip</button>
-            <button
-              onclick={() => void toggleFullscreen()}
-              aria-label={fullscreenMode ? 'Exit full screen' : 'Enter full screen'}
-              aria-pressed={fullscreenMode !== null}
-              aria-keyshortcuts="Escape"
-              title={fullscreenMode ? 'Exit full screen (Esc)' : 'Expand the 3D viewer to full screen'}
-              class:cad-active={fullscreenMode !== null}
-              class="cad-control"
-              disabled={!isReady}
-            >
-              {fullscreenMode ? '⤢ Exit' : '⛶ Full screen'}
-            </button>
-          </div>
+          <ViewerToolbar
+            hasCadTools={hasCadTools}
+            technicalView={technicalView}
+            measureMode={measureMode}
+            sectionEnabled={sectionEnabled}
+            isReady={isReady}
+            fullscreenMode={fullscreenMode}
+            onToggleTechnicalView={toggleTechnicalView}
+            onToggleMeasureMode={toggleMeasureMode}
+            onToggleSection={setSectionEnabled}
+            onToggleFullscreen={() => void toggleFullscreen()}
+          />
           {#if measureMode || measurementResult || sectionEnabled}
             <div class="viewer-tool-sheet" role="region" aria-label="Active viewer tools">
               <div class="viewer-tool-sheet-header sm:hidden">
@@ -1683,10 +1677,6 @@
   .design-option:focus-visible { outline:2px solid #c0b1ff; outline-offset:2px; }
   .design-option.design-selected { border-color:#c0b1ff88; background:#b6a4ff12; }
   .design-icon { display:grid; width:32px; height:32px; flex-shrink:0; place-items:center; border-radius:9px; background:#b6a4ff18; color:#d2c8ff; font-size:20px; }
-  .cad-control { min-height: 44px; border-radius: 8px; padding: 0.55rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
-  .cad-control:hover { background: #ffffff16; color: #fff; }
-  .cad-control:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
-  .cad-control.cad-active { background: #c0b1ff; color: #211d2d; }
   .cad-measure { display: inline-flex; align-items: center; gap: 0.42rem; border: 1px solid #ffffff20; border-radius: 999px; padding: 0.45rem 0.7rem; background: #101114dc; color: #d7d4de; font-size: 10px; letter-spacing: .04em; backdrop-filter: blur(10px); }
   .cad-measure strong { color: #fff; font-variant-numeric: tabular-nums; }
   .measure-outer { border-color: #a9c7ff75; }
