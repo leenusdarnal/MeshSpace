@@ -39,6 +39,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Merged PR #41 validates accessor min/max shape, finiteness, component-range and component-wise ordering, with a GLB importer regression for inverted bounds.
 - Primitive regressions cover normalized/signed/non-scalar index accessors, invalid primitive modes, incomplete triangle draw counts and mismatched vertex attribute counts.
 - Primitive index payloads are scanned incrementally after geometry-budget enforcement; preflight does not expand a potentially large index accessor into a JavaScript number array.
+- `KHR_meshopt_compression` buffer-view metadata is checked against the declared compressed buffer range, decoded view length/stride, mode, count and filter constraints before GLTFLoader. CI loads a pinned Khronos Meshopt Cube Test model with compressed views and uncompressed fallback, with model assets inlined to data URIs.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.

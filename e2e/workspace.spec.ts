@@ -601,6 +601,21 @@ test.describe('MeshSpace workspace', () => {
   });
 
 
+  test('imports the pinned CC0 Khronos KHR_meshopt_compression regression model', async ({ page }) => {
+    const fixturePath = process.env.MESHSPACE_MESHOPT_FIXTURE;
+    test.skip(!fixturePath, 'The pinned Meshopt fixture is prepared by the CI workflow.');
+
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await page.locator('input[type="file"]').setInputFiles(fixturePath!);
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'MeshoptCubeTest.gltf' })
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
   test('captures responsive acceptance evidence at desktop and mobile breakpoints', async ({ page }, testInfo) => {
     await page.goto('./');
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
