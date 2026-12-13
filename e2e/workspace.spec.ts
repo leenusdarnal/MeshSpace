@@ -80,15 +80,64 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
-  test('shows the empty public catalog without mixing it with private uploads', async ({ page }) => {
+  test('shows the curated public catalog separately from private uploads', async ({ page }) => {
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    await expect(page.getByText('The public catalogue is ready for its first models.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Read how to contribute a model' })).toHaveAttribute(
-      'href',
-      'https://github.com/leenusdarnal/MeshSpace/blob/main/docs/MODEL-CONTRIBUTIONS.md'
-    );
+    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tree Oak' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wheelchair' })).toBeVisible();
+    await expect(page.getByText('The public catalogue is ready for its first models.')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+  });
+
+  test('loads every curated Kenney preset without copying it into the private library', async ({ page }) => {
+    test.setTimeout(120_000);
+    const presetNames = [
+      'Tree Oak',
+      'Tall Cactus',
+      'Large Rock',
+      'Campfire Logs',
+      'Canoe',
+      'Open Camping Tent',
+      'Astronaut A',
+      'Alien',
+      'Chair',
+      'Table',
+      'Red Mushroom',
+      'Round Tree Stump',
+      'Space Barrel',
+      'Space Corridor',
+      'Red Flower',
+      'Pine Tree',
+      'Tree',
+      'Palm Tree',
+      'Fallen Log',
+      'Large Stone',
+      'Cube Pet Cat',
+      'Cube Pet Dog',
+      'Cube Pet Elephant',
+      'Pizza',
+      'Sailboat',
+      'Ambulance',
+      'Taxi',
+      'Dungeon Chest',
+      'Suburban Building',
+      'Castle Bridge',
+      'Commercial Building',
+      'Wheelchair'
+    ];
+
+    await page.goto('./');
+    const openButtons = page.getByRole('button', { name: 'Open preset' });
+    await expect(openButtons).toHaveCount(presetNames.length);
+
+    for (const [index, name] of presetNames.entries()) {
+      await openButtons.nth(index).click();
+      await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 15_000 });
+    }
+
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
