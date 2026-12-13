@@ -105,6 +105,38 @@ describe('glTF embedded texture resource budgets', () => {
     ).toThrow(/PNG and JPEG/i);
   });
 
+  it('accepts a PNG stored in a GLB buffer view', () => {
+    const image = pngHeader(128, 128);
+    const budget = estimateGltfTextureBudget(
+      {
+        buffers: [{ byteLength: image.byteLength }],
+        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: image.byteLength }],
+        images: [{ bufferView: 0, mimeType: 'image/png' }]
+      },
+      () => image
+    );
+    expect(budget.totalPixels).toBe(16_384);
+  });
+
+  it('rejects an aggregate texture pixel budget exceeded by individually valid images', () => {
+    expect(() =>
+      estimateGltfTextureBudget({
+        images: [
+          { uri: dataUri(pngHeader(4096, 3072)) },
+          { uri: dataUri(pngHeader(4096, 3072)) }
+        ]
+      })
+    ).toThrow(/total decoded texture memory budget/i);
+  });
+
+  it('rejects a JPEG without a supported frame header', () => {
+    expect(() =>
+      estimateGltfTextureBudget({
+        images: [{ uri: dataUri(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 'image/jpeg') }]
+      })
+    ).toThrow(/does not contain a supported frame header/i);
+  });
+
   it('keeps the configured memory ceiling within the documented budget', () => {
     expect(MAX_ESTIMATED_TEXTURE_BYTES).toBe(128 * 1024 * 1024);
   });
