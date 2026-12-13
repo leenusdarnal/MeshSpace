@@ -50,3 +50,10 @@ A controlled browser acceptance test was run against the deployed GitHub Pages a
 8. Confirm personal imports remain only in IndexedDB. For public presets, explicitly save one offline, verify only its GLB appears in `meshspace-preset-assets-v1` (not the shell cache), reopen it offline, remove it and verify the dedicated entry is gone.
 
 The implementation is not considered fully released until the deployed offline and install flows have been manually verified on a mobile browser.
+
+
+## Latest deployment verification — 13 December 2026
+
+The post-merge GitHub Pages deployment for commit `b8caa575e4511256f7f0bcee6998d9b0324850a7` completed successfully in workflow [#49097063875](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063875). The matching main verification workflow [#49097063859](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063859) passed the responsive desktop/mobile and Axe browser checks.
+
+These hosted checks do not replace physical Android installation, standalone-mode, offline and low-memory recovery testing.
