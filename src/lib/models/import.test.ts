@@ -307,7 +307,7 @@ describe('model file importer', () => {
     const valid = await createTriangleGlb().arrayBuffer();
     const malformed = valid.slice(0);
     const chunkHeaderOffset = malformed.byteLength - 52;
-    new DataView(malformed).setUint32(chunkHeaderOffset, 0xfffffffcu, true);
+    new DataView(malformed).setUint32(chunkHeaderOffset, 0xfffffffc, true);
 
     await expect(loadModelFile(new File([malformed], 'oversized-chunk.glb')))
       .rejects.toThrow(/invalid chunk length/i);
