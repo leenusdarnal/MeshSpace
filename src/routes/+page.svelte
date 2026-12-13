@@ -10,6 +10,7 @@
   import PresetModelBrowser from '../lib/components/PresetModelBrowser.svelte';
   import PersonalModelLibrary from '../lib/components/PersonalModelLibrary.svelte';
   import ModelInspector from '../lib/components/ModelInspector.svelte';
+  import ImportFeedback from '../lib/components/ImportFeedback.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -102,6 +103,7 @@
   let storageAvailable = $state(true);
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
+  let workspacePanel = $state<'explore' | 'library' | 'inspect'>('explore');
 
   onMount(() => {
     void refreshLibrary();
@@ -1172,7 +1174,10 @@
     event.preventDefault();
     isDragging = false;
     const file = event.dataTransfer?.files[0];
-    if (file) void loadFile(file);
+    if (file) {
+      workspacePanel = 'library';
+      void loadFile(file);
+    }
   }
 </script>
 
@@ -1180,34 +1185,49 @@
   <title>MeshSpace — 3D model workspace</title>
 </svelte:head>
 
-<div class="min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]">
-  <header class="flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
+<div class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]">
+  <header class="meshspace-header flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
-      <span class="grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
-      <span class="text-[17px] font-semibold tracking-[-0.04em]">meshspace</span>
+      <span class="meshspace-brand-icon grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
+      <span class="meshspace-brand-word text-[17px] font-semibold tracking-[-0.04em]">meshspace</span>
       <span class="hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
     </a>
     <div class="flex items-center gap-2">
       <OfflineStatus />
-      <button onclick={() => fileInput.click()} disabled={!isReady} class="rounded-full bg-[#c0b1ff] px-4 py-2.5 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] active:scale-[.98]">＋ <span class="hidden sm:inline">Import model</span><span class="sm:hidden">Import</span></button>
+      <button type="button" aria-label="Import a model" onclick={() => { workspacePanel = 'library'; fileInput.click(); }} disabled={!isReady} class="meshspace-import-button">Import model</button>
     </div>
   </header>
 
-  <main id="home" class="mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <main id="home" class="meshspace-main mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
+    <div class="meshspace-intro mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#a99bdf]">3D workspace / Model viewer</p>
-        <h1 class="text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">{selectedName}</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Inspect your model in an interactive 3D workspace. Orbit, measure, explore clipped views and export snapshots, or import another model whenever you’re ready.</p>
+        <h1 class="meshspace-page-title text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">3D model viewer</h1>
       </div>
-      <div class="flex items-center gap-2 text-[11px] text-[#96939e]"><span class="size-1.5 rounded-full bg-[#83d8a8]"></span> Runs on this device</div>
+      <div class="meshspace-local-badge flex items-center gap-3 text-[11px] text-[#96939e]">
+        <span class="meshspace-local-dot" aria-hidden="true"></span>
+        <span><strong>Private by default</strong><small>Files stay on this device</small></span>
+      </div>
     </div>
 
-    <section class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
-      <div class="min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
-        <div class="flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
-          <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
-          <span class="text-[10px] uppercase tracking-[.14em] text-[#aaa6b7]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
+    <div class="meshspace-global-feedback">
+      <ImportFeedback
+        importing={isImporting}
+        {importStatus}
+        {error}
+        {notice}
+        {storageAvailable}
+        onCancelImport={cancelImport}
+      />
+    </div>
+
+    <section class="meshspace-layout grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div class="meshspace-viewer-card min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
+        <div class="meshspace-viewer-meta flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
+          <div class="min-w-0">
+            <p class="meshspace-viewer-status"><span class="meshspace-viewer-status-dot" aria-hidden="true"></span>{isReady ? 'Viewer ready' : 'Preparing viewer'}</p>
+            <h2 class="meshspace-active-model" data-testid="active-model-name">{selectedName}</h2>
+          </div>
+          <span class="meshspace-unit-badge">{measurementUnit === 'source' ? 'Source units' : measurementUnit}</span>
         </div>
         <ViewerCanvas
           bind:viewport
@@ -1217,7 +1237,7 @@
           onDragLeave={() => (isDragging = false)}
           onDrop={handleDrop}
         >
-          <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+          <div class="meshspace-camera-switcher absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
             <button onclick={() => setCameraView('iso')} aria-pressed={viewPreset === 'iso'} class:cad-active={viewPreset === 'iso'} class="cad-control">Iso</button>
             <button onclick={() => setCameraView('top')} aria-pressed={viewPreset === 'top'} class:cad-active={viewPreset === 'top'} class="cad-control">Top</button>
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
@@ -1315,19 +1335,27 @@
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
-          <div class="absolute bottom-4 right-4 flex gap-2">
-            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Ⅱ Pause rotation' : '↻ Auto rotate'}</button>
-            <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
-            <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">↧ PNG</button>
+          <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex gap-2">
+            <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Pause rotation' : 'Auto rotate'}</button>
+            <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>Reset view</button>
+            <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">Export image</button>
           </div>
         </ViewerCanvas>
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
+        <div class="meshspace-viewer-footer flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
           <span class="text-[11px] text-[#aaa6b7]">Viewer canvas <span class="px-1.5 text-white/20">/</span> {measureMode ? 'Measurement mode' : 'Orbit controls enabled'}</span>
           <span class="text-[11px] text-[#aaa6b7]">GLB · GLTF · OBJ · STL</span>
         </div>
       </div>
 
-      <aside class="flex w-full min-w-0 flex-col gap-4">
+      <aside class="meshspace-sidebar flex w-full min-w-0 flex-col gap-4">
+        <nav class="meshspace-panel-nav" aria-label="Workspace panels">
+          <button type="button" aria-pressed={workspacePanel === 'explore'} onclick={() => (workspacePanel = 'explore')}>Explore</button>
+          <button type="button" aria-pressed={workspacePanel === 'library'} onclick={() => (workspacePanel = 'library')}>My models</button>
+          <button type="button" aria-pressed={workspacePanel === 'inspect'} onclick={() => (workspacePanel = 'inspect')}>Inspect</button>
+        </nav>
+        <div class="meshspace-panel-content">
+          {#if workspacePanel === 'explore'}
+            <div class="meshspace-panel-stack">
         <PresetModelBrowser
           presets={presets}
           loading={presetLoading}
@@ -1346,6 +1374,7 @@
           onSaveOffline={(preset) => void savePresetForOffline(preset)}
           onRemoveOffline={(preset) => void removePresetFromOffline(preset)}
         />
+
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Sample designs</p>
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Explore sample designs.</h2>
@@ -1372,32 +1401,24 @@
             <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">Your imported model is open. Choose a sample design to switch back.</p>
           {/if}
         </div>
-        <input
-          bind:this={fileInput}
-          class="hidden"
-          type="file"
-          accept=".glb,.gltf,.obj,.stl,.step,.stp"
-          onchange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void loadFile(file);
-            event.currentTarget.value = '';
-          }}
-        />
+
+            </div>
+          {:else if workspacePanel === 'library'}
+            <div class="meshspace-panel-stack">
         <PersonalModelLibrary
           savedModels={savedModels}
           ready={isReady}
-          importing={isImporting}
-          importStatus={importStatus}
-          error={error}
-          notice={notice}
           storageAvailable={storageAvailable}
           fileName={fileName}
           formatBytes={formatBytes}
           onImportRequest={() => fileInput.click()}
-          onCancelImport={cancelImport}
           onOpenSavedModel={(id) => void openSavedModel(id)}
           onRemoveSavedModel={(id) => void removeSavedModel(id)}
         />
+
+            </div>
+          {:else}
+            <div class="meshspace-panel-stack">
         <ModelInspector
           {modelStats}
           {modelParts}
@@ -1410,6 +1431,7 @@
           onTogglePart={toggleModelPart}
           onSetAllPartsVisible={setAllModelPartsVisible}
         />
+
         {#if hasCadTools}
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">{selectedDesign === 'plain-bangle' ? 'Source dimensions' : 'Design details'}</p>
@@ -1431,21 +1453,32 @@
           {/if}
         </div>
         {/if}
-        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Quick tips</p>
-          <ul class="mt-4 space-y-3 text-xs leading-5 text-[#aaa6b7]">
-            <li class="flex gap-3"><span class="text-[#c0b1ff]">01</span> Drag to orbit around your model.</li>
-            <li class="flex gap-3"><span class="text-[#c0b1ff]">02</span> Pinch or scroll to zoom in and out.</li>
-            <li class="flex gap-3"><span class="text-[#c0b1ff]">03</span> Drop a file anywhere in the viewport.</li>
-          </ul>
+              {#if !modelStats}
+                <section class="meshspace-empty-inspector">
+                  <p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p>
+                  <h2>Nothing to inspect yet</h2>
+                  <p>Open a preset or import a model to see its dimensions, geometry and mesh visibility controls here.</p>
+                  <button type="button" onclick={() => (workspacePanel = 'explore')}>Browse models</button>
+                </section>
+              {/if}
+            </div>
+          {/if}
         </div>
-        <div class="rounded-[20px] border border-[#b6a4ff25] bg-[#b6a4ff0a] p-5">
-          <p class="text-xs font-semibold text-[#d2c8ff]">Made for the curious.</p>
-          <p class="mt-2 text-[11px] leading-5 text-[#9691a8]">A lightweight 3D space that works on your phone, tablet and desktop.</p>
-        </div>
+        <input
+          bind:this={fileInput}
+          class="hidden"
+          type="file"
+          accept=".glb,.gltf,.obj,.stl,.step,.stp"
+          onchange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void loadFile(file);
+            event.currentTarget.value = '';
+          }}
+        />
+
       </aside>
     </section>
-    <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#aaa6b7]"><span>MeshSpace · Your 3D workspace</span><span>Models are processed locally in your browser</span></footer>
+    <footer class="meshspace-footer mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#aaa6b7]"><span>MeshSpace</span><span>GLB · GLTF · OBJ · STL · Processed locally in your browser</span></footer>
   </main>
 </div>
 

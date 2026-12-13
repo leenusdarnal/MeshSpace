@@ -26,7 +26,7 @@
   } = $props();
 </script>
 
-<div class="absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
+<div class="meshspace-viewer-tools absolute left-3 top-[54px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
   {#if hasCadTools}
     <button
       onclick={onToggleTechnicalView}
@@ -65,7 +65,7 @@
     class="cad-control"
     disabled={!isReady}
   >
-    {fullscreenMode ? '⤢ Exit' : '⛶ Full screen'}
+    {fullscreenMode ? 'Exit full screen' : 'Full screen'}
   </button>
 </div>
 
@@ -74,8 +74,8 @@
     min-height: 44px;
     border-radius: 8px;
     padding: 0.55rem 0.7rem;
-    color: #b7b3c2;
-    font-size: 11px;
+    color: #d0ccda;
+    font-size: 12px;
     font-weight: 600;
     transition: background 160ms ease, color 160ms ease;
   }

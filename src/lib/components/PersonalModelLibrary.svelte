@@ -1,33 +1,22 @@
 <script lang="ts">
   import type { ModelSummary } from '../models/library';
-  import ImportFeedback from './ImportFeedback.svelte';
 
   let {
     savedModels,
     ready,
-    importing,
-    importStatus,
-    error,
-    notice,
     storageAvailable,
     fileName,
     formatBytes,
     onImportRequest,
-    onCancelImport,
     onOpenSavedModel,
     onRemoveSavedModel
   }: {
     savedModels: ModelSummary[];
     ready: boolean;
-    importing: boolean;
-    importStatus: string;
-    error: string;
-    notice: string;
     storageAvailable: boolean;
     fileName: string;
     formatBytes: (bytes: number) => string;
     onImportRequest: () => void;
-    onCancelImport: () => void;
     onOpenSavedModel: (id: string) => void;
     onRemoveSavedModel: (id: string) => void;
   } = $props();
@@ -47,14 +36,6 @@
     disabled={!ready}
     class="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:bg-[#8f83bb]"
   >＋ Import a model</button>
-  <ImportFeedback
-    {importing}
-    {importStatus}
-    {error}
-    {notice}
-    {storageAvailable}
-    onCancelImport={onCancelImport}
-  />
   {#if fileName}
     <div class="mt-4 flex items-center justify-between gap-2 rounded-lg bg-white/[.045] px-3 py-2">
       <span class="truncate text-[11px] text-[#c9c5d2]">{fileName}</span>
