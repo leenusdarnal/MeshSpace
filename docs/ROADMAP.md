@@ -180,3 +180,12 @@ The initial Phase 10A workspace redesign and 10B component extraction remain com
 7. **Accessibility and device acceptance:** verify keyboard/focus, screen-reader labels, contrast, 44px touch targets, reduced motion, POCO X5 Pro/Android 14/Brave behavior, offline model/preset workflows and representative model performance.
 
 **Exit gate:** all implemented UI states pass production build, type/unit/browser and accessibility checks; screenshots are visually reviewed; unresolved physical-device/manual checks are explicitly recorded rather than marked complete. No change may weaken local-first privacy, model import safety, catalogue attribution or offline-cache boundaries.
+
+### UI redesign follow-up scope
+
+The detailed UI design and acceptance plan is maintained in:
+- [UI-REDESIGN.md](UI-REDESIGN.md) — approved visual direction, theme, catalogue, viewer, library and responsive behaviour.
+- [UI-IMPLEMENTATION-ROADMAP.md](UI-IMPLEMENTATION-ROADMAP.md) — staged implementation work packages and exit criteria.
+- [UI-QUALITY-AUDIT.md](UI-QUALITY-AUDIT.md) — screenshot-derived findings, evidence classes and verification log.
+
+The current follow-up scope includes the Light/Dark/System appearance system, compact preset catalogue with filters/sorting, lightweight model thumbnails, viewer toolbar/mobile tool tray refinement, My Models visual refinement, reduced-motion-aware interactions and evidence-based visual/device acceptance. These are planned follow-up tasks; they are not marked complete by this documentation update. PR #72 is merged and its light/dark implementation is now on main; Light/Dark/System remains the documented target.
