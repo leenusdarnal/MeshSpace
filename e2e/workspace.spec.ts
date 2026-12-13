@@ -249,6 +249,49 @@ test.describe('MeshSpace workspace', () => {
     await expect(viewer).toBeVisible();
   });
 
+  test('groups mobile measurement and clipping controls in a collapsible bottom sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    const measure = page.getByRole('button', { name: 'Measure', exact: true });
+    await expect(measure).toBeEnabled();
+    await measure.click();
+
+    const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
+    await expect(toolSheet).toBeVisible();
+    const collapse = toolSheet.getByRole('button', { name: 'Collapse tools' });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await collapse.click();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'false');
+    await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
+
+    const expand = toolSheet.getByRole('button', { name: 'Expand tools' });
+    await expand.click();
+    await expect(toolSheet.getByText('Surface measurement')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    await expect(toolSheet.locator('#section-axis')).toBeVisible();
+
+    const sheetBounds = await toolSheet.boundingBox();
+    const viewportBounds = await page.getByRole('region', { name: '3D model viewport and drop target' }).boundingBox();
+    expect(sheetBounds).not.toBeNull();
+    expect(viewportBounds).not.toBeNull();
+    expect(sheetBounds!.x).toBeGreaterThanOrEqual(viewportBounds!.x);
+    expect(sheetBounds!.right).toBeLessThanOrEqual(viewportBounds!.x + viewportBounds!.width);
+    expect(sheetBounds!.bottom).toBeLessThanOrEqual(viewportBounds!.y + viewportBounds!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const blocking = results.violations.filter((violation) =>
+      violation.impact === 'serious' || violation.impact === 'critical'
+    );
+    expect(blocking.map(({ id, impact, description, nodes }) => ({
+      id, impact, description, elements: nodes.map((node) => node.target)
+    }))).toEqual([]);
+  });
+
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
