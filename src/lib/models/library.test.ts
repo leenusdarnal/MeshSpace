@@ -106,7 +106,7 @@ describe('MeshSpace local model library', () => {
     Object.defineProperty(prototype, 'put', {
       configurable: true,
       writable: true,
-      value: function (...args: Parameters<IDBObjectStore['put']>) {
+      value: function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
         const request = originalPut.apply(this, args);
         this.transaction.abort();
         return request;
@@ -136,7 +136,7 @@ describe('MeshSpace local model library', () => {
     Object.defineProperty(prototype, 'delete', {
       configurable: true,
       writable: true,
-      value: function (...args: Parameters<IDBObjectStore['delete']>) {
+      value: function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['delete']>) {
         const request = originalDelete.apply(this, args);
         this.transaction.abort();
         return request;
