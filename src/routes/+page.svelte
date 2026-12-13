@@ -26,7 +26,7 @@
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
 
-  let viewport: HTMLDivElement;
+  let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
   let floorGrid: THREE.GridHelper | undefined;
@@ -1510,19 +1510,6 @@
       pointer-events: auto;
     }
     .viewer-tool-sheet-content.mobile-collapsed { display: none; }
-    .viewer-tool-sheet-content > .clipping-panel {
-      position: static;
-      inset: auto;
-      width: 100%;
-      max-width: none;
-      flex: none;
-      border-radius: 14px;
-    }
-    .viewer-tool-sheet-content button,
-    .viewer-tool-sheet-content select,
-    .viewer-tool-sheet-content input[type="range"] {
-      min-height: 44px;
-    }
   }
   @media (max-width: 639px) and (max-height: 700px) {
     .viewer-tool-sheet {
