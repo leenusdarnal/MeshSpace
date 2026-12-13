@@ -16,7 +16,7 @@ Status is based on merged code and verified checks, not on planned work. Impleme
 | 7 | GitHub Pages release and responsive smoke QA | Deployment and 390 × 844 responsive browser smoke coverage are recorded. Physical-device Android PWA verification remains open as noted in Phase 5. |
 | 8 | Import safety, resilience and release hardening | In progress. Existing external-resource validation and geometry budgets remain. The merged texture-preflight slice adds bounded PNG/JPEG header checks for embedded GLTF data URIs and GLB buffer views. This slice moves OBJ/STL parsing and geometry serialization into a module worker, transfers worker-owned typed geometry buffers back to the main thread without cloning the full geometry again, supports immediate worker termination on cancellation when the Worker API is available, reports named import stages without fabricated percentages, rejects stale results and keeps the previous scene until a replacement is ready. A synchronous fallback is retained for browsers without Worker support. GLB/GLTF still use GLTFLoader on the main thread because image decoding and loader compatibility have not been validated in a worker. GitHub Actions PR #17 run #49066666589 and post-merge main verification run #49067834824 both passed. The merged checks include worker-error recovery, superseding-import race protection and IndexedDB quota rollback coverage. Remaining: GLTF parse cancellation/isolation, cancellation during a genuinely long-running parse, broader malformed/oversized fixtures, representative-model performance measurements, broader IndexedDB transaction/cleanup failure coverage and physical low-memory Android smoke. Browser worker-error recovery and superseding-import race coverage now pass. |
 | 9 | Curated preset catalog and GitHub contribution workflow | Completed in merged PRs #18–#20. Catalog contract, preset browser and explicit offline storage/cache boundary all passed CI; PR #20 verification run #49070219443 passed. The catalog remains intentionally empty until individually licence-verified assets are contributed. |
-| 10 | Workspace UX, component architecture and final quality pass | In progress. Phase 10A provides a neutral, general-purpose icosahedron sample as the first-run model instead of opening a jewellery-specific bangle; bangle designs remain optional examples. Viewer tool controls have a 44 CSS px minimum with a mobile browser regression assertion. The collapsible mobile tool sheet is implemented in the current slice and awaiting hosted verification. Remaining: component extraction, visual/device QA and physical Android acceptance. |
+| 10 | Workspace UX, component architecture and final quality pass | In progress. Phase 10A provides a neutral, general-purpose icosahedron sample as the first-run model instead of opening a jewellery-specific bangle; bangle designs remain optional examples. Viewer tool controls have a 44 CSS px minimum with a mobile browser regression assertion. The collapsible mobile tool sheet is merged in PR #22. Phase 10B begins with the behavior-preserving ViewerToolbar extraction in PR #23. Remaining: further component extraction, visual/device QA and physical Android acceptance. |
 
 ## Implementation execution order
 
@@ -98,7 +98,7 @@ Tasks:
 
 Extract in small PRs:
 - `ViewerCanvas` / Three.js lifecycle boundary
-- `ViewerToolbar`
+- `ViewerToolbar` — extracted into `src/lib/components/ViewerToolbar.svelte` in PR #23; the route retains ownership of viewer state and callbacks.
 - `MeasurementPanel`
 - `ClippingPanel`
 - `PresetModelBrowser`
