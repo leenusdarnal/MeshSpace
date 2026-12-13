@@ -201,12 +201,24 @@ export async function prunePresetCache(
   options: PresetCacheOptions = {}
 ): Promise<number> {
   const cache = await openPresetCache(options);
+  const baseUrl = options.baseUrl ??
+    (typeof location !== 'undefined' ? location.href : 'https://meshspace.invalid/');
+  const expectedOrigin = new URL(baseUrl).origin;
   const retainedUrls = new Set(presets.map((preset) => getRequestUrl(preset, options)));
   const requests = await cache.keys();
   let removed = 0;
 
   for (const request of requests) {
-    if (!retainedUrls.has(request.url) && await cache.delete(request)) {
+    const url = new URL(request.url);
+    const isCatalogPresetAsset =
+      url.origin === expectedOrigin &&
+      !url.search &&
+      !url.hash &&
+      /(?:^|\\/)models\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/model\\.glb$/.test(url.pathname);
+
+    // The namespace is owned by MeshSpace, but still preserve unrelated or
+    // unexpected entries rather than treating every cache key as a preset.
+    if (isCatalogPresetAsset && !retainedUrls.has(url.toString()) && await cache.delete(request)) {
       removed += 1;
     }
   }
