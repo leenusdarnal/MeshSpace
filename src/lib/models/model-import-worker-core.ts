@@ -35,7 +35,14 @@ function copyAttribute(attribute: THREE.BufferAttribute | THREE.InterleavedBuffe
   const values = new Float32Array(attribute.count * attribute.itemSize);
   for (let index = 0; index < attribute.count; index += 1) {
     for (let component = 0; component < attribute.itemSize; component += 1) {
-      values[index * attribute.itemSize + component] = attribute.getComponent(index, component);
+      const value = component === 0
+        ? attribute.getX(index)
+        : component === 1
+          ? attribute.getY(index)
+          : component === 2
+            ? attribute.getZ(index)
+            : attribute.getW(index);
+      values[index * attribute.itemSize + component] = value;
     }
   }
   return values;
