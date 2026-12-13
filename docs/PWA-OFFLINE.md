@@ -70,7 +70,6 @@ The post-merge GitHub Pages deployment for commit `0c9f350922c2a81b7e75016563129
 
 Hosted checks do not replace extended physical-device testing, including saved-model and preset offline behavior, low-memory recovery, touch interaction and performance measurements.
 
-
 ## Automated personal-library offline regression — 13 December 2026
 
 Merged PR #62 extends the Playwright personal-library test to disable network access after a private GLB has been saved and opened once, then reopen the same model through the library UI. The test verifies the local-library success message and selected model heading before restoring connectivity and removing the fixture.
