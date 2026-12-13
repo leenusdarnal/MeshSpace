@@ -411,7 +411,9 @@ export async function loadModelFile(
     ensureValidGlb(buffer);
     throwIfAborted(options.signal);
     reportProgress(options, 'parsing', 'Parsing GLB scene and embedded images…');
-    object = (await (await createGltfLoader()).parseAsync(buffer, '')).scene;
+    const loader = await createGltfLoader();
+    throwIfAborted(options.signal);
+    object = (await loader.parseAsync(buffer, '')).scene;
     if (options.signal?.aborted) {
       disposeModel(object);
       throwIfAborted(options.signal);
@@ -425,7 +427,9 @@ export async function loadModelFile(
     ensureSelfContainedGltf(text);
     throwIfAborted(options.signal);
     reportProgress(options, 'parsing', 'Parsing GLTF scene and embedded images…');
-    object = (await (await createGltfLoader()).parseAsync(text, '')).scene;
+    const loader = await createGltfLoader();
+    throwIfAborted(options.signal);
+    object = (await loader.parseAsync(text, '')).scene;
     if (options.signal?.aborted) {
       disposeModel(object);
       throwIfAborted(options.signal);
