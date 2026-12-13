@@ -4,7 +4,8 @@
 
 - Enforce an 80 MiB source-file limit and supported-format allow-list.
 - Reject external GLTF buffers and image resources.
-- Preflight GLB/GLTF geometry metadata and embedded PNG/JPEG texture headers.
+- Preflight GLB/GLTF geometry metadata, embedded buffer lengths and PNG/JPEG texture headers.
+- Check embedded GLTF data-URI buffer payload lengths against declared byte lengths; validate GLB BIN chunk presence, size and permitted padding before loader parsing.
 - Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
 - Inspect GLB image buffer views using bounded byte ranges.
 - Parse OBJ and STL in a dedicated module worker when Worker is available; use an explicit synchronous fallback only when the API is unavailable.
@@ -28,6 +29,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 ## Regression coverage
 
 - Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
+- Importer regressions reject GLB BIN chunks shorter than declared buffers, excessive BIN padding and truncated GLTF data-URI buffers before loader parsing.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
