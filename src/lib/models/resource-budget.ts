@@ -50,13 +50,19 @@ const TYPE_COMPONENTS: Record<string, number> = {
   MAT4: 16
 };
 
-function accessorCount(accessors: GltfAccessor[], index: number | undefined): number {
-  if (index === undefined) return 0;
-  const accessor = accessors[index];
+function accessorAt(accessors: GltfAccessor[], index: number | undefined): GltfAccessor {
+  if (!Number.isSafeInteger(index) || (index ?? -1) < 0) {
+    throw new Error('This model contains invalid geometry metadata.');
+  }
+  const accessor = accessors[index as number];
   if (!accessor || !Number.isSafeInteger(accessor.count) || (accessor.count ?? -1) < 0) {
     throw new Error('This model contains invalid geometry metadata.');
   }
-  return accessor.count ?? 0;
+  return accessor;
+}
+
+function accessorCount(accessors: GltfAccessor[], index: number | undefined): number {
+  return accessorAt(accessors, index).count ?? 0;
 }
 
 function estimatedAccessorBytes(accessors: GltfAccessor[]): number {
@@ -65,15 +71,36 @@ function estimatedAccessorBytes(accessors: GltfAccessor[]): number {
     if (!Number.isSafeInteger(count) || (count ?? -1) < 0) {
       throw new Error('This model contains invalid geometry metadata.');
     }
-    const componentBytes = COMPONENT_BYTES[accessor.componentType ?? 5126] ?? 4;
-    const components = TYPE_COMPONENTS[accessor.type ?? ''] ?? 16;
+    const componentBytes = accessor.componentType === undefined
+      ? undefined
+      : COMPONENT_BYTES[accessor.componentType];
+    const components = TYPE_COMPONENTS[accessor.type ?? ''];
+    if (componentBytes === undefined || components === undefined) {
+      throw new Error('This model contains unsupported accessor metadata.');
+    }
     const baseBytes = (count ?? 0) * componentBytes * components;
     const sparseCount = accessor.sparse?.count ?? 0;
-    if (!Number.isSafeInteger(sparseCount) || sparseCount < 0) {
+    if (
+      !Number.isSafeInteger(sparseCount) ||
+      (accessor.sparse !== undefined && sparseCount < 1) ||
+      sparseCount > (count ?? 0)
+    ) {
       throw new Error('This model contains invalid sparse geometry metadata.');
     }
-    const sparseIndexBytes = COMPONENT_BYTES[accessor.sparse?.indices?.componentType ?? 5123] ?? 4;
-    const sparseBytes = sparseCount * (sparseIndexBytes + componentBytes * components);
+    const sparseIndexType = accessor.sparse?.indices?.componentType;
+    const sparseIndexBytes = sparseIndexType === undefined
+      ? undefined
+      : COMPONENT_BYTES[sparseIndexType];
+    if (
+      accessor.sparse !== undefined &&
+      (sparseIndexType === undefined ||
+        ![5121, 5123, 5125].includes(sparseIndexType) ||
+        sparseIndexBytes === undefined)
+    ) {
+      throw new Error('This model contains invalid sparse geometry metadata.');
+    }
+    const sparseBytes =
+      sparseCount * ((sparseIndexBytes ?? 0) + componentBytes * components);
     return total + baseBytes + sparseBytes;
   }, 0);
 }
@@ -130,13 +157,24 @@ export function estimateGltfGeometryBudget(document: GltfDocument): GeometryBudg
     for (const primitive of mesh.primitives ?? []) {
       primitiveCount += 1;
       const positionIndex = primitive.attributes?.POSITION;
-      if (positionIndex !== undefined) positionAccessors.add(positionIndex);
+      const positionAccessor = accessorAt(accessors, positionIndex);
+      if (positionAccessor.type !== 'VEC3') {
+        throw new Error('This model contains invalid POSITION accessor metadata.');
+      }
+      positionAccessors.add(positionIndex as number);
 
-      const positionCount = accessorCount(accessors, positionIndex);
-      const elementCount =
-        primitive.indices === undefined
-          ? positionCount
-          : accessorCount(accessors, primitive.indices);
+      const positionCount = positionAccessor.count ?? 0;
+      let elementCount = positionCount;
+      if (primitive.indices !== undefined) {
+        const indexAccessor = accessorAt(accessors, primitive.indices);
+        if (
+          indexAccessor.type !== 'SCALAR' ||
+          ![5121, 5123, 5125].includes(indexAccessor.componentType ?? -1)
+        ) {
+          throw new Error('This model contains invalid index accessor metadata.');
+        }
+        elementCount = indexAccessor.count ?? 0;
+      }
 
       switch (primitive.mode ?? 4) {
         case 4:

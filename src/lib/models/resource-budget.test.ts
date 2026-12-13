@@ -37,6 +37,73 @@ describe('model geometry resource budgets', () => {
     ).toThrow(/safe import limits.*vertices/i);
   });
 
+  it('rejects a POSITION accessor that is not a VEC3', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{ count: 3, componentType: 5126, type: 'VEC2' }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/invalid POSITION accessor/i);
+  });
+
+  it('rejects index accessors that are not unsigned scalar indices', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [
+          { count: 3, componentType: 5126, type: 'VEC3' },
+          { count: 3, componentType: 5126, type: 'SCALAR' }
+        ],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+      })
+    ).toThrow(/invalid index accessor/i);
+  });
+
+  it('rejects sparse accessors whose replacement count exceeds the base count', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: { count: 4, indices: { componentType: 5123 } }
+        }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/invalid sparse geometry metadata/i);
+  });
+
+  it('rejects sparse accessors without an explicit unsigned index component type', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: { count: 1, indices: {} }
+        }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/invalid sparse geometry metadata/i);
+  });
+
+  it('rejects an accessor with a missing component type', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{ count: 3, type: 'VEC3' }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/unsupported accessor metadata/i);
+  });
+
+  it('rejects unknown accessor component and shape metadata instead of underestimating it', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{ count: 3, componentType: 9999, type: 'VEC3' }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/unsupported accessor metadata/i);
+  });
+
   it('counts OBJ polygon faces as triangulated geometry', () => {
     const budget = estimateObjGeometryBudget(
       'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'
