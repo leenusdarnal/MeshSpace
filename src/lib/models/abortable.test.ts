@@ -3,10 +3,8 @@ import { awaitWithAbort } from './abortable';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+  const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
-    reject = rejectPromise;
   });
   return { promise, resolve, reject };
 }
@@ -46,7 +44,8 @@ describe('abortable import operations', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(dispose).toHaveBeenCalledExactlyOnceWith(lateResult);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledWith(lateResult);
   });
 
   it('passes through a successful result and removes the abort listener', async () => {
