@@ -76,4 +76,11 @@ PR #49's post-merge Pages deployment [#49101879813](https://github.com/leenusdar
 
 PR #58's skinned-model resource disposal passed full PR verification [#49119383086](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119383086). Its merge commit `0c9f350922c2a81b7e7501656312916b75550062` passed post-merge main verification [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) and GitHub Pages deployment [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004).
 
-Physical Android PWA installation, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
+Basic physical Android PWA installation, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android (latest Play Store version) on 13 December 2026. Extended saved-model/preset offline behavior, low-memory recovery, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
+
+
+## Latest physical-device and deployment evidence — 13 December 2026
+
+PR #60 records the user's successful Android PWA smoke checks on POCO X5 Pro / Android 14 / Brave for Android: installation, standalone launch and offline app-shell reopening. The PR passed the complete verification workflow [#49122489190](https://github.com/leenusdarnal/MeshSpace/actions/runs/49122489190) and merged as commit `2eae89a4b93a4043bdffeb4ec3bf0a25d8fe0021`. Its GitHub Pages deployment [#49124481241](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481241) succeeded. The post-merge main verification [#49124481259](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481259) was still running when this note was prepared.
+
+These three basic checks do not close saved-model/preset offline behavior, low-memory recovery, touch interaction, representative-device performance or manual accessibility acceptance.
