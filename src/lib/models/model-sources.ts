@@ -2,7 +2,8 @@ export const modelSources = [
   {
     name: "Sketchfab",
     category: "Game art & rendering",
-    description: "Community models, photogrammetry scans, characters and environments.",
+    description:
+      "Community models, photogrammetry scans, characters and environments.",
     url: "https://sketchfab.com/features/free-3d-models",
     formats: "FBX · OBJ · GLB · USDZ",
     access: "Free and paid models; licence varies per model.",
@@ -10,7 +11,8 @@ export const modelSources = [
   {
     name: "CGTrader",
     category: "Game art & rendering",
-    description: "Vehicles, city scenes, hard-surface models and visualisation assets.",
+    description:
+      "Vehicles, city scenes, hard-surface models and visualisation assets.",
     url: "https://www.cgtrader.com/free-3d-models",
     formats: "MAX · OBJ · FBX · C4D · BLEND",
     access: "Check seller terms and the individual asset licence.",
@@ -26,7 +28,8 @@ export const modelSources = [
   {
     name: "Blend Swap",
     category: "Game art & rendering",
-    description: "Blender scenes, procedural materials, rigs and authored assets.",
+    description:
+      "Blender scenes, procedural materials, rigs and authored assets.",
     url: "https://blendswap.com/",
     formats: "BLEND",
     access: "Community licences vary.",
@@ -42,7 +45,8 @@ export const modelSources = [
   {
     name: "Free3D",
     category: "Game art & rendering",
-    description: "Characters, vehicles, architecture and general-purpose meshes.",
+    description:
+      "Characters, vehicles, architecture and general-purpose meshes.",
     url: "https://free3d.com/",
     formats: "BLEND · OBJ · 3DS · C4D · MAX · MA",
     access: "Check each listing and its creator terms.",
@@ -66,7 +70,8 @@ export const modelSources = [
   {
     name: "Fab",
     category: "Game art & rendering",
-    description: "Game-ready environments, props, scanned surfaces and Unreal assets.",
+    description:
+      "Game-ready environments, props, scanned surfaces and Unreal assets.",
     url: "https://www.fab.com/",
     formats: "FBX · GLB · UASSET (varies)",
     access: "Free and paid; licence differs by listing.",
@@ -122,7 +127,8 @@ export const modelSources = [
   {
     name: "free3D.io",
     category: "Architecture & interiors",
-    description: "Architectural elements, furniture and interior design assets.",
+    description:
+      "Architectural elements, furniture and interior design assets.",
     url: "https://free3d.io/",
     formats: "GSM · OBJ · 3DS",
     access: "Confirm the exact format and reuse terms.",
@@ -146,7 +152,8 @@ export const modelSources = [
   {
     name: "Printables",
     category: "3D printing",
-    description: "Functional prints, mechanical assemblies and printable models.",
+    description:
+      "Functional prints, mechanical assemblies and printable models.",
     url: "https://www.printables.com/tag/complex",
     formats: "STL · 3MF · STEP",
     access: "Creator-selected licences.",
@@ -194,7 +201,8 @@ export const modelSources = [
   {
     name: "YouMagine",
     category: "3D printing",
-    description: "Open-source mechanical designs, robotics and functional prints.",
+    description:
+      "Open-source mechanical designs, robotics and functional prints.",
     url: "https://www.youmagine.com/",
     formats: "STL · STEP · SCAD",
     access: "Check project licences and source files.",
@@ -210,7 +218,8 @@ export const modelSources = [
   {
     name: "GrabCAD Library",
     category: "Engineering & electronics",
-    description: "Engines, gearboxes, robotics, aerospace and mechanical assemblies.",
+    description:
+      "Engines, gearboxes, robotics, aerospace and mechanical assemblies.",
     url: "https://grabcad.com/library/tag/complex",
     formats: "STEP · IGES · SLDPRT · F3D · STL",
     access: "Community uploads; do not assume redistribution rights.",
@@ -274,7 +283,8 @@ export const modelSources = [
   {
     name: "MISUMI CAD Library",
     category: "Engineering & electronics",
-    description: "Configurable factory automation parts and linear motion components.",
+    description:
+      "Configurable factory automation parts and linear motion components.",
     url: "https://us.misumi-ec.com/",
     formats: "STEP · IGES · SLDPRT · DWG",
     access: "Manufacturer catalogue and configuration terms apply.",
@@ -282,7 +292,8 @@ export const modelSources = [
   {
     name: "Scan The World",
     category: "Scans, museums & science",
-    description: "Museum sculptures, historical artefacts and cultural objects.",
+    description:
+      "Museum sculptures, historical artefacts and cultural objects.",
     url: "https://www.myminifactory.com/scantheworld/",
     formats: "STL · OBJ",
     access: "Check scan and underlying artwork rights.",
@@ -330,7 +341,8 @@ export const modelSources = [
   {
     name: "Artec 3D Scan Samples",
     category: "Scans, museums & science",
-    description: "Industrial, automotive, anatomical and scanner sample models.",
+    description:
+      "Industrial, automotive, anatomical and scanner sample models.",
     url: "https://www.artec3d.com/3d-models",
     formats: "OBJ · STL · PLY · WRL",
     access: "Check sample download and reuse terms.",
@@ -338,7 +350,8 @@ export const modelSources = [
   {
     name: "Objaverse",
     category: "Robotics, simulation & AI",
-    description: "Large annotated object collection for AI research and simulation.",
+    description:
+      "Large annotated object collection for AI research and simulation.",
     url: "https://objaverse.allenai.org/",
     formats: "GLB",
     access: "Licence and metadata are object-specific.",
@@ -372,7 +385,8 @@ export const modelSources = [
   {
     name: "Sloyd",
     category: "AI & parametric models",
-    description: "Parametric and AI-generated hard-surface and character models.",
+    description:
+      "Parametric and AI-generated hard-surface and character models.",
     url: "https://www.sloyd.ai/free-3d-models",
     formats: "GLB · FBX · OBJ · STL",
     access: "Check the licence attached to each asset.",
@@ -402,3 +416,4 @@ export const modelSources = [
     access: "Search results are not a licence grant or quality review.",
   },
 ] as const;
+2026-12-13T19:49:03.6044440Z
