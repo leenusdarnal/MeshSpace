@@ -226,3 +226,76 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     }
   }
 }
+export type GltfBufferRangeReader = (
+  bufferIndex: number,
+  start: number,
+  end: number
+) => Uint8Array | undefined;
+
+/**
+ * Validate sparse accessor indices against the decoded accessor count.
+ * The reader must return only the requested byte range from an embedded buffer.
+ */
+export function validateGltfSparseIndexValues(
+  document: GltfBufferRangeDocument,
+  readBufferRange: GltfBufferRangeReader
+): void {
+  const bufferViews = document.bufferViews ?? [];
+  const accessors = document.accessors ?? [];
+
+  for (const accessor of accessors) {
+    const sparse = accessor.sparse;
+    if (!sparse) continue;
+
+    const indices = sparse.indices;
+    const view = indices?.bufferView === undefined
+      ? undefined
+      : bufferViews[indices.bufferView];
+    const componentType = indices?.componentType;
+    const componentBytes = COMPONENT_BYTES[componentType ?? -1];
+    const sparseCount = sparse.count;
+    const byteLength = (sparseCount ?? 0) * (componentBytes ?? 0);
+    const start = (view?.byteOffset ?? 0) + (indices?.byteOffset ?? 0);
+    const end = start + byteLength;
+    const bufferIndex = view?.buffer;
+
+    if (
+      !view ||
+      !isSafeIndex(bufferIndex, document.buffers?.length ?? 0) ||
+      !isSafeNonNegativeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      !isSafeNonNegativeInteger(byteLength) ||
+      byteLength === 0
+    ) {
+      throw new Error('This model contains invalid sparse accessor index data.');
+    }
+
+    const bytes = readBufferRange(bufferIndex, start, end);
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength !== byteLength) {
+      throw new Error('This model contains unavailable or truncated sparse accessor index data.');
+    }
+
+    const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let previousIndex = -1;
+    for (let index = 0; index < sparseCount!; index += 1) {
+      const byteOffset = index * componentBytes!;
+      let value: number;
+
+      if (componentType === 5121) {
+        value = data.getUint8(byteOffset);
+      } else if (componentType === 5123) {
+        value = data.getUint16(byteOffset, true);
+      } else if (componentType === 5125) {
+        value = data.getUint32(byteOffset, true);
+      } else {
+        throw new Error('This model contains an unsupported sparse accessor index type.');
+      }
+
+      if (value <= previousIndex || value >= (accessor.count ?? 0)) {
+        throw new Error('This model contains sparse accessor indices that are out of range or not strictly increasing.');
+      }
+      previousIndex = value;
+    }
+  }
+}
+
