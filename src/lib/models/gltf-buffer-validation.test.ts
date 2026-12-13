@@ -82,6 +82,20 @@ describe('glTF embedded buffer range validation', () => {
     expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
   });
 
+  it('rejects fractional bounds for integer component types', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5123,
+      type: 'SCALAR',
+      min: [0],
+      max: [1.5]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
   it('rejects integer accessor bounds outside the component representation', () => {
     const document = validDocument();
     document.accessors = [{
