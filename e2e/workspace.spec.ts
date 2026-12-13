@@ -236,6 +236,16 @@ test.describe('MeshSpace workspace', () => {
       await axis.selectOption(value);
       await expect(axis).toHaveValue(value);
     }
+    const offset = page.getByRole('slider', { name: 'Clip plane offset' });
+    const maxOffset = await offset.getAttribute('max');
+    await offset.evaluate((element) => {
+      const range = element as HTMLInputElement;
+      range.value = range.max;
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(offset).toHaveValue(maxOffset!);
+    await page.getByRole('button', { name: 'Centre plane' }).click();
+    await expect(offset).toHaveValue('0');
     await page.getByRole('button', { name: 'Close clip plane' }).click();
   });
 
@@ -288,7 +298,17 @@ test.describe('MeshSpace workspace', () => {
     await expect(toolSheet.getByText('Surface measurement')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
-    await expect(toolSheet.locator('#section-axis')).toBeVisible();
+    const clippingPanel = toolSheet.locator('.clipping-panel');
+    await expect(clippingPanel).toBeVisible();
+    const clippingControls = await clippingPanel.locator('button, select, input[type="range"]').evaluateAll((controls) =>
+      controls.map((control) => Number.parseFloat(getComputedStyle(control).minHeight))
+    );
+    expect(clippingControls.length).toBeGreaterThan(0);
+    expect(clippingControls.every((height) => height >= 44)).toBe(true);
+    const mobileAxis = clippingPanel.locator('#section-axis');
+    await mobileAxis.selectOption('z');
+    await expect(mobileAxis).toHaveValue('z');
+    await expect(clippingPanel.getByRole('button', { name: 'Centre plane' })).toBeVisible();
 
     const sheetBounds = await toolSheet.boundingBox();
     const viewportBounds = await page.getByRole('region', { name: '3D model viewport and drop target' }).boundingBox();
