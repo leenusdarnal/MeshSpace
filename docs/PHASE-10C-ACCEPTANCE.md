@@ -99,3 +99,12 @@ Merged PR #62 adds an automated browser assertion to the personal-library flow:
 The complete PR verification workflow [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed, including unit/type checks, production build, desktop/mobile browser tests, accessibility checks and screenshot upload. PR #62 merged as commit `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
 
 **Evidence boundary:** this verifies the IndexedDB read path under network loss while the application is already loaded. It does not verify service-worker app-shell recovery after a force-close/relaunch, airplane-mode startup on Android, preset offline behavior, or low-memory recovery. Those physical-device checks remain open.
+
+
+## Personal-model offline reload and local-first network regression — 13 December 2026
+
+Merged PR #64 adds a controlled-offline browser regression: save a private GLB, wait for service-worker control, disable network access, reload the application shell and reopen the model from IndexedDB. The PR verification [#49131736058](https://github.com/leenusdarnal/MeshSpace/actions/runs/49131736058) passed; merge commit `bf46a7d8175afa67fd77fedb4f423433196d622d` passed post-merge main verification [#49133330682](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330682) and GitHub Pages deployment [#49133330670](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330670).
+
+Merged PR #65 adds a Playwright check that asserts no outbound POST, PUT or PATCH request is made while a private model is imported and saved. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395) passed; merge commit `66056e4a565d5d630e1c6850e1ec0aaa2371b3f0` passed post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and GitHub Pages deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791).
+
+These automated checks do not establish physical Android force-close/relaunch, airplane-mode cold start, or a formal guarantee against every possible data-exfiltration mechanism. Those checks remain open for device testing and broader security review.
