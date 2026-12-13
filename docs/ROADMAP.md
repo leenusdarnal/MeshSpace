@@ -165,3 +165,18 @@ Each phase must have observable acceptance criteria, focused tests and a reviewe
 - PR #65 (`66056e4a565d5d630e1c6850e1ec0aaa2371b3f0`) adds a browser regression asserting that private-model import/save emits no outbound POST, PUT or PATCH request. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395), post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and GitHub Pages deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791) passed.
 
 **Evidence boundary:** the offline reload test begins from a page already controlled by the service worker; it does not prove first-ever offline launch or physical Android force-close/relaunch. The no-upload regression checks for mutation-method requests during this import flow; it is targeted regression coverage, not a formal proof against every possible network data-exfiltration path. Extended physical Android saved-model/preset checks, low-memory recovery, touch behavior, performance and manual accessibility acceptance remain open.
+
+
+## Phase 10C — extended UI refinement scope
+
+The initial Phase 10A workspace redesign and 10B component extraction remain complete. The following work is tracked as an additional Phase 10C quality pass; it is not considered complete merely because it is documented.
+
+1. **Appearance:** finish Light / Dark / System theme behavior, local persistence, system preference handling and contrast/state verification. PR #72 currently introduces the first light/dark toggle slice; confirm its CI and merge status before treating it as delivered.
+2. **Preset catalogue:** compact thumbnail-led cards, category filters, sorting and grid/list presentation. Preserve existing catalogue metadata, search, attribution, licensing and offline-save behavior.
+3. **Viewer controls:** refine camera/tool/export grouping and ensure mobile measurement/clipping controls use one predictable collapsible tray without obstructing the model.
+4. **My Models:** improve local-library visual hierarchy, file metadata and open/remove actions while preserving IndexedDB-only personal storage.
+5. **Navigation and motion:** refine mobile panel transitions and purposeful micro-interactions; honor reduced-motion preferences.
+6. **Visual QA:** capture and review native responsive layouts at 390/768/1440/1728px, including catalogue, library, inspector, both themes and active tool states. Desktop-site mode on a phone is a separate compatibility case.
+7. **Accessibility and device acceptance:** verify keyboard/focus, screen-reader labels, contrast, 44px touch targets, reduced motion, POCO X5 Pro/Android 14/Brave behavior, offline model/preset workflows and representative model performance.
+
+**Exit gate:** all implemented UI states pass production build, type/unit/browser and accessibility checks; screenshots are visually reviewed; unresolved physical-device/manual checks are explicitly recorded rather than marked complete. No change may weaken local-first privacy, model import safety, catalogue attribution or offline-cache boundaries.
