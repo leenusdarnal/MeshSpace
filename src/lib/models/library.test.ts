@@ -97,4 +97,63 @@ describe('MeshSpace local model library', () => {
     await expect(library.save(file)).rejects.toThrow('80 MB import limit');
     await library.close();
   });
+
+  it('rolls back a save when the IndexedDB transaction aborts after put', async () => {
+    const library = createTestLibrary();
+    const prototype = IDBObjectStore.prototype;
+    const originalPut = prototype.put;
+
+    Object.defineProperty(prototype, 'put', {
+      configurable: true,
+      writable: true,
+      value: function (...args: Parameters<IDBObjectStore['put']>) {
+        const request = originalPut.apply(this, args);
+        this.transaction.abort();
+        return request;
+      }
+    });
+
+    try {
+      await expect(library.save(makeFile())).rejects.toThrow();
+    } finally {
+      Object.defineProperty(prototype, 'put', {
+        configurable: true,
+        writable: true,
+        value: originalPut
+      });
+    }
+
+    await expect(library.list()).resolves.toEqual([]);
+    await library.close();
+  });
+
+  it('preserves a saved model and allows later reads after a delete transaction aborts', async () => {
+    const library = createTestLibrary();
+    const summary = await library.save(makeFile());
+    const prototype = IDBObjectStore.prototype;
+    const originalDelete = prototype.delete;
+
+    Object.defineProperty(prototype, 'delete', {
+      configurable: true,
+      writable: true,
+      value: function (...args: Parameters<IDBObjectStore['delete']>) {
+        const request = originalDelete.apply(this, args);
+        this.transaction.abort();
+        return request;
+      }
+    });
+
+    try {
+      await expect(library.remove(summary.id)).rejects.toThrow();
+    } finally {
+      Object.defineProperty(prototype, 'delete', {
+        configurable: true,
+        writable: true,
+        value: originalDelete
+      });
+    }
+
+    await expect(library.list()).resolves.toEqual([summary]);
+    await library.close();
+  });
 });
