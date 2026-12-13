@@ -10,6 +10,7 @@
   import PresetModelBrowser from '../lib/components/PresetModelBrowser.svelte';
   import PersonalModelLibrary from '../lib/components/PersonalModelLibrary.svelte';
   import ModelInspector from '../lib/components/ModelInspector.svelte';
+  import ImportFeedback from '../lib/components/ImportFeedback.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -1208,6 +1209,17 @@
       </div>
     </div>
 
+    <div class="meshspace-global-feedback" aria-live="polite">
+      <ImportFeedback
+        {isImporting}
+        {importStatus}
+        {error}
+        {notice}
+        {storageAvailable}
+        onCancelImport={cancelImport}
+      />
+    </div>
+
     <section class="meshspace-layout grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div class="meshspace-viewer-card min-w-0 overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#17181d] shadow-[0_24px_80px_#0005]">
         <div class="meshspace-viewer-meta flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
@@ -1396,15 +1408,11 @@
         <PersonalModelLibrary
           savedModels={savedModels}
           ready={isReady}
-          importing={isImporting}
           importStatus={importStatus}
-          error={error}
-          notice={notice}
           storageAvailable={storageAvailable}
           fileName={fileName}
           formatBytes={formatBytes}
           onImportRequest={() => fileInput.click()}
-          onCancelImport={cancelImport}
           onOpenSavedModel={(id) => void openSavedModel(id)}
           onRemoveSavedModel={(id) => void removeSavedModel(id)}
         />
