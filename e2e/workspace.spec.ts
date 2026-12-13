@@ -171,6 +171,8 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
 
     await page.getByRole('button', { name: 'Import a model' }).click();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'private-triangle.glb',
       mimeType: 'model/gltf-binary',
@@ -202,6 +204,8 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
 
     await page.getByRole('button', { name: 'Import a model' }).click();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'offline-reload-triangle.glb',
       mimeType: 'model/gltf-binary',
@@ -254,6 +258,8 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.getByRole('button', { name: 'Import a model' }).click();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'private-local-only.glb',
       mimeType: 'model/gltf-binary',
@@ -624,6 +630,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-quad.obj',
       mimeType: 'text/plain',
@@ -668,6 +676,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-crash.obj',
       mimeType: 'text/plain',
@@ -751,6 +761,8 @@ test.describe('MeshSpace workspace', () => {
   test('keeps the active model when an imported file fails validation', async ({ page }) => {
     await page.goto('./');
     await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'invalid.obj',
       mimeType: 'text/plain',
@@ -769,6 +781,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles(fixturePath!);
 
     await expect(
@@ -789,6 +803,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await openMyModelsPanel(page);
+
     await page.locator('input[type="file"]').setInputFiles(fixturePath!);
 
     await expect(
