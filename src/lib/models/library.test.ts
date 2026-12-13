@@ -156,4 +156,68 @@ describe('MeshSpace local model library', () => {
     await expect(library.list()).resolves.toEqual([summary]);
     await library.close();
   });
+  
+  it('rejects an aborted list transaction and recovers for a later read', async () => {
+    const library = createTestLibrary();
+    const summary = await library.save(makeFile());
+    const prototype = IDBObjectStore.prototype;
+    const originalGetAll = prototype.getAll;
+
+    Object.defineProperty(prototype, 'getAll', {
+      configurable: true,
+      writable: true,
+      value: function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['getAll']>) {
+        const request = originalGetAll.apply(this, args);
+        this.transaction.abort();
+        return request;
+      }
+    });
+
+    try {
+      await expect(library.list()).rejects.toThrow();
+    } finally {
+      Object.defineProperty(prototype, 'getAll', {
+        configurable: true,
+        writable: true,
+        value: originalGetAll
+      });
+    }
+
+    await expect(library.list()).resolves.toEqual([summary]);
+    await library.close();
+  });
+
+  it('rejects an aborted get transaction and preserves the saved model', async () => {
+    const library = createTestLibrary();
+    const summary = await library.save(makeFile());
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+
+    Object.defineProperty(prototype, 'get', {
+      configurable: true,
+      writable: true,
+      value: function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['get']>) {
+        const request = originalGet.apply(this, args);
+        this.transaction.abort();
+        return request;
+      }
+    });
+
+    try {
+      await expect(library.get(summary.id)).rejects.toThrow();
+    } finally {
+      Object.defineProperty(prototype, 'get', {
+        configurable: true,
+        writable: true,
+        value: originalGet
+      });
+    }
+
+    await expect(library.get(summary.id)).resolves.toMatchObject({
+      id: summary.id,
+      name: summary.name
+    });
+    await library.close();
+  });
+
 });
