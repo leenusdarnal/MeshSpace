@@ -1200,13 +1200,11 @@
   <main id="home" class="meshspace-main mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
     <div class="meshspace-intro mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="meshspace-eyebrow mb-2 text-[10px] font-semibold uppercase tracking-[.2em]">BROWSER-BASED 3D VIEWER</p>
-        <h1 class="meshspace-page-title text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">Your 3D workspace</h1>
-        <p class="meshspace-page-subtitle mt-2 max-w-xl text-sm leading-6 text-[#92909b]">Open, rotate and inspect 3D models right in your browser. No desktop software or account required.</p>
+        <h1 class="meshspace-page-title text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">3D model viewer</h1>
       </div>
       <div class="meshspace-local-badge flex items-center gap-3 text-[11px] text-[#96939e]">
         <span class="meshspace-local-dot" aria-hidden="true"></span>
-        <span><strong>Private by default</strong><small>Models stay on this device</small></span>
+        <span><strong>Private by default</strong><small>Files stay on this device</small></span>
       </div>
     </div>
 
@@ -1392,10 +1390,6 @@
           {/if}
         </div>
 
-              <div class="meshspace-privacy-note">
-                <p class="meshspace-privacy-kicker">LOCAL-FIRST WORKSPACE</p>
-                <p>Your files are processed in this browser. Personal models are never uploaded to a MeshSpace server.</p>
-              </div>
             </div>
           {:else if workspacePanel === 'library'}
             <div class="meshspace-panel-stack">
