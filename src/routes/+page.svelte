@@ -1525,7 +1525,7 @@
   .design-option:focus-visible { outline:2px solid #c0b1ff; outline-offset:2px; }
   .design-option.design-selected { border-color:#c0b1ff88; background:#b6a4ff12; }
   .design-icon { display:grid; width:32px; height:32px; flex-shrink:0; place-items:center; border-radius:9px; background:#b6a4ff18; color:#d2c8ff; font-size:20px; }
-  .cad-control { min-height: 34px; border-radius: 8px; padding: 0.45rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
+  .cad-control { min-height: 44px; border-radius: 8px; padding: 0.55rem 0.7rem; color: #b7b3c2; font-size: 11px; font-weight: 600; transition: background 160ms ease, color 160ms ease; }
   .cad-control:hover { background: #ffffff16; color: #fff; }
   .cad-control:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
   .cad-control.cad-active { background: #c0b1ff; color: #211d2d; }
