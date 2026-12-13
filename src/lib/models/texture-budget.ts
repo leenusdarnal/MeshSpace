@@ -26,59 +26,132 @@ function isSafeNonNegativeInteger(value: unknown): value is number {
   return Number.isSafeInteger(value) && typeof value === 'number' && value >= 0;
 }
 
-/** Decode a data URI without allowing a remote fetch or allocating an unbounded payload. */
-export function decodeDataUriBytes(uri: string): Uint8Array {
+interface ParsedDataUri {
+  metadata: string;
+  payload: string;
+  base64: boolean;
+}
+
+const MAX_IMAGE_HEADER_BYTES = 1024 * 1024;
+
+function parseDataUri(uri: string): ParsedDataUri {
   const separator = uri.indexOf(',');
-  if (!uri.startsWith('data:') || separator < 5) {
+  if (!/^data:/i.test(uri) || separator < 5) {
     throw new Error('This model contains an invalid embedded data resource.');
   }
-
   const metadata = uri.slice(5, separator);
-  const payload = uri.slice(separator + 1);
-  const isBase64 = /;base64$/i.test(metadata);
+  return {
+    metadata,
+    payload: uri.slice(separator + 1),
+    base64: /;base64$/i.test(metadata)
+  };
+}
 
-  if (isBase64) {
-    const encoded = payload.replace(/\s/g, '');
-    const estimatedLength = Math.floor((encoded.length * 3) / 4);
-    if (estimatedLength > MAX_EMBEDDED_RESOURCE_BYTES) {
-      throw new Error('This model contains an embedded resource that is too large to inspect safely.');
+function decodeBase64Range(payload: string, start: number, end: number): Uint8Array {
+  const encoded = payload.replace(/\\s/g, '');
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    throw new Error('This model contains an invalid base64 resource.');
+  }
+  const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+  const decodedLength = Math.floor((encoded.length * 3) / 4) - padding;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end > decodedLength) {
+    throw new Error('This model contains a truncated embedded resource.');
+  }
+  if (start === end) return new Uint8Array();
+
+  const firstBlock = Math.floor(start / 3) * 4;
+  const finalBlock = Math.ceil(end / 3) * 4;
+  let decoded: string;
+  try {
+    decoded = atob(encoded.slice(firstBlock, finalBlock));
+  } catch {
+    throw new Error('This model contains an invalid base64 resource.');
+  }
+
+  const prefixBytes = start - Math.floor(start / 3) * 3;
+  const output = new Uint8Array(decoded.length - prefixBytes);
+  for (let index = prefixBytes; index < decoded.length; index += 1) {
+    output[index - prefixBytes] = decoded.charCodeAt(index);
+  }
+  return output.slice(0, end - start);
+}
+
+/** Decode only the requested byte range of an embedded data URI. */
+export function decodeDataUriRange(uri: string, start: number, end: number): Uint8Array {
+  const { payload, base64 } = parseDataUri(uri);
+  if (base64) return decodeBase64Range(payload, start, end);
+
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) {
+    throw new Error('This model contains an invalid embedded resource range.');
+  }
+  const output = new Uint8Array(end - start);
+  let byteIndex = 0;
+  let outputIndex = 0;
+
+  for (let index = 0; index < payload.length && byteIndex < end;) {
+    let value: number;
+    if (payload[index] === '%') {
+      const hex = payload.slice(index + 1, index + 3);
+      if (!/^[0-9a-f]{2}$/i.test(hex)) {
+        throw new Error('This model contains an invalid embedded resource encoding.');
+      }
+      value = Number.parseInt(hex, 16);
+      index += 3;
+    } else {
+      value = payload.charCodeAt(index);
+      if (value > 0x7f) {
+        throw new Error('This model contains an invalid embedded binary resource.');
+      }
+      index += 1;
     }
+
+    if (byteIndex >= start) output[outputIndex++] = value;
+    byteIndex += 1;
+  }
+
+  if (byteIndex < end) {
+    throw new Error('This model contains a truncated embedded resource.');
+  }
+  return output;
+}
+
+/** Read a bounded prefix for image-header inspection without decoding a whole large texture. */
+export function decodeDataUriPrefix(uri: string, maxBytes = MAX_IMAGE_HEADER_BYTES): Uint8Array {
+  const { payload, base64 } = parseDataUri(uri);
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new Error('The embedded image header limit is invalid.');
+  }
+
+  if (base64) {
+    const encoded = payload.replace(/\\s/g, '');
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
       throw new Error('This model contains an invalid base64 resource.');
     }
-
-    let decoded: string;
-    try {
-      decoded = atob(encoded);
-    } catch {
-      throw new Error('This model contains an invalid base64 resource.');
-    }
-    const bytes = new Uint8Array(decoded.length);
-    for (let index = 0; index < decoded.length; index += 1) {
-      bytes[index] = decoded.charCodeAt(index);
-    }
-    return bytes;
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+    const decodedLength = Math.floor((encoded.length * 3) / 4) - padding;
+    return decodeBase64Range(encoded, 0, Math.min(maxBytes, decodedLength));
   }
 
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(payload);
-  } catch {
-    throw new Error('This model contains an invalid embedded resource encoding.');
-  }
-  if (decoded.length > MAX_EMBEDDED_RESOURCE_BYTES) {
-    throw new Error('This model contains an embedded resource that is too large to inspect safely.');
-  }
-
-  const bytes = new Uint8Array(decoded.length);
-  for (let index = 0; index < decoded.length; index += 1) {
-    const value = decoded.charCodeAt(index);
-    if (value > 0xff) {
-      throw new Error('This model contains an invalid embedded binary resource.');
+  const output: number[] = [];
+  for (let index = 0; index < payload.length && output.length < maxBytes;) {
+    let value: number;
+    if (payload[index] === '%') {
+      const hex = payload.slice(index + 1, index + 3);
+      if (!/^[0-9a-f]{2}$/i.test(hex)) {
+        throw new Error('This model contains an invalid embedded resource encoding.');
+      }
+      value = Number.parseInt(hex, 16);
+      index += 3;
+    } else {
+      value = payload.charCodeAt(index);
+      if (value > 0x7f) {
+        throw new Error('This model contains an invalid embedded binary resource.');
+      }
+      index += 1;
     }
-    bytes[index] = value;
+    output.push(value);
   }
-  return bytes;
+  return Uint8Array.from(output);
 }
 
 function pngDimensions(bytes: Uint8Array): ImageDimensions {
@@ -171,7 +244,7 @@ function inspectImage(bytes: Uint8Array, mimeType: string): ImageDimensions {
  */
 export function estimateGltfTextureBudget(
   document: GltfTextureDocument,
-  resolveBuffer: (index: number) => Uint8Array | undefined = () => undefined
+  resolveBuffer: (index: number, start: number, end: number) => Uint8Array | undefined = () => undefined
 ): TextureBudget {
   const images = document.images ?? [];
   if (images.length > MAX_MODEL_TEXTURE_COUNT) {
@@ -192,7 +265,7 @@ export function estimateGltfTextureBudget(
       }
       const metadata = image.uri.slice(5, comma);
       mimeType = metadata.split(';', 1)[0] ?? '';
-      payload = decodeDataUriBytes(image.uri);
+      payload = decodeDataUriPrefix(image.uri);
     } else if (image.bufferView !== undefined) {
       if (!isSafeNonNegativeInteger(image.bufferView)) {
         throw new Error('This model contains an invalid texture buffer view.');
@@ -207,22 +280,25 @@ export function estimateGltfTextureBudget(
       }
 
       const bufferIndex = bufferView.buffer ?? 0;
-      const buffer = resolveBuffer(bufferIndex);
-      if (!buffer) {
-        throw new Error('MeshSpace could not safely inspect an embedded texture buffer.');
-      }
       const start = bufferView.byteOffset ?? 0;
-      const end = start + (bufferView.byteLength ?? 0);
+      const byteLength = bufferView.byteLength ?? 0;
+      const end = start + byteLength;
       const declaredLength = document.buffers?.[bufferIndex]?.byteLength;
       if (
         !Number.isSafeInteger(end) ||
-        end > buffer.byteLength ||
         (declaredLength !== undefined &&
           (!isSafeNonNegativeInteger(declaredLength) || end > declaredLength))
       ) {
         throw new Error('This model contains an out-of-bounds embedded texture buffer view.');
       }
-      payload = buffer.subarray(start, end);
+      const range = resolveBuffer(bufferIndex, start, end);
+      if (!range) {
+        throw new Error('MeshSpace could not safely inspect an embedded texture buffer.');
+      }
+      if (range.byteLength !== byteLength) {
+        throw new Error('This model contains an out-of-bounds embedded texture buffer view.');
+      }
+      payload = range;
     } else {
       throw new Error('This model contains a texture without an embedded image resource.');
     }
