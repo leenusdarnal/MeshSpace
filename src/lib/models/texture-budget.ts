@@ -3,7 +3,6 @@ export const MAX_MODEL_TEXTURE_PIXELS = 16_777_216;
 export const MAX_TOTAL_TEXTURE_PIXELS = 24_000_000;
 export const MAX_ESTIMATED_TEXTURE_BYTES = 128 * 1024 * 1024;
 export const MAX_MODEL_TEXTURE_COUNT = 128;
-const MAX_EMBEDDED_RESOURCE_BYTES = 80 * 1024 * 1024;
 
 export interface TextureBudget {
   textureCount: number;
@@ -32,7 +31,7 @@ interface ParsedDataUri {
   base64: boolean;
 }
 
-const MAX_IMAGE_HEADER_BYTES = 1024 * 1024;
+export const MAX_IMAGE_HEADER_BYTES = 1024 * 1024;
 
 function parseDataUri(uri: string): ParsedDataUri {
   const separator = uri.indexOf(',');
@@ -48,7 +47,7 @@ function parseDataUri(uri: string): ParsedDataUri {
 }
 
 function decodeBase64Range(payload: string, start: number, end: number): Uint8Array {
-  const encoded = payload.replace(/\\s/g, '');
+  const encoded = payload.replace(/\s/g, '');
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
     throw new Error('This model contains an invalid base64 resource.');
   }
@@ -115,6 +114,37 @@ export function decodeDataUriRange(uri: string, start: number, end: number): Uin
   return output;
 }
 
+/** Return the decoded length of a validated data URI without allocating its bytes. */
+export function getDataUriByteLength(uri: string): number {
+  const { payload, base64 } = parseDataUri(uri);
+  if (base64) {
+    const encoded = payload.replace(/\s/g, '');
+    if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+      throw new Error('This model contains an invalid base64 resource.');
+    }
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+    return Math.floor((encoded.length * 3) / 4) - padding;
+  }
+
+  let length = 0;
+  for (let index = 0; index < payload.length;) {
+    if (payload[index] === '%') {
+      const hex = payload.slice(index + 1, index + 3);
+      if (!/^[0-9a-f]{2}$/i.test(hex)) {
+        throw new Error('This model contains an invalid embedded resource encoding.');
+      }
+      index += 3;
+    } else {
+      if (payload.charCodeAt(index) > 0x7f) {
+        throw new Error('This model contains an invalid embedded binary resource.');
+      }
+      index += 1;
+    }
+    length += 1;
+  }
+  return length;
+}
+
 /** Read a bounded prefix for image-header inspection without decoding a whole large texture. */
 export function decodeDataUriPrefix(uri: string, maxBytes = MAX_IMAGE_HEADER_BYTES): Uint8Array {
   const { payload, base64 } = parseDataUri(uri);
@@ -123,7 +153,7 @@ export function decodeDataUriPrefix(uri: string, maxBytes = MAX_IMAGE_HEADER_BYT
   }
 
   if (base64) {
-    const encoded = payload.replace(/\\s/g, '');
+    const encoded = payload.replace(/\s/g, '');
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
       throw new Error('This model contains an invalid base64 resource.');
     }
@@ -244,7 +274,7 @@ function inspectImage(bytes: Uint8Array, mimeType: string): ImageDimensions {
  */
 export function estimateGltfTextureBudget(
   document: GltfTextureDocument,
-  resolveBuffer: (index: number, start: number, end: number) => Uint8Array | undefined = () => undefined
+  resolveBuffer: (index: number, start: number, rangeEnd: number, requiredEnd: number) => Uint8Array | undefined = () => undefined
 ): TextureBudget {
   const images = document.images ?? [];
   if (images.length > MAX_MODEL_TEXTURE_COUNT) {
@@ -291,11 +321,12 @@ export function estimateGltfTextureBudget(
       ) {
         throw new Error('This model contains an out-of-bounds embedded texture buffer view.');
       }
-      const range = resolveBuffer(bufferIndex, start, end);
+      const rangeEnd = start + Math.min(byteLength, MAX_IMAGE_HEADER_BYTES);
+      const range = resolveBuffer(bufferIndex, start, rangeEnd, end);
       if (!range) {
-        throw new Error('MeshSpace could not safely inspect an embedded texture buffer.');
+        throw new Error('This model could not safely inspect an embedded texture buffer view.');
       }
-      if (range.byteLength !== byteLength) {
+      if (range.byteLength !== rangeEnd - start) {
         throw new Error('This model contains an out-of-bounds embedded texture buffer view.');
       }
       payload = range;
