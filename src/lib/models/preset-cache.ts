@@ -191,6 +191,28 @@ export async function isPresetSavedOffline(
   return bytes !== undefined;
 }
 
+/**
+ * Remove cached preset assets that are no longer present in the reviewed catalog.
+ * This operates only inside MeshSpace's dedicated preset cache and never touches
+ * the app-shell cache or the private IndexedDB library.
+ */
+export async function prunePresetCache(
+  presets: PresetModel[],
+  options: PresetCacheOptions = {}
+): Promise<number> {
+  const cache = await openPresetCache(options);
+  const retainedUrls = new Set(presets.map((preset) => getRequestUrl(preset, options)));
+  const requests = await cache.keys();
+  let removed = 0;
+
+  for (const request of requests) {
+    if (!retainedUrls.has(request.url) && await cache.delete(request)) {
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
 /** Remove only this preset's entry; the app-shell cache and other presets remain untouched. */
 export async function removePresetOffline(
   preset: PresetModel,
