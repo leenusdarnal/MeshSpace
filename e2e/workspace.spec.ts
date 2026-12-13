@@ -71,6 +71,9 @@ async function openMyModelsPanel(page: import('@playwright/test').Page) {
 async function openInspectPanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Inspect', exact: true }).click();
 }
+async function openExplorePanel(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+}
 test.describe('MeshSpace workspace', () => {
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
@@ -411,6 +414,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
     await openMyModelsPanel(page);
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await openExplorePanel(page);
 
     await page.getByRole('button', { name: 'Remove offline' }).click();
     await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
@@ -445,6 +449,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
     await openMyModelsPanel(page);
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await openExplorePanel(page);
 
     await page.getByRole('button', { name: 'Remove offline' }).click();
     await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
@@ -806,9 +811,11 @@ test.describe('MeshSpace workspace', () => {
       await page.setViewportSize({ width, height });
       await expect(viewport).toBeVisible();
       await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
+      await openExplorePanel(page);
       await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
       await openInspectPanel(page);
-    await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+      await openExplorePanel(page);
 
       const dimensions = await page.evaluate(() => ({
         documentWidth: document.documentElement.scrollWidth,
