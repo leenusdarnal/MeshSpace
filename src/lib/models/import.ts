@@ -68,7 +68,6 @@ function ensureSelfContainedGltfDocument(
   }
 }
 
-
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
   estimateGltfTextureBudget(document, (index) => {
     const buffer = document.buffers?.[index];
