@@ -71,7 +71,9 @@ function estimatedAccessorBytes(accessors: GltfAccessor[]): number {
     if (!Number.isSafeInteger(count) || (count ?? -1) < 0) {
       throw new Error('This model contains invalid geometry metadata.');
     }
-    const componentBytes = COMPONENT_BYTES[accessor.componentType ?? 5126];
+    const componentBytes = accessor.componentType === undefined
+      ? undefined
+      : COMPONENT_BYTES[accessor.componentType];
     const components = TYPE_COMPONENTS[accessor.type ?? ''];
     if (componentBytes === undefined || components === undefined) {
       throw new Error('This model contains unsupported accessor metadata.');
