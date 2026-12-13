@@ -18,7 +18,7 @@ MeshSpace is a static, local-first 3D viewer. The PWA layer caches the applicati
 
 - Personal imported model files remain in IndexedDB; they are never sent to the repository, uploaded or put in Cache Storage.
 - A user may explicitly save one public catalog GLB for offline viewing. `src/lib/models/preset-cache.ts` checks exact catalog byte size, GLB 2.0 structure and self-contained buffer/image metadata before storing it under its same-origin asset URL in `meshspace-preset-assets-v1`.
-- Preset open checks the dedicated cache first, then uses the network without caching implicitly. **Remove offline** deletes only the selected preset. Preview images are not part of the offline preset cache.
+- Preset open checks the dedicated cache first, then uses the network without caching implicitly. **Remove offline** deletes only the selected preset. Catalog pruning removes only stale same-origin `models/<slug>/model.glb` entries; unrelated cache keys and cross-origin entries are preserved. Preview images are not part of the offline preset cache.
 - Cache Storage quota failures produce actionable guidance. Browser storage can still be cleared or evicted; saved presets are convenience copies, not backups.
 - No remote account, upload endpoint, analytics or sync service is introduced.
 - Browser storage may be cleared or evicted. Offline support is not a backup and does not provide cross-device access.
