@@ -2,6 +2,7 @@ import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
 import { asset, resolve } from '$app/paths';
 import { self } from '$app/service-worker';
+import { isPresetModelAssetPath } from '../lib/pwa/preset-cache-boundary';
 
 const CACHE_PREFIX = 'meshspace-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${version}`;
@@ -10,7 +11,7 @@ const PRECACHE_URLS = [
   ...new Set([
     ...immutable.map(({ path }) => resolve(path)),
     ...assets
-      .filter(({ path }) => !path.endsWith('.nojekyll'))
+      .filter(({ path }) => !path.endsWith('.nojekyll') && !isPresetModelAssetPath(path))
       .map(({ path }) => asset(path)),
     ...prerendered.map(({ path }) => resolve(path.replace(/^\/+/, ''))),
     APP_SHELL
@@ -48,6 +49,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Preset binaries and previews are intentionally excluded from the app-shell
+  // cache. Only the dedicated user-selected preset cache may retain them.
+  if (isPresetModelAssetPath(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
