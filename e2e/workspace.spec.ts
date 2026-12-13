@@ -94,7 +94,7 @@ test.describe('MeshSpace workspace', () => {
       buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n')
     });
 
-    await expect(page.getByText('worker-quad.obj', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'worker-quad.obj' })).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceWorkerStarted?: boolean }).__meshspaceWorkerStarted
     )).toBe(true);
