@@ -248,6 +248,37 @@ function createObjectFromWorkerResult(result: WorkerModelResult): THREE.Group {
   }
 }
 
+function validateFiniteGeometry(object: THREE.Object3D): void {
+  let foundMesh = false;
+  object.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const geometry = child.geometry;
+    const position = geometry.getAttribute('position');
+    if (!position?.count) return;
+    foundMesh = true;
+
+    for (const attributeName of ['position', 'normal', 'uv']) {
+      const attribute = geometry.getAttribute(attributeName);
+      if (!attribute) continue;
+      for (let index = 0; index < attribute.count; index += 1) {
+        const values = [
+          attribute.getX(index),
+          ...(attribute.itemSize > 1 ? [attribute.getY(index)] : []),
+          ...(attribute.itemSize > 2 ? [attribute.getZ(index)] : []),
+          ...(attribute.itemSize > 3 ? [attribute.getW(index)] : [])
+        ];
+        if (values.some((value) => !Number.isFinite(value))) {
+          throw new Error('This model contains non-finite geometry data.');
+        }
+      }
+    }
+  });
+
+  if (!foundMesh) {
+    throw new Error('No renderable mesh geometry was found in this file.');
+  }
+}
+
 function parseObjOrStlOnMainThread(
   format: WorkerModelFormat,
   source: string | ArrayBuffer
@@ -255,7 +286,14 @@ function parseObjOrStlOnMainThread(
   if (format === 'obj') {
     if (typeof source !== 'string') throw new Error('The OBJ file could not be read as text.');
     estimateObjGeometryBudget(source);
-    return new OBJLoader().parse(source);
+    const object = new OBJLoader().parse(source);
+    try {
+      validateFiniteGeometry(object);
+      return object;
+    } catch (cause) {
+      disposeModel(object);
+      throw cause;
+    }
   }
 
   if (typeof source === 'string') throw new Error('The STL file could not be read as binary data.');
@@ -266,10 +304,17 @@ function parseObjOrStlOnMainThread(
     throw new Error('This STL file does not contain any triangle geometry.');
   }
   geometry.computeVertexNormals();
-  return new THREE.Mesh(
+  const object = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 })
   );
+  try {
+    validateFiniteGeometry(object);
+    return object;
+  } catch (cause) {
+    disposeModel(object);
+    throw cause;
+  }
 }
 
 async function parseObjOrStlInWorker(
