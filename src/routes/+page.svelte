@@ -56,6 +56,7 @@
   let sectionOffset = $state(0);
   let sectionMin = $state(-32.5);
   let sectionMax = $state(32.5);
+  let mobileToolsExpanded = $state(true);
   let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
   let technicalView = $state(false);
   let hasCadTools = $state(true);
@@ -554,6 +555,7 @@
 
   function toggleMeasureMode() {
     measureMode = !measureMode;
+    if (measureMode) mobileToolsExpanded = true;
     if (measureMode) {
       technicalView = false;
       if (cadAnnotations) cadAnnotations.visible = false;
@@ -748,6 +750,7 @@
       return;
     }
     if (enabled === sectionEnabled) return;
+    if (enabled) mobileToolsExpanded = true;
     if (enabled) {
       clearMeasurement();
       const bounds = new threeRuntime.Box3().setFromObject(activeObject);
@@ -1225,8 +1228,32 @@
               {fullscreenMode ? '⤢ Exit' : '⛶ Full screen'}
             </button>
           </div>
-          {#if measureMode || measurementResult}
-            <div class="absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
+          {#if measureMode || measurementResult || sectionEnabled}
+            <div class="viewer-tool-sheet" role="region" aria-label="Active viewer tools">
+              <div class="viewer-tool-sheet-header sm:hidden">
+                <div class="min-w-0">
+                  <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Active tools</p>
+                  <div class="mt-1 flex items-center gap-2 text-[10px] text-[#e8e5ef]">
+                    {#if measureMode || measurementResult}<span>Measure</span>{/if}
+                    {#if sectionEnabled}<span>Clip</span>{/if}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="viewer-tool-sheet-toggle"
+                  onclick={() => (mobileToolsExpanded = !mobileToolsExpanded)}
+                  aria-expanded={mobileToolsExpanded}
+                  aria-controls="mobile-tool-sheet-content"
+                >
+                  <span>{mobileToolsExpanded ? 'Collapse tools' : 'Expand tools'}</span>
+                  <svg viewBox="0 0 20 20" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class:rotate-180={mobileToolsExpanded}>
+                    <path d="m5 7 5 5 5-5" />
+                  </svg>
+                </button>
+              </div>
+              <div id="mobile-tool-sheet-content" class="viewer-tool-sheet-content" class:mobile-collapsed={!mobileToolsExpanded}>
+                {#if measureMode || measurementResult}
+                  <div class="measurement-panel absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
               <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
               <div class="mt-2 flex items-center gap-2">
                 <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
@@ -1256,6 +1283,31 @@
               </div>
             </div>
           {/if}
+                    {#if sectionEnabled}
+            <div class="clipping-panel absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#8abfff]">Clip plane</p>
+                <button onclick={() => setSectionEnabled(false)} aria-label="Close clip plane" class="rounded-md px-2 py-1 text-xs text-[#aaa6b7] hover:bg-white/10">✕</button>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <label for="section-axis" class="text-[10px] text-[#aaa6b7]">Axis</label>
+                <select id="section-axis" value={sectionAxis} onchange={(event) => setSectionAxis(event.currentTarget.value as 'x' | 'y' | 'z')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                  <option value="x">X axis</option>
+                  <option value="y">Y axis</option>
+                  <option value="z">Z axis</option>
+                </select>
+              </div>
+              <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
+              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#aaa6b7]">
+                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
+              </div>
+              <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
+              <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
+            </div>
+          {/if}
+              </div>
+            </div>
+          {/if}
           {#if technicalView}
             <div class="absolute left-3 top-[100px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
               {#if selectedDesign === 'plain-bangle'}
@@ -1280,28 +1332,6 @@
               <p class="text-[8px] leading-3 text-[#aaa6b7]">Section schematic · not to scale</p>
             </div>
             {/if}
-          {/if}
-          {#if sectionEnabled}
-            <div class="absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#8abfff]">Clip plane</p>
-                <button onclick={() => setSectionEnabled(false)} aria-label="Close clip plane" class="rounded-md px-2 py-1 text-xs text-[#aaa6b7] hover:bg-white/10">✕</button>
-              </div>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <label for="section-axis" class="text-[10px] text-[#aaa6b7]">Axis</label>
-                <select id="section-axis" value={sectionAxis} onchange={(event) => setSectionAxis(event.currentTarget.value as 'x' | 'y' | 'z')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                  <option value="x">X axis</option>
-                  <option value="y">Y axis</option>
-                  <option value="z">Z axis</option>
-                </select>
-              </div>
-              <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
-              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#aaa6b7]">
-                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
-              </div>
-              <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
-              <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
-            </div>
           {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
@@ -1564,6 +1594,76 @@
   }
   .viewer:fullscreen::backdrop { background: #101114; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
+  .viewer-tool-sheet,
+  .viewer-tool-sheet-content { display: contents; }
+  .viewer-tool-sheet-header { display: none; }
+  @media (max-width: 639px) {
+    .viewer-tool-sheet {
+      position: absolute;
+      inset-inline: 12px;
+      bottom: 68px;
+      z-index: 30;
+      display: flex;
+      min-height: 0;
+      max-height: min(30dvh, 240px);
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .viewer-tool-sheet-header {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #ffffff20;
+      border-radius: 14px;
+      padding: 7px 9px 7px 13px;
+      background: #101114f2;
+      box-shadow: 0 12px 35px #0008;
+      backdrop-filter: blur(14px);
+      pointer-events: auto;
+    }
+    .viewer-tool-sheet-toggle {
+      display: inline-flex;
+      min-height: 44px;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid #ffffff20;
+      border-radius: 10px;
+      padding: 0 11px;
+      color: #e8e5ef;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .viewer-tool-sheet-toggle:focus-visible {
+      outline: 2px solid #c0b1ff;
+      outline-offset: 2px;
+    }
+    .viewer-tool-sheet-content {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      gap: 8px;
+      max-height: min(22dvh, 180px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      pointer-events: auto;
+    }
+    .viewer-tool-sheet-content.mobile-collapsed { display: none; }
+    .viewer-tool-sheet-content > .measurement-panel,
+    .viewer-tool-sheet-content > .clipping-panel {
+      position: static;
+      inset: auto;
+      width: 100%;
+      max-width: none;
+      flex: none;
+      border-radius: 14px;
+    }
+  }
   .design-option { display:flex; width:100%; min-width:0; min-height:64px; align-items:center; gap:.7rem; border:1px solid #ffffff12; border-radius:12px; padding:.7rem; text-align:left; transition:background 160ms ease,border-color 160ms ease; }
   .design-option:hover { background:#ffffff08; }
   .design-option:focus-visible { outline:2px solid #c0b1ff; outline-offset:2px; }
