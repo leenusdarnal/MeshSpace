@@ -14,7 +14,6 @@ function validDocument(): GltfBufferRangeDocument {
   };
 }
 
-
 function sparseIndexDocument(componentType: number, bytes: Uint8Array): GltfBufferRangeDocument {
   const componentBytes = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4;
   const count = bytes.byteLength / componentBytes;
