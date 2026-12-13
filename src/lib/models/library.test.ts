@@ -62,6 +62,33 @@ describe('MeshSpace local model library', () => {
     await library.close();
   });
 
+  it('normalizes storage quota failures and rolls back the failed save', async () => {
+    const library = createTestLibrary();
+    const storePrototype = IDBObjectStore.prototype;
+    const originalPut = storePrototype.put;
+
+    Object.defineProperty(storePrototype, 'put', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        throw new DOMException('Storage quota exceeded.', 'QuotaExceededError');
+      }
+    });
+
+    try {
+      await expect(library.save(makeFile())).rejects.toThrow(/browser storage is full/i);
+    } finally {
+      Object.defineProperty(storePrototype, 'put', {
+        configurable: true,
+        writable: true,
+        value: originalPut
+      });
+    }
+
+    await expect(library.list()).resolves.toEqual([]);
+    await library.close();
+  });
+
   it('rejects files larger than the shared import limit', async () => {
     const library = createTestLibrary();
     const file = makeFile();
