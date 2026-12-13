@@ -44,7 +44,7 @@
     type="button"
     onclick={onImportRequest}
     disabled={!ready}
-    class="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50"
+    class="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:bg-[#8f83bb]"
   >＋ Import a model</button>
   {#if importing}
     <div class="mt-4 rounded-xl border border-[#b6a4ff35] bg-[#b6a4ff0c] p-3" role="status" aria-live="polite" aria-busy="true">
