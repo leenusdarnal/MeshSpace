@@ -12,6 +12,9 @@ export interface GltfBufferRangeDocument {
     count?: number;
     componentType?: number;
     type?: string;
+    normalized?: boolean;
+    min?: unknown[];
+    max?: unknown[];
     sparse?: {
       count?: number;
       indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
@@ -19,7 +22,11 @@ export interface GltfBufferRangeDocument {
     };
   }>;
   meshes?: Array<{
-    primitives?: Array<{ attributes?: Record<string, number>; indices?: number }>;
+    primitives?: Array<{
+      attributes?: Record<string, number>;
+      indices?: number;
+      mode?: number;
+    }>;
   }>;
 }
 
@@ -52,6 +59,55 @@ function isSafeNonNegativeInteger(value: unknown): value is number {
 
 function invalidRange(): Error {
   return new Error('This model contains invalid or out-of-bounds embedded buffer range metadata.');
+}
+
+function componentRange(componentType: number): { min: number; max: number } | undefined {
+  switch (componentType) {
+    case 5120: return { min: -128, max: 127 };
+    case 5121: return { min: 0, max: 255 };
+    case 5122: return { min: -32768, max: 32767 };
+    case 5123: return { min: 0, max: 65535 };
+    case 5125: return { min: 0, max: 4294967295 };
+    case 5126: return undefined;
+    default: throw invalidRange();
+  }
+}
+
+function validateAccessorBounds(
+  accessor: NonNullable<GltfBufferRangeDocument['accessors']>[number],
+  componentType: number,
+  type: string
+): void {
+  const shape = TYPE_SHAPES[type];
+  if (!shape) throw invalidRange();
+  const componentCount = shape.rows * shape.columns;
+  const declaredRange = componentRange(componentType);
+
+  for (const bound of [accessor.min, accessor.max]) {
+    if (bound === undefined) continue;
+    if (
+      !Array.isArray(bound) ||
+      bound.length !== componentCount ||
+      bound.some((value) =>
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        (declaredRange !== undefined &&
+          (!Number.isInteger(value) ||
+            value < declaredRange.min ||
+            value > declaredRange.max))
+      )
+    ) {
+      throw new Error('This model contains invalid glTF accessor min/max metadata.');
+    }
+  }
+
+  if (accessor.min !== undefined && accessor.max !== undefined) {
+    for (let index = 0; index < componentCount; index += 1) {
+      if ((accessor.min[index] as number) > (accessor.max[index] as number)) {
+        throw new Error('This model contains inverted glTF accessor min/max bounds.');
+      }
+    }
+  }
 }
 
 function accessorElementByteLength(componentBytes: number, type: string): number {
@@ -147,6 +203,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     ) {
       throw invalidRange();
     }
+    validateAccessorBounds(accessor, accessor.componentType!, type);
 
     if (accessor.bufferView !== undefined) {
       if (!isSafeIndex(accessor.bufferView, bufferViews.length)) throw invalidRange();
@@ -207,23 +264,92 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     }
   }
 
+  const indexAccessorIndices = new Set<number>();
   for (const mesh of document.meshes ?? []) {
     for (const primitive of mesh.primitives ?? []) {
+      const attributes = primitive.attributes ?? {};
+      const attributeIndices = Object.values(attributes);
       const accessorIndices = [
-        ...Object.values(primitive.attributes ?? {}),
+        ...attributeIndices,
         ...(primitive.indices === undefined ? [] : [primitive.indices])
       ];
-      if (accessorIndices.some((index) => !isSafeIndex(index, accessors.length))) {
+      if (
+        attributeIndices.length === 0 ||
+        accessorIndices.some((index) => !isSafeIndex(index, accessors.length))
+      ) {
         throw invalidRange();
       }
+
+      const attributeAccessors = attributeIndices.map((index) => accessors[index]);
+      const vertexCount = attributeAccessors[0]?.count;
+      if (
+        !isSafeNonNegativeInteger(vertexCount) ||
+        attributeAccessors.some((accessor) => accessor?.count !== vertexCount)
+      ) {
+        throw invalidRange();
+      }
+
+      const positionIndex = attributes.POSITION;
+      if (positionIndex !== undefined) {
+        const positionAccessor = accessors[positionIndex];
+        if (
+          positionAccessor?.type !== 'VEC3' ||
+          positionAccessor.componentType !== 5126
+        ) {
+          throw invalidRange();
+        }
+      }
+
       if (primitive.indices !== undefined) {
         const indexAccessor = accessors[primitive.indices];
         const indexView = indexAccessor?.bufferView === undefined
           ? undefined
           : bufferViews[indexAccessor.bufferView];
-        if (indexView?.byteStride !== undefined) throw invalidRange();
+        if (
+          indexAccessor?.type !== 'SCALAR' ||
+          ![5121, 5123, 5125].includes(indexAccessor.componentType ?? -1) ||
+          indexAccessor.normalized === true ||
+          indexView?.byteStride !== undefined
+        ) {
+          throw invalidRange();
+        }
+        indexAccessorIndices.add(primitive.indices);
       }
+
+      const mode = primitive.mode ?? 4;
+      const drawCount = primitive.indices === undefined
+        ? vertexCount
+        : accessors[primitive.indices]?.count;
+      if (!Number.isSafeInteger(mode) || mode < 0 || mode > 6) throw invalidRange();
+
+      const validDrawCount = (() => {
+        switch (mode) {
+          case 0:
+            return drawCount !== undefined && drawCount >= 1;
+          case 1:
+            return drawCount !== undefined && drawCount >= 2 && drawCount % 2 === 0;
+          case 2:
+          case 3:
+            return drawCount !== undefined && drawCount >= 2;
+          case 4:
+            return drawCount !== undefined && drawCount >= 3 && drawCount % 3 === 0;
+          case 5:
+          case 6:
+            return drawCount !== undefined && drawCount >= 3;
+          default:
+            return false;
+        }
+      })();
+      if (!validDrawCount) throw invalidRange();
     }
+  }
+
+  if (
+    accessors.some((accessor, index) =>
+      accessor.componentType === 5125 && !indexAccessorIndices.has(index)
+    )
+  ) {
+    throw invalidRange();
   }
 }
 export type GltfBufferRangeReader = (

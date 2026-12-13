@@ -51,6 +51,65 @@ function encodeSparseIndices(values: number[], componentType: number): Uint8Arra
 }
 
 describe('glTF embedded buffer range validation', () => {
+  it('accepts finite accessor min/max arrays with the correct component count', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5126,
+      type: 'VEC3',
+      min: [-1, 0, 0],
+      max: [1, 2, 3]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).not.toThrow();
+  });
+
+  it.each([
+    ['wrong component count', { min: [0, 0], max: [1, 1] }],
+    ['non-finite values', { min: [0, 0, 0], max: [1, Number.POSITIVE_INFINITY, 1] }],
+    ['inverted component bounds', { min: [0, 2, 0], max: [1, 1, 1] }]
+  ])('rejects accessor bounds with %s', (_description, bounds) => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5126,
+      type: 'VEC3',
+      ...bounds
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
+  it('rejects fractional bounds for integer component types', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5123,
+      type: 'SCALAR',
+      min: [0],
+      max: [1.5]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
+  it('rejects integer accessor bounds outside the component representation', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5123,
+      type: 'SCALAR',
+      min: [0],
+      max: [65536]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
   it('accepts an accessor stored in a valid interleaved buffer view', () => {
     const document = validDocument();
     document.bufferViews = [{ buffer: 0, byteLength: 44, byteStride: 16 }];
@@ -241,6 +300,56 @@ describe('glTF embedded buffer range validation', () => {
     expect(() =>
       validateGltfSparseIndexValues(document, () => new Uint8Array(1))
     ).toThrow(/unavailable or truncated sparse accessor index data/i);
+  });
+
+  it.each([
+    ['normalized index data', { type: 'SCALAR', componentType: 5123, normalized: true }],
+    ['non-scalar index data', { type: 'VEC3', componentType: 5123 }],
+    ['signed index data', { type: 'SCALAR', componentType: 5122 }]
+  ])('rejects primitive indices with %s', (_description, indexAccessor) => {
+    const document = validDocument();
+    document.accessors = [
+      { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+      { bufferView: 0, count: 3, ...indexAccessor }
+    ];
+    document.meshes = [{
+      primitives: [{ attributes: { POSITION: 0 }, indices: 1 }]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects primitive modes outside the glTF enum', () => {
+    const document = validDocument();
+    document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, mode: 7 }] }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects triangle primitives with a draw count that is not divisible by three', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 4,
+      componentType: 5126,
+      type: 'VEC3'
+    }];
+    document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, mode: 4 }] }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects primitives whose vertex attribute accessors have different counts', () => {
+    const document = validDocument();
+    document.accessors = [
+      { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+      { bufferView: 0, count: 2, componentType: 5126, type: 'VEC3' }
+    ];
+    document.meshes = [{
+      primitives: [{ attributes: { POSITION: 0, NORMAL: 1 } }]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
   });
 
   it('rejects primitive attributes that reference missing accessors', () => {
