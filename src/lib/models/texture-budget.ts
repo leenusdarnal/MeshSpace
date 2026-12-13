@@ -47,7 +47,7 @@ function parseDataUri(uri: string): ParsedDataUri {
 }
 
 function decodeBase64Range(payload: string, start: number, end: number): Uint8Array {
-  const encoded = payload.replace(/\s/g, '');
+  const encoded = payload;
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
     throw new Error('This model contains an invalid base64 resource.');
   }
@@ -118,7 +118,7 @@ export function decodeDataUriRange(uri: string, start: number, end: number): Uin
 export function getDataUriByteLength(uri: string): number {
   const { payload, base64 } = parseDataUri(uri);
   if (base64) {
-    const encoded = payload.replace(/\s/g, '');
+    const encoded = payload;
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
       throw new Error('This model contains an invalid base64 resource.');
     }
@@ -153,7 +153,7 @@ export function decodeDataUriPrefix(uri: string, maxBytes = MAX_IMAGE_HEADER_BYT
   }
 
   if (base64) {
-    const encoded = payload.replace(/\s/g, '');
+    const encoded = payload;
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
       throw new Error('This model contains an invalid base64 resource.');
     }
