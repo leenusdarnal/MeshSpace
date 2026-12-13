@@ -1371,6 +1371,17 @@
             <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">Your imported model is open. Choose a sample design to switch back.</p>
           {/if}
         </div>
+        <input
+          bind:this={fileInput}
+          class="hidden"
+          type="file"
+          accept=".glb,.gltf,.obj,.stl,.step,.stp"
+          onchange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void loadFile(file);
+            event.currentTarget.value = '';
+          }}
+        />
         <PersonalModelLibrary
           savedModels={savedModels}
           ready={isReady}
@@ -1381,7 +1392,7 @@
           storageAvailable={storageAvailable}
           fileName={fileName}
           formatBytes={formatBytes}
-          onImport={(file) => void loadFile(file)}
+          onImportRequest={() => fileInput.click()}
           onCancelImport={cancelImport}
           onOpenSavedModel={(id) => void openSavedModel(id)}
           onRemoveSavedModel={(id) => void removeSavedModel(id)}
