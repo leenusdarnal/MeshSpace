@@ -77,3 +77,11 @@ Merged PR #62 extends the Playwright personal-library test to disable network ac
 PR verification [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed the complete workflow. The change merged to `main` as `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
 
 This proves the already-loaded app can read the saved model from IndexedDB without network access. It does not prove offline force-close/relaunch, airplane-mode startup, or physical Android saved-model behavior.
+
+## Personal-model offline reload and network-boundary regressions — 13 December 2026
+
+PR #64 adds an automated controlled-offline reload test. The test imports a disposable private GLB, confirms that the service worker controls the page, disables network access, reloads the app shell, and opens the saved model from IndexedDB. PR verification [#49131736058](https://github.com/leenusdarnal/MeshSpace/actions/runs/49131736058), post-merge main verification [#49133330682](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330682) and deployment [#49133330670](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330670) passed.
+
+PR #65 adds a separate browser regression that observes outbound requests during private-model import/save and asserts that no POST, PUT or PATCH request is made. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395), post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791) passed.
+
+**Evidence boundary:** the reload regression starts after service-worker control has been established; it is not a physical Android force-close/relaunch test or first-visit offline startup test. The mutation-request assertion covers POST/PUT/PATCH during the exercised import/save flow, not every conceivable exfiltration mechanism. The Android user's previously reported installation, standalone launch and app-shell offline checks remain distinct from these CI results.
