@@ -96,7 +96,6 @@ describe('glTF embedded buffer range validation', () => {
 
     expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
   });
-});
 
   it('accepts finite accessor min/max arrays with the correct component count', () => {
     const document = validDocument();
