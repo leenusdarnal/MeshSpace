@@ -62,7 +62,7 @@ function serializeMaterial(material: THREE.Material): WorkerMaterialData {
     side: material.side,
     vertexColors: candidate.vertexColors ?? false,
     flatShading: candidate.flatShading ?? false,
-    wireframe: (candidate as THREE.MeshBasicMaterial).wireframe ?? false
+    wireframe: 'wireframe' in material && typeof material.wireframe === 'boolean' ? material.wireframe : false
   };
 }
 
@@ -93,7 +93,7 @@ function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
       groups: geometry.groups.map((group) => ({
         start: group.start,
         count: group.count,
-        materialIndex: group.materialIndex
+        materialIndex: group.materialIndex ?? 0
       })),
       materials: materials.map(serializeMaterial)
     };
