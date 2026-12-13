@@ -31,6 +31,8 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
+- IndexedDB save and delete transaction-abort tests that verify rollback and subsequent reads.
+- Current PR adds list/get read-transaction abort recovery tests, verifying failed reads reject and later reads still return persisted data.
 - Browser test that verifies OBJ import creates a module worker.
 - Browser test that verifies invalid import leaves the existing model visible.
 - Browser test that injects a worker error event and verifies cleanup plus preservation of the active model.
