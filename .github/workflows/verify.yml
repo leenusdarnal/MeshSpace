@@ -27,6 +27,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Prepare pinned Khronos Meshopt regression fixture
+        run: node scripts/prepare-meshopt-fixture.mjs
       - name: Validate curated preset catalog
         run: npm run test:catalog && npm run validate:catalog
       - name: Run unit and type verification
@@ -42,6 +44,7 @@ jobs:
         env:
           CI: true
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/MeshSpace/
+          MESHSPACE_MESHOPT_FIXTURE: node_modules/.cache/meshspace/MeshoptCubeTest.gltf
       - name: Upload responsive acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v6
