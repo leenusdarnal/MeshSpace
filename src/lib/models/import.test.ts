@@ -292,4 +292,37 @@ describe('model file importer', () => {
     const object = await loadModelFile(uppercase);
     expect(object).toBeInstanceOf(THREE.Object3D);
   });
+
+  it('rejects a truncated GLB chunk header before parsing', async () => {
+    const valid = await createTriangleGlb().arrayBuffer();
+    const malformed = new ArrayBuffer(valid.byteLength + 4);
+    new Uint8Array(malformed).set(new Uint8Array(valid));
+    new DataView(malformed).setUint32(8, malformed.byteLength, true);
+
+    await expect(loadModelFile(new File([malformed], 'truncated-chunk.glb')))
+      .rejects.toThrow(/truncated chunk header/i);
+  });
+
+  it('rejects a GLB chunk whose declared length extends beyond the file', async () => {
+    const valid = await createTriangleGlb().arrayBuffer();
+    const malformed = valid.slice(0);
+    const chunkHeaderOffset = malformed.byteLength - 52;
+    new DataView(malformed).setUint32(chunkHeaderOffset, 0xfffffffc, true);
+
+    await expect(loadModelFile(new File([malformed], 'oversized-chunk.glb')))
+      .rejects.toThrow(/invalid chunk length/i);
+  });
+
+  it('rejects duplicate GLB binary buffer chunks', async () => {
+    const valid = await createTriangleGlb().arrayBuffer();
+    const malformed = new ArrayBuffer(valid.byteLength + 8);
+    new Uint8Array(malformed).set(new Uint8Array(valid));
+    const view = new DataView(malformed);
+    view.setUint32(8, malformed.byteLength, true);
+    view.setUint32(valid.byteLength, 0, true);
+    view.setUint32(valid.byteLength + 4, 0x004e4942, true);
+
+    await expect(loadModelFile(new File([malformed], 'duplicate-bin.glb')))
+      .rejects.toThrow(/more than one binary buffer chunk/i);
+  });
 });
