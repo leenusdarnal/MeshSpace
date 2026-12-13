@@ -253,6 +253,11 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
     await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+    const toolTargetHeights = await page.locator('.cad-control').evaluateAll((buttons) =>
+      buttons.map((button) => Number.parseFloat(getComputedStyle(button).minHeight))
+    );
+    expect(toolTargetHeights.length).toBeGreaterThan(0);
+    expect(toolTargetHeights.every((height) => height >= 44)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });
 
