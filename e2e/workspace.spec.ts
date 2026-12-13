@@ -154,6 +154,31 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
+  test('does not send private model uploads during local library import', async ({ page }) => {
+    await page.goto('./');
+
+    const outboundMutations: string[] = [];
+    page.on('request', (request) => {
+      if (['POST', 'PUT', 'PATCH'].includes(request.method())) {
+        outboundMutations.push(`${request.method()} ${request.url()}`);
+      }
+    });
+
+    await page.getByRole('button', { name: 'Import a model' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'private-local-only.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'private-local-only.glb' })).toBeVisible();
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+    expect(outboundMutations).toEqual([]);
+
+    await page.getByRole('button', { name: 'Remove private-local-only.glb from library' }).click();
+    await expect(page.getByText('Removed from this device.')).toBeVisible();
+  });
+
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
     await page.goto('./');
 
