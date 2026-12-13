@@ -1,5 +1,11 @@
 export interface GltfBufferRangeDocument {
-  buffers?: Array<{ byteLength?: number }>;
+  buffers?: Array<{
+    byteLength?: number;
+    extensions?: {
+      KHR_meshopt_compression?: { fallback?: boolean };
+      EXT_meshopt_compression?: { fallback?: boolean };
+    };
+  }>;
   bufferViews?: Array<{
     buffer?: number;
     byteOffset?: number;
@@ -7,6 +13,15 @@ export interface GltfBufferRangeDocument {
     byteStride?: number;
     extensions?: {
       KHR_meshopt_compression?: {
+        buffer?: number;
+        byteOffset?: number;
+        byteLength?: number;
+        byteStride?: number;
+        count?: number;
+        mode?: string;
+        filter?: string;
+      };
+      EXT_meshopt_compression?: {
         buffer?: number;
         byteOffset?: number;
         byteLength?: number;
@@ -140,6 +155,15 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
   const bufferViews = document.bufferViews ?? [];
   const accessors = document.accessors ?? [];
 
+  for (const buffer of buffers) {
+    if (
+      buffer.extensions?.KHR_meshopt_compression &&
+      buffer.extensions?.EXT_meshopt_compression
+    ) {
+      throw invalidRange();
+    }
+  }
+
   for (const bufferView of bufferViews) {
     const bufferIndex = bufferView.buffer;
     if (!isSafeIndex(bufferIndex, buffers.length)) throw invalidRange();
@@ -168,7 +192,11 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       throw invalidRange();
     }
 
-    const meshopt = bufferView.extensions?.KHR_meshopt_compression;
+    const khrMeshopt = bufferView.extensions?.KHR_meshopt_compression;
+    const extMeshopt = bufferView.extensions?.EXT_meshopt_compression;
+    if (khrMeshopt && extMeshopt) throw invalidRange();
+
+    const meshopt = khrMeshopt ?? extMeshopt;
     if (meshopt) {
       const compressedBufferIndex = meshopt.buffer;
       const compressedBufferLength = isSafeIndex(compressedBufferIndex, buffers.length)
@@ -198,7 +226,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
         compressedStride * compressedCount !== viewLength ||
         (stride !== undefined && stride !== compressedStride) ||
         !['ATTRIBUTES', 'TRIANGLES', 'INDICES'].includes(mode ?? '') ||
-        !['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', 'COLOR'].includes(filter)
+        !['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', ...(khrMeshopt ? ['COLOR'] : [])].includes(filter)
       ) {
         throw invalidRange();
       }

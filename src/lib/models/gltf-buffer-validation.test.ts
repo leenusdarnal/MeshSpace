@@ -52,6 +52,96 @@ function encodeSparseIndices(values: number[], componentType: number): Uint8Arra
 }
 
 describe('glTF embedded buffer range validation', () => {
+  it('validates legacy EXT_meshopt_compression source ranges and decoded layout', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 256 }, { byteLength: 96 }],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: {
+          EXT_meshopt_compression: {
+            buffer: 0,
+            byteOffset: 128,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES',
+            filter: 'EXPONENTIAL'
+          }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).not.toThrow();
+  });
+
+  it('rejects KHR-only COLOR filter in legacy EXT_meshopt_compression', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 256 }, { byteLength: 96 }],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: {
+          EXT_meshopt_compression: {
+            buffer: 0,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES',
+            filter: 'COLOR'
+          }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects buffers that declare both KHR and EXT meshopt fallback extensions', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{
+        byteLength: 256,
+        extensions: {
+          KHR_meshopt_compression: { fallback: true },
+          EXT_meshopt_compression: { fallback: true }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects simultaneous KHR and EXT meshopt compression on one bufferView', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 256 }, { byteLength: 96 }],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: {
+          KHR_meshopt_compression: {
+            buffer: 0,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES'
+          },
+          EXT_meshopt_compression: {
+            buffer: 0,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES'
+          }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
   it('validates KHR_meshopt_compression source ranges and decoded layout', () => {
     const document: GltfBufferRangeDocument = {
       buffers: [{ byteLength: 256 }, { byteLength: 96 }],
