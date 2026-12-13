@@ -84,3 +84,18 @@ Basic physical Android PWA installation, standalone launch and offline app-shell
 PR #60 records the user's successful Android PWA smoke checks on POCO X5 Pro / Android 14 / Brave for Android: installation, standalone launch and offline app-shell reopening. The PR passed the complete verification workflow [#49122489190](https://github.com/leenusdarnal/MeshSpace/actions/runs/49122489190) and merged as commit `2eae89a4b93a4043bdffeb4ec3bf0a25d8fe0021`. Its GitHub Pages deployment [#49124481241](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481241) succeeded. The post-merge main verification [#49124481259](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481259) was still running when this note was prepared.
 
 These three basic checks do not close saved-model/preset offline behavior, low-memory recovery, touch interaction, representative-device performance or manual accessibility acceptance.
+
+
+## Personal-library offline browser regression — 13 December 2026
+
+Merged PR #62 adds an automated browser assertion to the personal-library flow:
+
+- Import a disposable private GLB and save it to IndexedDB.
+- Open it from the device-local library while online.
+- Disable network access in the browser context without reloading or closing the app.
+- Select the same saved model again and verify the local-library success notice and model heading remain visible.
+- Restore network access before removing the disposable fixture.
+
+The complete PR verification workflow [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed, including unit/type checks, production build, desktop/mobile browser tests, accessibility checks and screenshot upload. PR #62 merged as commit `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
+
+**Evidence boundary:** this verifies the IndexedDB read path under network loss while the application is already loaded. It does not verify service-worker app-shell recovery after a force-close/relaunch, airplane-mode startup on Android, preset offline behavior, or low-memory recovery. Those physical-device checks remain open.
