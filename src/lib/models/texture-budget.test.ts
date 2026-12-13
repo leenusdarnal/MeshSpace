@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_ESTIMATED_TEXTURE_BYTES,
+  MAX_IMAGE_HEADER_BYTES,
   MAX_MODEL_TEXTURE_DIMENSION,
-  estimateGltfTextureBudget
+  decodeDataUriPrefix,
+  decodeDataUriRange,
+  estimateGltfTextureBudget,
+  getDataUriByteLength
 } from './texture-budget';
 
 function pngHeader(width: number, height: number): Uint8Array {
@@ -37,6 +41,29 @@ function jpegHeader(width: number, height: number): Uint8Array {
 }
 
 describe('glTF embedded texture resource budgets', () => {
+  it('decodes only the requested byte range from a base64 data URI', () => {
+    const bytes = pngHeader(10, 20);
+    const uri = dataUri(bytes);
+    expect(decodeDataUriRange(uri, 8, 24)).toEqual(bytes.slice(8, 24));
+    expect(getDataUriByteLength(uri)).toBe(bytes.byteLength);
+  });
+
+  it('decodes percent-encoded binary data URI ranges', () => {
+    const bytes = pngHeader(10, 20);
+    const encoded = Array.from(bytes, (value) => `%${value.toString(16).padStart(2, '0')}`).join('');
+    const uri = `data:image/png,${encoded}`;
+    expect(decodeDataUriRange(uri, 8, 24)).toEqual(bytes.slice(8, 24));
+    expect(getDataUriByteLength(uri)).toBe(bytes.byteLength);
+  });
+
+  it('limits direct texture inspection to a bounded image header prefix', () => {
+    const bytes = new Uint8Array(MAX_IMAGE_HEADER_BYTES + 32);
+    bytes.set(pngHeader(10, 20));
+    const prefix = decodeDataUriPrefix(dataUri(bytes));
+    expect(prefix.byteLength).toBe(MAX_IMAGE_HEADER_BYTES);
+    expect(prefix.slice(0, 24)).toEqual(bytes.slice(0, 24));
+  });
+
   it('accepts a small embedded PNG and estimates decoded memory', () => {
     const budget = estimateGltfTextureBudget({
       images: [{ uri: dataUri(pngHeader(64, 32)) }]
