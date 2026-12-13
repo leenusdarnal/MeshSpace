@@ -204,6 +204,13 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       if (accessorIndices.some((index) => !isSafeIndex(index, accessors.length))) {
         throw invalidRange();
       }
+      if (primitive.indices !== undefined) {
+        const indexAccessor = accessors[primitive.indices];
+        const indexView = indexAccessor?.bufferView === undefined
+          ? undefined
+          : bufferViews[indexAccessor.bufferView];
+        if (indexView?.byteStride !== undefined) throw invalidRange();
+      }
     }
   }
 }
