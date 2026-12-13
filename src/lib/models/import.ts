@@ -275,13 +275,13 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
     true
   );
   validateGltfBufferRanges(document);
+  estimateGltfGeometryBudget(document);
   validateGltfSparseIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end, binaryChunk)
   );
   validateGltfPrimitiveIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end, binaryChunk)
   );
-  estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
 }
