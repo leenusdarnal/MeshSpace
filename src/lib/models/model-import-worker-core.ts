@@ -66,9 +66,29 @@ function serializeMaterial(material: THREE.Material): WorkerMaterialData {
   };
 }
 
+function toTransferableFloatAttribute(
+  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute
+): Float32Array {
+  if (
+    attribute instanceof THREE.BufferAttribute &&
+    attribute.array instanceof Float32Array &&
+    !attribute.normalized
+  ) {
+    for (const value of attribute.array) {
+      if (!Number.isFinite(value)) {
+        throw new Error('This model contains non-finite geometry data.');
+      }
+    }
+    return attribute.array;
+  }
+  return copyAttribute(attribute);
+}
+
 function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
-  const geometry = mesh.geometry.clone();
+  const geometry = mesh.geometry;
   try {
+    // OBJLoader and STLLoader create per-mesh geometries. Mutate these worker-owned
+    // buffers in place so transfer does not require a second full geometry copy.
     geometry.applyMatrix4(mesh.matrixWorld);
 
     const position = geometry.getAttribute('position');
@@ -77,19 +97,18 @@ function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
     if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
 
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const index = geometry.getIndex();
-    const indexArray = index?.array;
+    const indexArray = geometry.getIndex()?.array;
     const indices =
-      indexArray instanceof Uint32Array
-        ? indexArray.slice()
+      indexArray instanceof Uint16Array || indexArray instanceof Uint32Array
+        ? indexArray
         : indexArray
           ? Uint16Array.from(indexArray)
           : undefined;
 
     const result: WorkerMeshData = {
       name: mesh.name || 'Imported mesh',
-      positions: copyAttribute(position),
-      normals: copyAttribute(geometry.getAttribute('normal')),
+      positions: toTransferableFloatAttribute(position),
+      normals: toTransferableFloatAttribute(geometry.getAttribute('normal')),
       groups: geometry.groups.map((group) => ({
         start: group.start,
         count: group.count,
@@ -99,7 +118,7 @@ function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
     };
 
     const uv = geometry.getAttribute('uv');
-    if (uv) result.uvs = copyAttribute(uv);
+    if (uv) result.uvs = toTransferableFloatAttribute(uv);
     if (indices) result.indices = indices;
 
     return result;
@@ -164,12 +183,12 @@ export function parseModelInWorker(
 }
 
 export function getWorkerTransferables(result: WorkerModelResult): ArrayBuffer[] {
-  const transferables: ArrayBuffer[] = [];
+  const transferables = new Set<ArrayBuffer>();
   for (const mesh of result.meshes) {
-    transferables.push(mesh.positions.buffer as ArrayBuffer);
-    if (mesh.normals) transferables.push(mesh.normals.buffer as ArrayBuffer);
-    if (mesh.uvs) transferables.push(mesh.uvs.buffer as ArrayBuffer);
-    if (mesh.indices) transferables.push(mesh.indices.buffer as ArrayBuffer);
+    transferables.add(mesh.positions.buffer as ArrayBuffer);
+    if (mesh.normals) transferables.add(mesh.normals.buffer as ArrayBuffer);
+    if (mesh.uvs) transferables.add(mesh.uvs.buffer as ArrayBuffer);
+    if (mesh.indices) transferables.add(mesh.indices.buffer as ArrayBuffer);
   }
-  return transferables;
+  return [...transferables];
 }
