@@ -845,6 +845,8 @@ test.describe('MeshSpace workspace', () => {
       expect(dimensions.canvas!.width).toBeGreaterThan(0);
       expect(dimensions.canvas!.width).toBeLessThanOrEqual(width);
 
+      await expect(page.getByRole('heading', { level: 1, name: '3D model viewer' })).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({
         path: testInfo.outputPath(`responsive-${label}.png`),
         animations: 'disabled'
