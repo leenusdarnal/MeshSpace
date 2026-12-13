@@ -22,7 +22,7 @@ GitHub Actions run [#49068027540](https://github.com/leenusdarnal/MeshSpace/acti
 
 Unit tests cover catalog schema, duplicate IDs, unsafe asset/source paths, metadata, file-size limits and base-path URL resolution. Browser tests cover the empty catalogue and contribution path, successful preset opening without local-library persistence, and rejection of a size-mismatched download while retaining the current model.
 
-The CI result for PR #19 must be recorded after its current head completes.
+GitHub Actions run [#49069034650](https://github.com/leenusdarnal/MeshSpace/actions/runs/49069034650) passed on PR #19 head `2fef934`: catalog validation passed; 12 unit-test files / 84 tests passed; Svelte/type checks passed; Chromium installation and the production build passed; and the desktop/mobile/accessibility browser suite reported 14 passed and 1 skipped. The skipped case is the existing project-defined mobile-only/desktop-only split, not a failure.
 
 ## Explicitly not complete
 
