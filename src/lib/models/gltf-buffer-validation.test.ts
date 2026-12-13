@@ -99,6 +99,20 @@ describe('glTF embedded buffer range validation', () => {
     expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
   });
 
+  it('rejects buffers that declare both KHR and EXT meshopt fallback extensions', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{
+        byteLength: 256,
+        extensions: {
+          KHR_meshopt_compression: { fallback: true },
+          EXT_meshopt_compression: { fallback: true }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
   it('rejects simultaneous KHR and EXT meshopt compression on one bufferView', () => {
     const document: GltfBufferRangeDocument = {
       buffers: [{ byteLength: 256 }, { byteLength: 96 }],
