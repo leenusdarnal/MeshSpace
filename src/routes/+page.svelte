@@ -797,6 +797,7 @@
       } catch (cause) {
         scene.remove(object);
         disposeModelFn(object);
+        if (previousObject) frameObject(previousObject);
         modelParts = previousParts;
         modelPartObjects.clear();
         for (const [id, mesh] of previousPartObjects) modelPartObjects.set(id, mesh);
