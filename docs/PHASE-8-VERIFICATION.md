@@ -1,43 +1,48 @@
 # Phase 8 — Import safety verification
 
-## Current implementation slice
+## Implemented protections
 
-This branch adds embedded image resource preflight before Three.js GLTFLoader parsing.
+- Enforce an 80 MiB source-file limit and supported-format allow-list.
+- Reject external GLTF buffers and image resources.
+- Preflight GLB/GLTF geometry metadata and embedded PNG/JPEG texture headers.
+- Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
+- Inspect GLB image buffer views using bounded byte ranges.
+- Parse OBJ and STL in a dedicated module worker.
+- Transfer typed geometry arrays from the worker; create Three.js objects and mutate the scene on the main thread.
+- Terminate OBJ/STL worker jobs immediately when cancelled.
+- Use import sequence IDs to prevent stale results from replacing a newer import.
+- Preserve the current model until the replacement is parsed and passes final checks.
+- Display named import stages without inventing percentage progress.
 
-- PNG and JPEG image dimensions are read from bounded headers without decoding image pixels.
-- GLTF data-URI images are inspected directly.
-- GLB images stored in buffer views are inspected using validated buffer-view offsets and lengths.
-- Data-URI resources are size-bounded before base64 or percent decoding.
-- MIME types are checked against PNG/JPEG signatures.
-- Each image is limited to 8,192 px per dimension and 16,777,216 pixels.
-- Aggregate embedded images are limited to 24,000,000 pixels, 128 MiB estimated RGBA8 plus mipmap memory, and 128 images.
+## Format-specific behavior
 
-These are conservative client-side preflight budgets, not exact GPU accounting or a sandbox. The browser image decoder may allocate additional temporary memory.
+| Format | Parsing location | Cancellation behavior |
+|---|---|---|
+| OBJ | Module worker | Worker terminates immediately |
+| STL | Module worker | Worker terminates immediately |
+| GLB | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
+| GLTF | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
 
-## Tests added
+GLB/GLTF remain on the main thread because worker image-decoder compatibility and the GLTFLoader resource lifecycle have not yet been proven. Do not describe these formats as worker-isolated.
 
-- Embedded PNG data URI accepted.
-- Embedded JPEG data URI accepted.
-- PNG in a GLB buffer view accepted.
-- Oversized dimensions rejected.
-- Malformed and truncated PNG header rejected.
-- MIME/content mismatch rejected.
-- Out-of-bounds GLB image buffer view rejected.
-- Missing buffer payload rejected.
-- Unsupported image format rejected.
-- Aggregate texture pixel/memory budget rejected.
-- JPEG without a supported frame header rejected.
+## Regression coverage
+
+- Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
+- Worker-core tests for OBJ and STL serialization, plus invalid payload handling.
+- Importer test for pre-aborted requests.
+- Browser test that verifies OBJ import creates a module worker.
+- Browser test that verifies invalid import leaves the existing model visible.
+- Existing desktop/mobile/accessibility browser suite.
 
 ## Validation status
 
-This document is updated in the implementation PR. Automated test, type-check, formatting, production build and Playwright results must be taken from the actual GitHub Actions run for the PR head commit. No manual physical Android low-memory test is claimed here.
+The previous texture-preflight implementation passed unit/type verification, production build and the full desktop/mobile/accessibility suite. The worker-import branch is a separate change and must be validated by its own GitHub Actions run before this slice is accepted. Physical Android low-memory testing has not been performed.
 
 ## Remaining Phase 8 work
 
-- Worker-based parsing for supported formats where loader APIs permit.
-- Cancellation and stale-job protection.
-- Honest import progress/stage reporting.
-- Failure recovery and resource cleanup regressions.
-- Additional malformed and compressed fixtures.
-- Production bundle-size and representative-model performance measurements.
-- Physical Android low-memory smoke test.
+- Prove GLB/GLTF worker compatibility or retain the documented main-thread limitation with performance evidence.
+- Add deterministic worker crash, cancellation-during-parse and stale-result browser tests.
+- Add broader malformed/oversized/compressed fixtures and recovery tests.
+- Review worker/decoder bundle sizes and representative model load performance.
+- Run physical Android low-memory smoke tests and record device/browser/version evidence.
+- Review IndexedDB quota and cleanup behavior during failed/cancelled imports.
