@@ -28,7 +28,8 @@ describe('abortable import operations', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(dispose).toHaveBeenCalledExactlyOnceWith(lateResult);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledWith(lateResult);
   });
 
   it('disposes a result when the signal was already aborted', async () => {
