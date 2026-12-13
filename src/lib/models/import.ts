@@ -9,6 +9,11 @@ import {
   estimateStlGeometryBudget
 } from './resource-budget';
 import { decodeDataUriRange, estimateGltfTextureBudget, getDataUriByteLength } from './texture-budget';
+import type {
+  WorkerMeshData,
+  WorkerModelFormat,
+  WorkerModelResult
+} from './model-import-worker-core';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
@@ -172,6 +177,188 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   return document;
 }
 
+export type ImportStage = 'reading' | 'validating' | 'parsing' | 'building';
+
+export interface ImportProgress {
+  stage: ImportStage;
+  message: string;
+}
+
+export interface LoadModelOptions {
+  signal?: AbortSignal;
+  onProgress?: (progress: ImportProgress) => void;
+}
+
+function reportProgress(options: LoadModelOptions, stage: ImportStage, message: string): void {
+  options.onProgress?.({ stage, message });
+}
+
+function createAbortError(): Error {
+  const error = new Error('Model import cancelled.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  throw signal.reason instanceof Error ? signal.reason : createAbortError();
+}
+
+function createObjectFromWorkerResult(result: WorkerModelResult): THREE.Group {
+  const root = new THREE.Group();
+  for (const item of result.meshes) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(item.positions, 3));
+    if (item.normals) geometry.setAttribute('normal', new THREE.BufferAttribute(item.normals, 3));
+    if (item.uvs) geometry.setAttribute('uv', new THREE.BufferAttribute(item.uvs, 2));
+    if (item.indices) geometry.setIndex(new THREE.BufferAttribute(item.indices, 1));
+    for (const group of item.groups) {
+      geometry.addGroup(group.start, group.count, group.materialIndex);
+    }
+
+    const materials = item.materials.map((material) => new THREE.MeshStandardMaterial({
+      color: material.color,
+      opacity: material.opacity,
+      transparent: material.transparent,
+      metalness: material.metalness,
+      roughness: material.roughness,
+      side: material.side,
+      vertexColors: material.vertexColors,
+      flatShading: material.flatShading,
+      wireframe: material.wireframe
+    }));
+    const mesh = new THREE.Mesh(
+      geometry,
+      materials.length > 1 ? materials : materials[0] ?? new THREE.MeshStandardMaterial()
+    );
+    mesh.name = item.name;
+    root.add(mesh);
+  }
+  return root;
+}
+
+function parseObjOrStlOnMainThread(
+  format: WorkerModelFormat,
+  source: string | ArrayBuffer
+): THREE.Object3D {
+  if (format === 'obj') {
+    if (typeof source !== 'string') throw new Error('The OBJ file could not be read as text.');
+    estimateObjGeometryBudget(source);
+    return new OBJLoader().parse(source);
+  }
+
+  if (typeof source === 'string') throw new Error('The STL file could not be read as binary data.');
+  estimateStlGeometryBudget(source);
+  const geometry = new STLLoader().parse(source);
+  if (!geometry.getAttribute('position')?.count) {
+    geometry.dispose();
+    throw new Error('This STL file does not contain any triangle geometry.');
+  }
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 })
+  );
+}
+
+async function parseObjOrStlInWorker(
+  file: File,
+  format: WorkerModelFormat,
+  options: LoadModelOptions
+): Promise<THREE.Object3D> {
+  throwIfAborted(options.signal);
+  reportProgress(options, 'reading', 'Reading model file…');
+  const source: string | ArrayBuffer =
+    format === 'obj' ? await file.text() : await file.arrayBuffer();
+  throwIfAborted(options.signal);
+
+  if (typeof Worker === 'undefined') {
+    reportProgress(options, 'parsing', 'Background workers are unavailable; parsing on the main thread…');
+    const fallback = parseObjOrStlOnMainThread(format, source);
+    throwIfAborted(options.signal);
+    return fallback;
+  }
+
+  reportProgress(options, 'validating', 'Checking geometry limits in the background…');
+  const worker = new Worker(new URL('./model-import.worker.ts', import.meta.url), {
+    type: 'module',
+    name: 'meshspace-model-import'
+  });
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      options.signal?.removeEventListener('abort', handleAbort);
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
+      worker.terminate();
+    };
+    const fail = (cause: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(cause);
+    };
+    const handleAbort = () => fail(createAbortError());
+
+    options.signal?.addEventListener('abort', handleAbort, { once: true });
+    worker.onmessage = (event: MessageEvent<
+      | { type: 'progress'; stage: 'validating' | 'parsing' | 'serializing' }
+      | { type: 'result'; meshes: WorkerMeshData[] }
+      | { type: 'error'; message: string }
+    >) => {
+      const message = event.data;
+      if (message.type === 'progress') {
+        const text = message.stage === 'validating'
+          ? 'Checking geometry limits…'
+          : message.stage === 'parsing'
+            ? 'Parsing model in background…'
+            : 'Preparing model geometry…';
+        reportProgress(options, message.stage === 'serializing' ? 'building' : message.stage, text);
+        return;
+      }
+      if (message.type === 'error') {
+        fail(new Error(message.message));
+        return;
+      }
+
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        const object = createObjectFromWorkerResult({ meshes: message.meshes });
+        if (options.signal?.aborted) {
+          disposeModel(object);
+          reject(createAbortError());
+          return;
+        }
+        resolve(object);
+      } catch (cause) {
+        reject(cause instanceof Error ? cause : new Error('Could not construct the imported model.'));
+      }
+    };
+    worker.onerror = (event) => {
+      event.preventDefault();
+      fail(new Error('The background model parser stopped unexpectedly. Try importing the file again.'));
+    };
+    worker.onmessageerror = () => {
+      fail(new Error('The background model parser returned unreadable geometry data.'));
+    };
+
+    if (options.signal?.aborted) {
+      handleAbort();
+      return;
+    }
+
+    if (source instanceof ArrayBuffer) {
+      worker.postMessage({ format, source }, [source]);
+    } else {
+      worker.postMessage({ format, source });
+    }
+  });
+}
+
 function hasMesh(object: THREE.Object3D): boolean {
   let found = false;
   object.traverse((child) => {
@@ -182,7 +369,11 @@ function hasMesh(object: THREE.Object3D): boolean {
   return found;
 }
 
-export async function loadModelFile(file: File): Promise<THREE.Object3D> {
+export async function loadModelFile(
+  file: File,
+  options: LoadModelOptions = {}
+): Promise<THREE.Object3D> {
+  throwIfAborted(options.signal);
   if (file.size === 0) {
     throw new Error('This model file is empty.');
   }
@@ -205,42 +396,47 @@ export async function loadModelFile(file: File): Promise<THREE.Object3D> {
   let object: THREE.Object3D;
 
   if (extension === 'glb') {
+    reportProgress(options, 'reading', 'Reading GLB file…');
     const buffer = await file.arrayBuffer();
+    throwIfAborted(options.signal);
+    reportProgress(options, 'validating', 'Validating GLB structure and embedded resources…');
     ensureValidGlb(buffer);
+    throwIfAborted(options.signal);
+    reportProgress(options, 'parsing', 'Parsing GLB scene and embedded images…');
     object = (await (await createGltfLoader()).parseAsync(buffer, '')).scene;
+    if (options.signal?.aborted) {
+      disposeModel(object);
+      throwIfAborted(options.signal);
+    }
     object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
   } else if (extension === 'gltf') {
+    reportProgress(options, 'reading', 'Reading GLTF document…');
     const text = await file.text();
+    throwIfAborted(options.signal);
+    reportProgress(options, 'validating', 'Validating GLTF structure and embedded resources…');
     ensureSelfContainedGltf(text);
+    throwIfAborted(options.signal);
+    reportProgress(options, 'parsing', 'Parsing GLTF scene and embedded images…');
     object = (await (await createGltfLoader()).parseAsync(text, '')).scene;
-    object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
-  } else if (extension === 'obj') {
-    const text = await file.text();
-    estimateObjGeometryBudget(text);
-    object = new OBJLoader().parse(text);
-  } else {
-    const buffer = await file.arrayBuffer();
-    estimateStlGeometryBudget(buffer);
-    const geometry = new STLLoader().parse(buffer);
-    if (!geometry.getAttribute('position')?.count) {
-      geometry.dispose();
-      throw new Error('This STL file does not contain any triangle geometry.');
+    if (options.signal?.aborted) {
+      disposeModel(object);
+      throwIfAborted(options.signal);
     }
-    geometry.computeVertexNormals();
-    object = new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 })
-    );
+    object.scale.multiplyScalar(GLTF_METERS_TO_MILLIMETERS);
+  } else {
+    object = await parseObjOrStlInWorker(file, extension, options);
+    throwIfAborted(options.signal);
   }
 
+  reportProgress(options, 'building', 'Checking the imported model…');
   if (!hasMesh(object)) {
     disposeModel(object);
     throw new Error('No renderable mesh geometry was found in this file.');
   }
 
+  throwIfAborted(options.signal);
   return object;
 }
-
 /**
  * Releases GPU resources owned by a loaded model before it is replaced.
  * Textures and ImageBitmap instances need explicit cleanup as well as materials.
