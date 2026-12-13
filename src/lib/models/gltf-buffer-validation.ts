@@ -436,3 +436,123 @@ export function validateGltfSparseIndexValues(
   }
 }
 
+
+
+/**
+ * Validate the actual primitive index values against the POSITION accessor count.
+ * Reads only the bounded embedded ranges needed for index data and applies sparse
+ * replacements before checking the final logical accessor values.
+ */
+export function validateGltfPrimitiveIndexValues(
+  document: GltfBufferRangeDocument,
+  readBufferRange: GltfBufferRangeReader
+): void {
+  const bufferViews = document.bufferViews ?? [];
+  const accessors = document.accessors ?? [];
+  const readAccessorValues = (accessorIndex: number, vertexCount: number): number[] => {
+    const accessor = accessors[accessorIndex];
+    if (
+      !accessor ||
+      accessor.type !== 'SCALAR' ||
+      ![5121, 5123, 5125].includes(accessor.componentType ?? -1) ||
+      accessor.normalized === true ||
+      !isSafeNonNegativeInteger(accessor.count) ||
+      accessor.count < 1
+    ) {
+      throw invalidRange();
+    }
+
+    const componentType = accessor.componentType!;
+    const componentBytes = COMPONENT_BYTES[componentType]!;
+    const values = new Array<number>(accessor.count).fill(0);
+    const readValues = (bufferIndex: number, start: number, count: number): number[] => {
+      const byteLength = count * componentBytes;
+      const bytes = readBufferRange(bufferIndex, start, start + byteLength);
+      if (!(bytes instanceof Uint8Array) || bytes.byteLength !== byteLength) {
+        throw new Error('This model contains unavailable or truncated primitive index data.');
+      }
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return Array.from({ length: count }, (_, index) => {
+        const offset = index * componentBytes;
+        if (componentType === 5121) return view.getUint8(offset);
+        if (componentType === 5123) return view.getUint16(offset, true);
+        return view.getUint32(offset, true);
+      });
+    };
+
+    if (accessor.bufferView !== undefined) {
+      const bufferView = bufferViews[accessor.bufferView];
+      if (!bufferView || bufferView.buffer === undefined) throw invalidRange();
+      const start = (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+      const base = readValues(bufferView.buffer, start, accessor.count);
+      for (let index = 0; index < base.length; index += 1) values[index] = base[index]!;
+    }
+
+    const sparse = accessor.sparse;
+    if (sparse) {
+      const indexView = sparse.indices?.bufferView === undefined
+        ? undefined
+        : bufferViews[sparse.indices.bufferView];
+      const valueView = sparse.values?.bufferView === undefined
+        ? undefined
+        : bufferViews[sparse.values.bufferView];
+      const sparseCount = sparse.count;
+      if (
+        !indexView ||
+        indexView.buffer === undefined ||
+        !valueView ||
+        valueView.buffer === undefined ||
+        !isSafeNonNegativeInteger(sparseCount) ||
+        sparseCount < 1 ||
+        ![5121, 5123, 5125].includes(sparse.indices?.componentType ?? -1)
+      ) {
+        throw invalidRange();
+      }
+      const sparseIndexType = sparse.indices!.componentType!;
+      const sparseIndexBytes = COMPONENT_BYTES[sparseIndexType]!;
+      const sparseIndexStart = (indexView.byteOffset ?? 0) + (sparse.indices!.byteOffset ?? 0);
+      const sparseIndexData = readBufferRange(
+        indexView.buffer,
+        sparseIndexStart,
+        sparseIndexStart + sparseCount * sparseIndexBytes
+      );
+      if (!(sparseIndexData instanceof Uint8Array) || sparseIndexData.byteLength !== sparseCount * sparseIndexBytes) {
+        throw new Error('This model contains unavailable or truncated sparse accessor index data.');
+      }
+      const sparseIndexView = new DataView(
+        sparseIndexData.buffer,
+        sparseIndexData.byteOffset,
+        sparseIndexData.byteLength
+      );
+      const sparseValueStart = (valueView.byteOffset ?? 0) + (sparse.values!.byteOffset ?? 0);
+      const sparseValues = readValues(valueView.buffer, sparseValueStart, sparseCount);
+      let previous = -1;
+      for (let index = 0; index < sparseCount; index += 1) {
+        const offset = index * sparseIndexBytes;
+        const target = sparseIndexType === 5121
+          ? sparseIndexView.getUint8(offset)
+          : sparseIndexType === 5123
+            ? sparseIndexView.getUint16(offset, true)
+            : sparseIndexView.getUint32(offset, true);
+        if (target <= previous || target >= accessor.count) throw invalidRange();
+        values[target] = sparseValues[index]!;
+        previous = target;
+      }
+    }
+
+    if (values.some((value) => value >= vertexCount)) {
+      throw new Error('This model contains primitive indices that reference vertices outside the POSITION accessor.');
+    }
+    return values;
+  };
+
+  for (const mesh of document.meshes ?? []) {
+    for (const primitive of mesh.primitives ?? []) {
+      if (primitive.indices === undefined) continue;
+      const positionIndex = primitive.attributes?.POSITION;
+      const vertexCount = positionIndex === undefined ? undefined : accessors[positionIndex]?.count;
+      if (!isSafeNonNegativeInteger(vertexCount) || vertexCount < 1) throw invalidRange();
+      readAccessorValues(primitive.indices, vertexCount);
+    }
+  }
+}

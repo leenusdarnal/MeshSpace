@@ -115,6 +115,11 @@ describe('model file importer', () => {
     });
   });
 
+  it('rejects GLB primitive indices that reference a vertex outside POSITION', async () => {
+    const file = createTriangleGlb({ sparseIndexValues: [0, 1, 3] });
+    await expect(loadModelFile(file)).rejects.toThrow(/primitive indices.*outside the POSITION accessor/i);
+  });
+
   it('rejects GLB files that reference external buffers before parsing', async () => {
     const file = createTriangleGlb({
       buffers: [{ byteLength: 44, uri: 'https://example.invalid/model.bin' }]

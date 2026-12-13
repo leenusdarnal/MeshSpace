@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   validateGltfBufferRanges,
   validateGltfSparseIndexValues,
+  validateGltfPrimitiveIndexValues,
   type GltfBufferRangeDocument
 } from './gltf-buffer-validation';
 
@@ -357,5 +358,78 @@ describe('glTF embedded buffer range validation', () => {
     document.meshes = [{ primitives: [{ attributes: { POSITION: 4 } }] }];
 
     expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+});
+
+
+describe('glTF primitive index value validation', () => {
+  it('accepts index values below the POSITION vertex count', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 48 }],
+      bufferViews: [
+        { buffer: 0, byteLength: 36 },
+        { buffer: 0, byteOffset: 36, byteLength: 3 }
+      ],
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+        { bufferView: 1, count: 3, componentType: 5121, type: 'SCALAR' }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+    };
+    const data = new Uint8Array(48);
+    data.set([0, 1, 2], 36);
+    expect(() => validateGltfPrimitiveIndexValues(document, (_buffer, start, end) => data.subarray(start, end))).not.toThrow();
+  });
+
+  it('rejects an index value equal to the vertex count', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 48 }],
+      bufferViews: [
+        { buffer: 0, byteLength: 36 },
+        { buffer: 0, byteOffset: 36, byteLength: 3 }
+      ],
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+        { bufferView: 1, count: 3, componentType: 5121, type: 'SCALAR' }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+    };
+    const data = new Uint8Array(48);
+    data.set([0, 1, 3], 36);
+    expect(() => validateGltfPrimitiveIndexValues(document, (_buffer, start, end) => data.subarray(start, end)))
+      .toThrow(/primitive indices.*outside the POSITION accessor/i);
+  });
+
+  it('applies sparse index accessor replacements before validating vertex references', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 44 }],
+      bufferViews: [
+        { buffer: 0, byteLength: 36 },
+        { buffer: 0, byteOffset: 36, byteLength: 3 },
+        { buffer: 0, byteOffset: 39, byteLength: 1 },
+        { buffer: 0, byteOffset: 40, byteLength: 1 }
+      ],
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+        {
+          bufferView: 1,
+          count: 3,
+          componentType: 5121,
+          type: 'SCALAR',
+          sparse: {
+            count: 1,
+            indices: { bufferView: 2, componentType: 5121 },
+            values: { bufferView: 3 }
+          }
+        }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+    };
+    const data = new Uint8Array(44);
+    data.set([0, 1, 2], 36);
+    data[39] = 1;
+    data[40] = 3;
+    expect(() => validateGltfPrimitiveIndexValues(document, (_buffer, start, end) => data.subarray(start, end)))
+      .toThrow(/primitive indices.*outside the POSITION accessor/i);
   });
 });
