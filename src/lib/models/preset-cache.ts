@@ -214,7 +214,7 @@ export async function prunePresetCache(
       url.origin === expectedOrigin &&
       !url.search &&
       !url.hash &&
-      /(?:^|\\/)models\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/model\\.glb$/.test(url.pathname);
+      /(?:^|\/)models\/[a-z0-9]+(?:-[a-z0-9]+)*\/model\.glb$/.test(url.pathname);
 
     // The namespace is owned by MeshSpace, but still preserve unrelated or
     // unexpected entries rather than treating every cache key as a preset.
