@@ -1671,6 +1671,4 @@
   .measure-outer { border-color: #a9c7ff75; }
   .measure-inner { border-color: #8de2c075; }
   .measure-section { border-color: #f0cb7875; }
-  .viewer input[type="range"] { cursor: pointer; accent-color: #8abfff; }
-  .viewer button:disabled { opacity: .45; cursor: not-allowed; }
 </style>
