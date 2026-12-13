@@ -17,11 +17,6 @@ export interface PresetModel {
   previewUrl?: string;
 }
 
-interface PresetCatalogDocument {
-  schemaVersion: 1;
-  models: Array<Omit<PresetModel, 'assetUrl' | 'previewUrl'>>;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
