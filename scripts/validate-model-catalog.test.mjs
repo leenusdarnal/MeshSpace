@@ -74,7 +74,13 @@ test('accepts a self-contained GLB with complete attribution', async (t) => {
 
 test('rejects duplicate preset ids', async (t) => {
   const model = entry();
-  const root = await fixture(t, [model, { ...model }]);
+  const root = await fixture(t);
+  const size = await writeAsset(root, model);
+  model.byteSize = size;
+  await writeFile(path.join(root, 'static/models/catalog.json'), JSON.stringify({
+    schemaVersion: 1,
+    models: [model, { ...model }]
+  }));
   await assert.rejects(validateCatalog(root), /duplicate model id/);
 });
 
@@ -103,7 +109,7 @@ test('rejects external buffer and image resources in GLB metadata', async (t) =>
 });
 
 test('rejects a manifest path that does not match its stable slug', async (t) => {
-  const model = entry({ assetPath: 'static/models/other/model.glb' });
+  const model = entry({ assetPath: 'static/models/other/model.glb', byteSize: 1 });
   const root = await fixture(t, [model]);
   await assert.rejects(validateCatalog(root), /assetPath must be/);
 });
