@@ -30,7 +30,7 @@ function requiredString(value: unknown, field: string, id: string): string {
 
 export type PresetAssetResolver = (path: string) => string;
 
-const defaultAssetResolver: PresetAssetResolver = (path) => `/${path.replace(/^\\/+/, '')}`;
+const defaultAssetResolver: PresetAssetResolver = (path) => path.startsWith('/') ? path : `/${path}`;
 
 function staticAssetUrl(assetPath: string, resolveAsset: PresetAssetResolver): string {
   return resolveAsset(assetPath.slice('static/'.length));
