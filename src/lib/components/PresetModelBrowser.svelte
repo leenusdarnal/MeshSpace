@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PresetModel } from '../models/presets';
+  import ModelSourceBrowser from './ModelSourceBrowser.svelte';
 
   type PresetCacheBusyAction = 'save' | 'remove' | null;
 
@@ -102,8 +103,9 @@
               <p class="mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
             </div>
           </div>
-          <div class="mt-3 grid grid-cols-2 gap-2">
+          <div class="mt-3 grid grid-cols-3 gap-2">
             <button type="button" onclick={() => onOpen(preset)} disabled={!isReady || isImporting || cacheBusyId !== null} class="flex min-h-10 items-center justify-center rounded-lg bg-[#c0b1ff] px-2 text-[11px] font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed">Open preset</button>
+            <a href={preset.assetUrl} download={`${preset.id}.glb`} class="flex min-h-10 items-center justify-center rounded-lg border border-white/15 px-2 text-center text-[10px] font-semibold text-[#d7d2e4] transition hover:bg-white/[.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]">Download GLB</a>
             {#if offlinePresetIds.includes(preset.id)}
               <button type="button" onclick={() => onRemoveOffline(preset)} disabled={isImporting || cacheBusyId !== null} class="min-h-10 rounded-lg border border-[#83d8a855] px-2 text-[11px] font-semibold text-[#a5e5be] transition hover:bg-[#83d8a814] disabled:cursor-not-allowed disabled:opacity-50">{cacheBusyId === preset.id && cacheBusyAction === 'remove' ? 'Removing…' : 'Remove offline'}</button>
             {:else}
@@ -126,3 +128,5 @@
     </div>
   {/if}
 </section>
+
+<ModelSourceBrowser />
