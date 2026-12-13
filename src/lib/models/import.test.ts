@@ -119,6 +119,36 @@ describe('model file importer', () => {
     const file = createTriangleGlb({ sparseIndexValues: [0, 1, 3] });
     await expect(loadModelFile(file)).rejects.toThrow(/primitive indices.*outside the POSITION accessor/i);
   });
+ 
+  it('rejects self-contained GLTF primitive indices outside POSITION', async () => {
+    const binary = new Uint8Array(44);
+    const view = new DataView(binary.buffer);
+    [0, 1, 3].forEach((index, offset) => view.setUint16(offset * 2, index, true));
+    [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, index) =>
+      view.setFloat32(8 + index * 4, value, true)
+    );
+    const uri = `data:application/octet-stream;base64,${Buffer.from(binary).toString('base64')}`;
+    const document = {
+      asset: { version: '2.0' },
+      buffers: [{ uri, byteLength: binary.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: 6 },
+        { buffer: 0, byteOffset: 8, byteLength: 36 }
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5123, count: 3, type: 'SCALAR' },
+        { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3' }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 1 }, indices: 0 }] }]
+    };
+    const file = new File([JSON.stringify(document)], 'triangle.gltf', {
+      type: 'model/gltf+json'
+    });
+
+    await expect(loadModelFile(file)).rejects.toThrow(
+      /primitive indices.*outside the POSITION accessor/i
+    );
+  });
 
   it('rejects GLB files that reference external buffers before parsing', async () => {
     const file = createTriangleGlb({

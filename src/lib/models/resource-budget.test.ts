@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_MODEL_VERTICES,
+  MAX_MODEL_PRIMITIVE_ELEMENTS,
   enforceGeometryBudget,
   estimateGltfGeometryBudget,
   estimateObjGeometryBudget,
@@ -35,6 +36,21 @@ describe('model geometry resource budgets', () => {
         meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
       })
     ).toThrow(/safe import limits.*vertices/i);
+  });
+
+  it('rejects excessive total index elements, including point primitives', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [
+          { count: 3, componentType: 5126, type: 'VEC3' },
+          { count: Math.floor(MAX_MODEL_PRIMITIVE_ELEMENTS / 2) + 1, componentType: 5121, type: 'SCALAR' }
+        ],
+        meshes: [
+          { primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 0 }] },
+          { primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 0 }] }
+        ]
+      })
+    ).toThrow(/safe import limits.*primitive elements/i);
   });
 
   it('rejects a POSITION accessor that is not a VEC3', () => {

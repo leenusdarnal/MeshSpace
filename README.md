@@ -2,13 +2,13 @@
 
 **Your 3D workspace.** Explore, rotate and inspect 3D models from a phone, tablet or desktop browser.
 
-MeshSpace is a mobile-first, browser-based 3D viewer. The initial UI uses SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The initial scene opens with a single wrapped-gold bangle reconstructed from the supplied product photograph. It has one rounded circular hoop and four clusters of three thick raised wrap strands, with only hairline gaps between neighbouring strands, a polished physical gold material and studio-style lighting. The default wrapped-bangle view uses a near-front three-quarter camera angle, remains still until auto-rotation is enabled, and places the floor grid just below the model. The original plain gold bangle remains available as a separate starter design. The product remains a general-purpose viewer for other 3D models.
+MeshSpace is a mobile-first, browser-based 3D viewer built with SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js. The workspace opens with a neutral, general-purpose sample model. Optional domain-specific examples, including bangle designs, are separate from the default experience. Users can browse curated public presets or import personal models for local viewing and offline use.
 
 ## Current implementation
 
 - Responsive viewer shell with a Three.js viewport.
 - Orbit, zoom, bounded orthographic zoom, camera reset and isometric/top/front/right view presets.
-- Two selectable built-in starter designs: the original plain gold bangle and a single wrapped-gold bangle reconstructed from the reference photograph.
+- Optional sample designs for exploring domain-specific geometry; the neutral sample remains the default first-run model.
 - Two-point surface distance and three-point angle measurement. GLB/GLTF distance readouts use millimetres (with mm/cm/in display options), while OBJ/STL remain explicitly labelled in source units.
 - Adjustable X/Y/Z clipping plane for interior inspection. The clipping tool hides one side of the plane and does not generate closed section caps.
 - Export the rendered viewport as a PNG snapshot.

@@ -1,6 +1,7 @@
 export const MAX_MODEL_VERTICES = 1_000_000;
 export const MAX_MODEL_TRIANGLES = 1_000_000;
 export const MAX_MODEL_PRIMITIVES = 5_000;
+export const MAX_MODEL_PRIMITIVE_ELEMENTS = MAX_MODEL_TRIANGLES * 3;
 export const MAX_ESTIMATED_GEOMETRY_BYTES = 128 * 1024 * 1024;
 
 export interface GeometryBudget {
@@ -152,6 +153,7 @@ export function estimateGltfGeometryBudget(document: GltfDocument): GeometryBudg
   const positionAccessors = new Set<number>();
   let triangleCount = 0;
   let primitiveCount = 0;
+  let primitiveElementCount = 0;
 
   for (const mesh of meshes) {
     for (const primitive of mesh.primitives ?? []) {
@@ -174,6 +176,13 @@ export function estimateGltfGeometryBudget(document: GltfDocument): GeometryBudg
           throw new Error('This model contains invalid index accessor metadata.');
         }
         elementCount = indexAccessor.count ?? 0;
+      }
+
+      primitiveElementCount += elementCount;
+      if (primitiveElementCount > MAX_MODEL_PRIMITIVE_ELEMENTS) {
+        throw new Error(
+          `This model exceeds MeshSpace's safe import limits: more than ${MAX_MODEL_PRIMITIVE_ELEMENTS.toLocaleString()} primitive elements.`
+        );
       }
 
       switch (primitive.mode ?? 4) {

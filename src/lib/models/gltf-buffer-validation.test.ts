@@ -432,4 +432,36 @@ describe('glTF primitive index value validation', () => {
     expect(() => validateGltfPrimitiveIndexValues(document, (_buffer, start, end) => data.subarray(start, end)))
       .toThrow(/primitive indices.*outside the POSITION accessor/i);
   });
+
+  it('supports sparse primitive index accessors without a base bufferView', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 2 }],
+      bufferViews: [
+        { buffer: 0, byteLength: 1 },
+        { buffer: 0, byteOffset: 1, byteLength: 1 }
+      ],
+      accessors: [
+        { count: 3, componentType: 5126, type: 'VEC3' },
+        {
+          count: 3,
+          componentType: 5121,
+          type: 'SCALAR',
+          sparse: {
+            count: 1,
+            indices: { bufferView: 0, componentType: 5121 },
+            values: { bufferView: 1 }
+          }
+        }
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }]
+    };
+    const data = new Uint8Array([1, 2]);
+
+    expect(() =>
+      validateGltfPrimitiveIndexValues(document, (_buffer, start, end) =>
+        data.subarray(start, end)
+      )
+    ).not.toThrow();
+  });
+
 });

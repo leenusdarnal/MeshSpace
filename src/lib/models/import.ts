@@ -190,13 +190,13 @@ function ensureSelfContainedGltf(text: string): GltfDocument {
     typeof buffer.uri === 'string' ? getDataUriByteLength(buffer.uri) : undefined
   );
   validateGltfBufferRanges(document);
+  estimateGltfGeometryBudget(document);
   validateGltfSparseIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end)
   );
   validateGltfPrimitiveIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end)
   );
-  estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
 }
@@ -275,13 +275,13 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
     true
   );
   validateGltfBufferRanges(document);
+  estimateGltfGeometryBudget(document);
   validateGltfSparseIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end, binaryChunk)
   );
   validateGltfPrimitiveIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end, binaryChunk)
   );
-  estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
 }
