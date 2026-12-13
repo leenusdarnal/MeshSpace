@@ -222,6 +222,40 @@ describe('curated preset offline cache', () => {
     expect(await isPresetSavedOffline(removed, options)).toBe(false);
   });
 
+  it('preserves unrelated and cross-origin entries while pruning stale catalog assets', async () => {
+    const bytes = createGlb();
+    const retained = createPreset(bytes);
+    const removed = {
+      ...retained,
+      id: 'removed-sphere',
+      assetPath: 'static/models/removed-sphere/model.glb',
+      assetUrl: '/MeshSpace/models/removed-sphere/model.glb'
+    };
+    const memory = createMemoryCache();
+    const options = {
+      cacheStorage: memory.storage,
+      fetcher: async () => new Response(bytes),
+      baseUrl: 'https://meshspace.example/MeshSpace/'
+    };
+
+    await savePresetOffline(retained, options);
+    await savePresetOffline(removed, options);
+    memory.entries.set(
+      'https://meshspace.example/MeshSpace/icons/meshspace.svg',
+      new Response('app icon')
+    );
+    memory.entries.set(
+      'https://cdn.example/models/foreign/model.glb',
+      new Response('foreign cache entry')
+    );
+
+    expect(await prunePresetCache([retained], options)).toBe(1);
+    expect(memory.entries.has('https://meshspace.example/MeshSpace/models/sample-cube/model.glb')).toBe(true);
+    expect(memory.entries.has('https://meshspace.example/MeshSpace/models/removed-sphere/model.glb')).toBe(false);
+    expect(memory.entries.has('https://meshspace.example/MeshSpace/icons/meshspace.svg')).toBe(true);
+    expect(memory.entries.has('https://cdn.example/models/foreign/model.glb')).toBe(true);
+  });
+
   it('reports Cache Storage quota failures with actionable guidance', async () => {
     const bytes = createGlb();
     const preset = createPreset(bytes);
