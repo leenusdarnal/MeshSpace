@@ -102,6 +102,110 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Triangles', { exact: true }).locator('..')).toContainText('2');
   });
 
+  test('keeps the current model when the background worker crashes', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, '__meshspaceWorkerTerminated', {
+        configurable: true,
+        value: false,
+        writable: true
+      });
+      Object.defineProperty(window, 'Worker', {
+        configurable: true,
+        value: class {
+          onmessage: ((event: MessageEvent) => void) | null = null;
+          onerror: ((event: ErrorEvent) => void) | null = null;
+          onmessageerror: ((event: MessageEvent) => void) | null = null;
+
+          postMessage() {
+            queueMicrotask(() => {
+              this.onerror?.(new ErrorEvent('error', { message: 'Synthetic worker failure.' }));
+            });
+          }
+
+          terminate() {
+            (window as Window & { __meshspaceWorkerTerminated: boolean }).__meshspaceWorkerTerminated = true;
+          }
+        }
+      });
+    });
+
+    await page.goto('./');
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'worker-crash.obj',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')
+    });
+
+    await expect(page.getByRole('alert')).toContainText(/background model parser stopped unexpectedly/i);
+    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { __meshspaceWorkerTerminated?: boolean }).__meshspaceWorkerTerminated
+    )).toBe(true);
+  });
+
+  test('a newer import cancels a pending worker and wins over the stale request', async ({ page }) => {
+    await page.addInitScript(() => {
+      const NativeWorker = window.Worker;
+      let workerCount = 0;
+      Object.defineProperty(window, '__meshspaceWorkerCount', {
+        configurable: true,
+        get: () => workerCount
+      });
+      Object.defineProperty(window, '__meshspaceFirstWorkerTerminated', {
+        configurable: true,
+        value: false,
+        writable: true
+      });
+      Object.defineProperty(window, 'Worker', {
+        configurable: true,
+        value: class extends NativeWorker {
+          private readonly workerIndex: number;
+
+          constructor(url: string | URL, options?: WorkerOptions) {
+            super(url, options);
+            this.workerIndex = workerCount++;
+          }
+
+          postMessage(message: any, transfer?: Transferable[]) {
+            if (this.workerIndex === 0) return;
+            super.postMessage(message, transfer ?? []);
+          }
+
+          terminate() {
+            if (this.workerIndex === 0) {
+              (window as Window & { __meshspaceFirstWorkerTerminated: boolean }).__meshspaceFirstWorkerTerminated = true;
+            }
+            super.terminate();
+          }
+        }
+      });
+    });
+
+    await page.goto('./');
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: 'superseded.obj',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')
+    });
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { __meshspaceWorkerCount?: number }).__meshspaceWorkerCount
+    )).toBe(1);
+
+    await fileInput.setInputFiles({
+      name: 'latest-worker.obj',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('v 0 0 0\nv 2 0 0\nv 0 2 0\nf 1 2 3\n')
+    });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'latest-worker.obj' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { __meshspaceFirstWorkerTerminated?: boolean }).__meshspaceFirstWorkerTerminated
+    )).toBe(true);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
   test('keeps the active model when an imported file fails validation', async ({ page }) => {
     await page.goto('./');
     await page.locator('input[type="file"]').setInputFiles({
