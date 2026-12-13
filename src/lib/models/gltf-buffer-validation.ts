@@ -15,6 +15,15 @@ export interface GltfBufferRangeDocument {
         mode?: string;
         filter?: string;
       };
+      EXT_meshopt_compression?: {
+        buffer?: number;
+        byteOffset?: number;
+        byteLength?: number;
+        byteStride?: number;
+        count?: number;
+        mode?: string;
+        filter?: string;
+      };
     };
   }>;
   accessors?: Array<{
@@ -168,7 +177,11 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       throw invalidRange();
     }
 
-    const meshopt = bufferView.extensions?.KHR_meshopt_compression;
+    const khrMeshopt = bufferView.extensions?.KHR_meshopt_compression;
+    const extMeshopt = bufferView.extensions?.EXT_meshopt_compression;
+    if (khrMeshopt && extMeshopt) throw invalidRange();
+
+    const meshopt = khrMeshopt ?? extMeshopt;
     if (meshopt) {
       const compressedBufferIndex = meshopt.buffer;
       const compressedBufferLength = isSafeIndex(compressedBufferIndex, buffers.length)
@@ -198,7 +211,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
         compressedStride * compressedCount !== viewLength ||
         (stride !== undefined && stride !== compressedStride) ||
         !['ATTRIBUTES', 'TRIANGLES', 'INDICES'].includes(mode ?? '') ||
-        !['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', 'COLOR'].includes(filter)
+        !['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', ...(khrMeshopt ? ['COLOR'] : [])].includes(filter)
       ) {
         throw invalidRange();
       }
