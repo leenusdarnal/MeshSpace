@@ -32,17 +32,18 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - Browser test that verifies OBJ import creates a module worker.
 - Browser test that verifies invalid import leaves the existing model visible.
+- Unit test that verifies worker parser errors terminate and clean up the worker.
 - Existing desktop/mobile/accessibility browser suite.
 
 ## Validation status
 
-The worker-import head `94e32f7` passed unit tests, Svelte/TypeScript checks, production build and the full desktop/mobile/accessibility suite. Additional fallback-parser validation, worker-error cleanup and transfer-buffer memory changes are newer than that successful run and require a fresh GitHub Actions run before acceptance. Physical Android low-memory testing has not been performed.
+The worker-import head `823db18` passed GitHub Actions run [#49065794650](https://github.com/leenusdarnal/MeshSpace/actions/runs/49065794650): 11 unit-test files / 73 tests passed; `svelte-check` reported 0 errors and 0 warnings; Chromium installation and the production build passed; the desktop/mobile/accessibility browser suite reported 9 passed and 1 skipped. The worker is emitted as a separate 172.03 kB uncompressed asset, loaded only when OBJ/STL import creates the worker. This is a bundle-size observation, not a representative-model performance benchmark. Physical Android low-memory testing has not been performed.
 
 ## Remaining Phase 8 work
 
 - Prove GLB/GLTF worker compatibility or retain the documented main-thread limitation with performance evidence.
-- Add deterministic worker crash, cancellation-during-parse and stale-result browser tests.
+- Add browser-level worker crash/recovery, cancellation-during-parse and stale-result race tests; current worker-error and cancellation cleanup coverage is unit-level.
 - Add broader malformed/oversized/compressed fixtures and recovery tests.
-- Review worker/decoder bundle sizes and representative model load performance.
+- Benchmark representative OBJ/STL models on desktop and mobile; current 172.03 kB figure is the uncompressed worker asset size only.
 - Run physical Android low-memory smoke tests and record device/browser/version evidence.
 - Review IndexedDB quota and cleanup behavior during failed/cancelled imports.
