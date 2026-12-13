@@ -910,7 +910,7 @@
     presetLoading = true;
     presetError = '';
     try {
-      const nextPresets = await loadPresetCatalog(fetch, base);
+      const nextPresets = await loadPresetCatalog(fetch, (path) => asset(path as AssetPath));
       if (!workspaceDestroyed) presets = nextPresets;
     } catch (cause) {
       if (!workspaceDestroyed) {
