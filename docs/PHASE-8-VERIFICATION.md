@@ -34,6 +34,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Merged PR #39 adds importer regressions for bufferViews beyond the embedded buffer, accessor data beyond a bufferView and sparse values outside their bufferView, with focused unit coverage for alignment, matrix padding and interleaved/sparse ranges.
 - Merged PR #40 adds sparse index-content checks for strictly increasing unsigned values within the accessor count, covering both GLB BIN chunks and self-contained GLTF data URIs.
 - The active implementation group adds accessor min/max shape, finiteness, component-range and min-to-max ordering checks, plus a GLB importer regression for inverted bounds.
+- Primitive regressions cover normalized/signed/non-scalar index accessors, invalid primitive modes, incomplete triangle draw counts and mismatched vertex attribute counts.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
@@ -58,7 +59,7 @@ PR [#38](https://github.com/leenusdarnal/MeshSpace/pull/38) later passed full ve
 
 - Prove GLB/GLTF worker compatibility or retain the documented main-thread limitation with performance evidence.
 - Add deterministic cancellation-during-a-real-long-running-parse coverage; current tests verify immediate termination of a pending worker and a superseding-import race.
-- Add broader malformed/oversized/compressed fixtures and recovery tests, plus accessor min/max consistency checks.
+- Add broader malformed/oversized/compressed fixtures and recovery tests, plus remaining format-specific semantic checks.
 - Benchmark representative OBJ/STL models on desktop and mobile; current 172.03 kB figure is the uncompressed worker asset size only.
 - Run physical Android low-memory smoke tests and record device/browser/version evidence.
 - Expand IndexedDB transaction-failure and cleanup coverage beyond quota rollback.
