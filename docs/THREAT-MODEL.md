@@ -21,7 +21,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 - Enforce a file extension allow-list, non-empty input and an 80 MB source-file limit before parsing.
 - Validate the GLB 2.0 header and JSON chunk, then reject external buffer and image URIs in both GLB and standalone GLTF before invoking Three.js loaders.
-- Preflight geometry complexity before invoking Three.js loaders: glTF accessor/primitive metadata, OBJ face triangulation and binary/ASCII STL triangle records are checked against limits of 1,000,000 vertices, 1,000,000 triangles, 5,000 glTF primitives and a 128 MiB estimated decoded geometry footprint.
+- Preflight geometry complexity before invoking Three.js loaders: glTF accessor/primitive metadata, OBJ face triangulation and binary/ASCII STL triangle records are checked against limits of 1,000,000 vertices, 1,000,000 triangles, 5,000 glTF primitives and a 128 MiB estimated decoded geometry footprint. Embedded PNG/JPEG image headers are checked before loader parsing, with an 8,192 px maximum dimension, 16,777,216 pixels per image, 24,000,000 aggregate pixels, 128 MiB estimated decoded texture memory and a 128-image ceiling. GLB buffer-view image ranges and data-URI payloads are bounds-checked.
 - Treat the geometry footprint as a conservative estimate, not exact browser/GPU accounting; reject invalid or non-finite geometry metadata.
 - Keep model files local and do not upload them.
 - Enforce the same extension and 80 MB size checks before saving in IndexedDB.
@@ -41,7 +41,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 ## Residual risks
 
-The source-size limit alone does not bound decoded resources. Pre-parse geometry budgets now reduce the risk from excessive vertex/triangle counts, but decoded image dimensions/texture memory are not yet budgeted, parsing still runs on the main thread, and estimated memory is not exact GPU accounting. A malicious but syntactically valid model may still consume excessive resources or trigger expensive parser work. The current application is not a sandbox against malicious parser inputs. Do not use it as a trusted CAD conversion service.
+The source-size and preflight budgets reduce resource-exhaustion risk but do not make parsing a sandbox. Texture checks inspect image headers before decoding; they do not prove that every compressed image payload is valid. Parsing still runs on the main thread, and resource estimates are not exact browser/GPU accounting. Worker isolation, cancellation, progress, malformed parser fixtures and physical low-memory mobile testing remain outstanding. A malicious but syntactically valid model may still trigger expensive parser work. Do not use MeshSpace as a trusted CAD conversion service.
 
 ## Review
 

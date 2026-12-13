@@ -114,6 +114,27 @@ describe('model file importer', () => {
     await expect(loadModelFile(file)).rejects.toThrow(/safe import limits.*vertices/i);
   });
 
+  it('rejects malformed embedded GLB texture data before invoking GLTFLoader', async () => {
+    const file = createTriangleGlb({
+      images: [{ uri: 'data:image/png;base64,AQID' }]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/invalid or truncated header/i);
+  });
+
+  it('rejects malformed embedded GLTF texture data during preflight', async () => {
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        images: [{ uri: 'data:image/png;base64,AQID' }],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'broken-texture.gltf',
+      { type: 'model/gltf+json' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/invalid or truncated header/i);
+  });
+
   it('parses OBJ quad faces as renderable triangles', async () => {
     const file = new File(
       ['v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'],

@@ -44,6 +44,12 @@ The initial scene uses a deterministic, generated reconstruction of the supplied
 
 The size limit is a guardrail, not a guarantee that every browser or device can parse a file of that size. Available memory and GPU limits vary. Treat imported model files as untrusted.
 
+## Embedded texture handling
+
+For GLB and self-contained GLTF imports, embedded PNG and JPEG image headers are inspected before invoking Three.js. MeshSpace checks image dimensions, per-image pixel counts, aggregate pixel count, image count and estimated RGBA texture memory including approximate mipmap overhead. GLB images stored in buffer views are checked against the referenced binary buffer bounds. External image URLs remain rejected. These are conservative preflight limits, not exact GPU memory accounting; the browser decoder and renderer may use additional memory.
+
+Current preflight ceilings: 8,192 pixels per dimension; 16,777,216 pixels per image; 24,000,000 pixels total; 128 MiB estimated decoded texture memory; 128 embedded images. Embedded formats other than PNG and JPEG are rejected by this preflight and should be converted to a supported format.
+
 ## Recommended interchange
 
 Use self-contained GLB when possible. It packages scene resources into a single file, preserves PBR material data and avoids separate .bin, .mtl or texture sidecars.
