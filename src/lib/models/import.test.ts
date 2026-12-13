@@ -15,8 +15,25 @@ function padToFour(bytes: Uint8Array, padding: number): Uint8Array {
 function createTriangleGlb(
   overrides: {
     buffers?: Array<{ byteLength: number; uri?: string }>;
+    bufferViews?: Array<{
+      buffer?: number;
+      byteOffset?: number;
+      byteLength: number;
+      byteStride?: number;
+    }>;
     images?: Array<{ uri?: string }>;
-    accessors?: Array<{ count: number; componentType: number; type: string }>;
+    accessors?: Array<{
+      bufferView?: number;
+      byteOffset?: number;
+      count: number;
+      componentType: number;
+      type: string;
+      sparse?: {
+        count?: number;
+        indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
+        values?: { bufferView?: number; byteOffset?: number };
+      };
+    }>;
   } = {}
 ): File {
   const binary = new ArrayBuffer(44);
@@ -122,6 +139,43 @@ describe('model file importer', () => {
   it('rejects GLB buffers that exceed the permitted three-byte padding', async () => {
     const file = createTriangleGlb({ buffers: [{ byteLength: 40 }] });
     await expect(loadModelFile(file)).rejects.toThrow(/truncated or invalid embedded buffer/i);
+  });
+
+  it('rejects a GLB buffer view that extends beyond the embedded buffer', async () => {
+    const file = createTriangleGlb({
+      bufferViews: [{ buffer: 0, byteOffset: 43, byteLength: 2 }]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/out-of-bounds embedded buffer range/i);
+  });
+
+  it('rejects a GLB accessor whose strided data extends beyond its buffer view', async () => {
+    const file = createTriangleGlb({
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5123, type: 'SCALAR' },
+        { bufferView: 1, byteOffset: 8, count: 3, componentType: 5126, type: 'VEC3' }
+      ]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/out-of-bounds embedded buffer range/i);
+  });
+
+  it('rejects sparse GLB accessor values that extend beyond their buffer view', async () => {
+    const file = createTriangleGlb({
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5123, type: 'SCALAR' },
+        {
+          bufferView: 1,
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: {
+            count: 1,
+            indices: { bufferView: 0, componentType: 5123 },
+            values: { bufferView: 1, byteOffset: 35 }
+          }
+        }
+      ]
+    });
+    await expect(loadModelFile(file)).rejects.toThrow(/out-of-bounds embedded buffer range/i);
   });
 
   it('rejects an embedded GLTF data buffer shorter than its declared byteLength', async () => {

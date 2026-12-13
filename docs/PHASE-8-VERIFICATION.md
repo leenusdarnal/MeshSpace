@@ -6,6 +6,7 @@
 - Reject external GLTF buffers and image resources.
 - Preflight GLB/GLTF geometry metadata, embedded buffer lengths and PNG/JPEG texture headers.
 - Check embedded GLTF data-URI buffer payload lengths against declared byte lengths; validate GLB BIN chunk presence, size and permitted padding before loader parsing.
+- Validate every glTF bufferView against its declared embedded buffer, then check accessor byte alignment, element ranges, interleaved strides and sparse index/value payload ranges before loader parsing.
 - Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
 - Inspect GLB image buffer views using bounded byte ranges.
 - Parse OBJ and STL in a dedicated module worker when Worker is available; use an explicit synchronous fallback only when the API is unavailable.
@@ -30,6 +31,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 
 - Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
 - Importer regressions reject GLB BIN chunks shorter than declared buffers, excessive BIN padding and truncated GLTF data-URI buffers before loader parsing.
+- PR #39 adds importer regressions for bufferViews beyond the embedded buffer, accessor data beyond a bufferView and sparse values outside their bufferView, with focused unit coverage for alignment, matrix padding and interleaved/sparse ranges.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
@@ -47,6 +49,8 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 The merged worker-import implementation passed GitHub Actions run [#49066666589](https://github.com/leenusdarnal/MeshSpace/actions/runs/49066666589), including the unit/type verification, Chromium installation, production build and desktop/mobile/accessibility browser suite. This run includes the IndexedDB quota-handling follow-up in addition to worker parsing, error recovery and superseding-import race coverage.
 
 The merged main commit then passed verification run [#49067834824](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834824), and GitHub Pages deployment run [#49067834850](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834850) completed successfully. These are hosted browser/build checks; physical Android low-memory testing has not been performed.
+
+PR [#38](https://github.com/leenusdarnal/MeshSpace/pull/38) later passed full verification run [#49089183302](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089183302). Its merge commit passed main verification run [#49089506654](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506654), and GitHub Pages deployment run [#49089506640](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506640) completed successfully. PR #39's code head `38bad3850293194428d9f361393fd0f9b375f3d7` completed full verification run [#49090471445](https://github.com/leenusdarnal/MeshSpace/actions/runs/49090471445), including catalog validation, unit/type checks, production build, Chromium desktop/mobile/accessibility tests and responsive screenshot upload. The PR awaits merge; physical Android low-memory verification remains outstanding.
 
 ## Remaining Phase 8 work
 

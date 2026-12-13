@@ -1,0 +1,228 @@
+export interface GltfBufferRangeDocument {
+  buffers?: Array<{ byteLength?: number }>;
+  bufferViews?: Array<{
+    buffer?: number;
+    byteOffset?: number;
+    byteLength?: number;
+    byteStride?: number;
+  }>;
+  accessors?: Array<{
+    bufferView?: number;
+    byteOffset?: number;
+    count?: number;
+    componentType?: number;
+    type?: string;
+    sparse?: {
+      count?: number;
+      indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
+      values?: { bufferView?: number; byteOffset?: number };
+    };
+  }>;
+  meshes?: Array<{
+    primitives?: Array<{ attributes?: Record<string, number>; indices?: number }>;
+  }>;
+}
+
+const COMPONENT_BYTES: Record<number, number> = {
+  5120: 1,
+  5121: 1,
+  5122: 2,
+  5123: 2,
+  5125: 4,
+  5126: 4
+};
+
+const TYPE_SHAPES: Record<string, { rows: number; columns: number }> = {
+  SCALAR: { rows: 1, columns: 1 },
+  VEC2: { rows: 2, columns: 1 },
+  VEC3: { rows: 3, columns: 1 },
+  VEC4: { rows: 4, columns: 1 },
+  MAT2: { rows: 2, columns: 2 },
+  MAT3: { rows: 3, columns: 3 },
+  MAT4: { rows: 4, columns: 4 }
+};
+
+function isSafeIndex(value: unknown, length: number): value is number {
+  return Number.isSafeInteger(value) && typeof value === 'number' && value >= 0 && value < length;
+}
+
+function isSafeNonNegativeInteger(value: unknown): value is number {
+  return Number.isSafeInteger(value) && typeof value === 'number' && value >= 0;
+}
+
+function invalidRange(): Error {
+  return new Error('This model contains invalid or out-of-bounds embedded buffer range metadata.');
+}
+
+function accessorElementByteLength(componentBytes: number, type: string): number {
+  const shape = TYPE_SHAPES[type];
+  if (!shape) throw invalidRange();
+
+  // glTF matrix columns are individually aligned to four-byte boundaries.
+  const columnBytes = shape.rows * componentBytes;
+  const alignedColumnBytes = type.startsWith('MAT')
+    ? Math.ceil(columnBytes / 4) * 4
+    : columnBytes;
+  const byteLength = alignedColumnBytes * shape.columns;
+  if (!Number.isSafeInteger(byteLength)) throw invalidRange();
+  return byteLength;
+}
+
+export function validateGltfBufferRanges(document: GltfBufferRangeDocument): void {
+  const buffers = document.buffers ?? [];
+  const bufferViews = document.bufferViews ?? [];
+  const accessors = document.accessors ?? [];
+
+  for (const bufferView of bufferViews) {
+    const bufferIndex = bufferView.buffer;
+    if (!isSafeIndex(bufferIndex, buffers.length)) throw invalidRange();
+
+    const bufferLength = buffers[bufferIndex]?.byteLength;
+    const viewOffset = bufferView.byteOffset === undefined ? 0 : bufferView.byteOffset;
+    const viewLength = bufferView.byteLength;
+    const viewEnd = viewOffset + (viewLength ?? 0);
+
+    if (
+      !isSafeNonNegativeInteger(bufferLength) ||
+      !isSafeNonNegativeInteger(viewOffset) ||
+      !isSafeNonNegativeInteger(viewLength) ||
+      viewLength === 0 ||
+      !Number.isSafeInteger(viewEnd) ||
+      viewEnd > bufferLength
+    ) {
+      throw invalidRange();
+    }
+
+    const stride = bufferView.byteStride;
+    if (
+      stride !== undefined &&
+      (!Number.isSafeInteger(stride) || stride < 4 || stride > 252 || stride % 4 !== 0)
+    ) {
+      throw invalidRange();
+    }
+  }
+
+  const validateViewPayload = (
+    viewIndex: number | undefined,
+    byteOffset: number | undefined,
+    byteLength: number,
+    alignment: number,
+    componentAlignment: number,
+    allowStride: boolean
+  ): void => {
+    if (!isSafeIndex(viewIndex, bufferViews.length)) throw invalidRange();
+    const view = bufferViews[viewIndex];
+    if (!view) throw invalidRange();
+
+    const offset = byteOffset === undefined ? 0 : byteOffset;
+    const viewOffset = view.byteOffset === undefined ? 0 : view.byteOffset;
+    if (
+      !isSafeNonNegativeInteger(offset) ||
+      !Number.isSafeInteger(offset + byteLength) ||
+      offset + byteLength > (view.byteLength ?? 0) ||
+      (view.byteStride !== undefined && !allowStride) ||
+      viewOffset % componentAlignment !== 0 ||
+      offset % componentAlignment !== 0 ||
+      (viewOffset + offset) % alignment !== 0
+    ) {
+      throw invalidRange();
+    }
+  };
+
+  for (const accessor of accessors) {
+    const count = accessor.count;
+    const componentBytes = COMPONENT_BYTES[accessor.componentType ?? -1];
+    const type = accessor.type ?? '';
+    const elementBytes = componentBytes === undefined
+      ? undefined
+      : accessorElementByteLength(componentBytes, type);
+    const offset = accessor.byteOffset === undefined ? 0 : accessor.byteOffset;
+
+    if (
+      !Number.isSafeInteger(count) ||
+      (count ?? 0) < 1 ||
+      componentBytes === undefined ||
+      elementBytes === undefined ||
+      !isSafeNonNegativeInteger(offset)
+    ) {
+      throw invalidRange();
+    }
+
+    if (accessor.bufferView !== undefined) {
+      if (!isSafeIndex(accessor.bufferView, bufferViews.length)) throw invalidRange();
+      const view = bufferViews[accessor.bufferView];
+      if (!view) throw invalidRange();
+      const stride = view.byteStride ?? elementBytes;
+      const alignment = type.startsWith('MAT') ? 4 : componentBytes;
+      const payloadLength = (count! - 1) * stride + elementBytes;
+      if (!Number.isSafeInteger(payloadLength) || stride < elementBytes || stride % componentBytes !== 0) {
+        throw invalidRange();
+      }
+      validateViewPayload(
+        accessor.bufferView,
+        offset,
+        payloadLength,
+        alignment,
+        componentBytes,
+        true
+      );
+    } else if (accessor.byteOffset !== undefined) {
+      throw invalidRange();
+    }
+
+    const sparse = accessor.sparse;
+    if (sparse !== undefined) {
+      const sparseCount = sparse.count;
+      const indices = sparse.indices;
+      const values = sparse.values;
+      const indexBytes = COMPONENT_BYTES[indices?.componentType ?? -1];
+      if (
+        !Number.isSafeInteger(sparseCount) ||
+        (sparseCount ?? 0) < 1 ||
+        (sparseCount ?? 0) > count! ||
+        ![5121, 5123, 5125].includes(indices?.componentType ?? -1) ||
+        !indices ||
+        !values
+      ) {
+        throw invalidRange();
+      }
+
+      validateViewPayload(
+        indices.bufferView,
+        indices.byteOffset,
+        sparseCount! * indexBytes!,
+        indexBytes!,
+        indexBytes!,
+        false
+      );
+      const valueAlignment = type.startsWith('MAT') ? 4 : componentBytes;
+      validateViewPayload(
+        values.bufferView,
+        values.byteOffset,
+        sparseCount! * elementBytes,
+        valueAlignment,
+        componentBytes,
+        false
+      );
+    }
+  }
+
+  for (const mesh of document.meshes ?? []) {
+    for (const primitive of mesh.primitives ?? []) {
+      const accessorIndices = [
+        ...Object.values(primitive.attributes ?? {}),
+        ...(primitive.indices === undefined ? [] : [primitive.indices])
+      ];
+      if (accessorIndices.some((index) => !isSafeIndex(index, accessors.length))) {
+        throw invalidRange();
+      }
+      if (primitive.indices !== undefined) {
+        const indexAccessor = accessors[primitive.indices];
+        const indexView = indexAccessor?.bufferView === undefined
+          ? undefined
+          : bufferViews[indexAccessor.bufferView];
+        if (indexView?.byteStride !== undefined) throw invalidRange();
+      }
+    }
+  }
+}
