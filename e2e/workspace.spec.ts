@@ -78,7 +78,7 @@ test.describe('MeshSpace workspace', () => {
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');
-    await expect(page.getByRole('heading', { level: 1, name: 'Your 3D workspace' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '3D model viewer' })).toBeVisible();
     await expect(page.getByTestId('active-model-name')).toBeVisible();
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     await expect(viewport).toBeVisible();
