@@ -86,6 +86,15 @@ describe('model geometry resource budgets', () => {
     ).toThrow(/invalid sparse geometry metadata/i);
   });
 
+  it('rejects an accessor with a missing component type', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{ count: 3, type: 'VEC3' }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/unsupported accessor metadata/i);
+  });
+
   it('rejects unknown accessor component and shape metadata instead of underestimating it', () => {
     expect(() =>
       estimateGltfGeometryBudget({
