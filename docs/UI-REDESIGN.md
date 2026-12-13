@@ -39,3 +39,43 @@ Camera presets, auto rotation, reset, fullscreen, image export, measurement, cli
 ## Verification boundary
 
 Code and CI checks do not constitute visual approval. Compare deployed before/after at matching mobile (390px) and desktop widths; report unavailable physical-device or screen-reader checks.
+
+## Extended visual direction — December 2026
+
+The existing graphite/violet studio remains the visual foundation. The following refinements extend the design without replacing the workspace architecture or changing model/import behavior.
+
+### Appearance system
+- Provide **Light**, **Dark** and **System** choices. Persist an explicit user choice locally; System follows the operating-system preference until the user chooses an override.
+- Apply theme tokens consistently to the app shell, header, panel navigation, catalogue cards, forms, empty states, inspector and feedback states.
+- Keep the 3D viewport/studio backdrop dark in both themes initially, so model lighting and material presentation remain predictable. Review this decision during visual QA rather than assuming the entire canvas must invert.
+- Verify text, muted text, borders, focus indicators, disabled states, selected states and status colours in both themes.
+
+### Preset catalogue
+- Offer a compact, thumbnail-led catalogue that reduces repeated vertical card height.
+- Add category filtering, sorting and a clear search affordance; preserve the existing search-by-name/description/category behavior.
+- Provide grid and list presentation where useful, with a preference for a responsive grid on wider screens and a compact list option on phones.
+- Each preset card should communicate model name, category and useful file/licence metadata without repeating multiple prominent actions.
+- Keep **Open preset** and **Save offline / Remove offline** distinct, accessible actions; offline state must remain truthful and must not imply that opening a preset automatically saves it.
+
+### Viewer and tool controls
+- Keep the model canvas dominant and avoid placing multiple competing panels over it.
+- Group camera/view actions separately from model tools and export actions.
+- On narrow screens, present secondary tools in one predictable collapsible tray/bottom sheet; only one measurement or clipping panel should compete for the available viewport space at a time.
+- Preserve camera presets, reset, fullscreen, measurement, clipping, export, mesh visibility and keyboard access.
+
+### My Models library
+- Make the device-local nature of personal files explicit.
+- Use consistent model rows/cards with filename, format, file size when available, and clear open/remove actions.
+- Distinguish personal models from public presets and never upload personal model bytes.
+
+### Motion and navigation
+- Use short, purposeful transitions for panel changes, catalogue filtering and expandable tool groups.
+- Respect `prefers-reduced-motion`; no essential information or action may depend on animation.
+- Keep Explore / My models / Inspect navigation stable and reachable without obscuring the viewer on mobile.
+
+### Responsive evidence rules
+- Test native responsive widths at 390px, 768px, 1440px and 1728px.
+- Treat browser desktop-site mode on a phone as a separate compatibility check, not as evidence of the native mobile breakpoint.
+- Capture catalogue, My Models, Inspect, light theme, dark theme and active measurement/clipping states at representative widths.
+- Record any state not captured or manually reviewed as pending; do not infer visual approval from a successful build or automated test alone.
+
