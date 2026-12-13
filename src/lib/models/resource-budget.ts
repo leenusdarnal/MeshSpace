@@ -116,7 +116,7 @@ export function enforceGeometryBudget(budget: GeometryBudget): GeometryBudget {
     budget.triangleCount,
     budget.primitiveCount,
     budget.estimatedBytes
-  ].some((value) => !Number.isFinite(value) || value < 0);
+  ].some((value) => !Number.isSafeInteger(value) || value < 0);
 
   if (invalid) {
     throw new Error('This model contains invalid geometry metadata.');

@@ -147,6 +147,16 @@ describe('model geometry resource budgets', () => {
     });
   });
 
+  it('rejects fractional and unsafe-integer budget values', () => {
+    for (const invalid of [
+      { vertexCount: 1.5, triangleCount: 0, primitiveCount: 0, estimatedBytes: 0 },
+      { vertexCount: 0, triangleCount: Number.MAX_SAFE_INTEGER + 1, primitiveCount: 0, estimatedBytes: 0 },
+      { vertexCount: 0, triangleCount: 0, primitiveCount: 0, estimatedBytes: 1.25 }
+    ]) {
+      expect(() => enforceGeometryBudget(invalid)).toThrow(/invalid geometry metadata/i);
+    }
+  });
+
   it('rejects invalid and over-limit budget values', () => {
     expect(() =>
       enforceGeometryBudget({
