@@ -66,4 +66,6 @@ PR #48 cleared the bound viewport reactivity warning and four unused CSS selecto
 
 PR #49's post-merge Pages deployment [#49101879813](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101879813) also completed successfully. The corresponding post-merge main verification [#49101879788](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101879788) was still running when this evidence was recorded.
 
+PR #58's skinned-model resource disposal passed full PR verification [#49119383086](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119383086). Its merge commit `0c9f350922c2a81b7e7501656312916b75550062` passed post-merge main verification [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) and GitHub Pages deployment [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004).
+
 Physical Android PWA installation, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
