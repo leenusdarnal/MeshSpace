@@ -7,6 +7,7 @@
   import ViewerCanvas from '../lib/components/ViewerCanvas.svelte';
   import MeasurementPanel from '../lib/components/MeasurementPanel.svelte';
   import ClippingPanel from '../lib/components/ClippingPanel.svelte';
+  import PresetModelBrowser from '../lib/components/PresetModelBrowser.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -1325,77 +1326,24 @@
       </div>
 
       <aside class="flex w-full min-w-0 flex-col gap-4">
-        <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="preset-models-heading">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Public catalogue</p>
-            <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] tabular-nums text-[#aaa6b7]">{presets.length} presets</span>
-          </div>
-          <h2 id="preset-models-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Preset models</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]">Reviewed public models maintained in this repository. They stay separate from your private uploads.</p>
-          {#if presets.length > 0}
-            <label class="mt-4 block">
-              <span class="sr-only">Search preset models</span>
-              <input bind:value={presetSearch} type="search" placeholder="Search presets…" aria-label="Search preset models" class="min-h-10 w-full rounded-xl border border-white/10 bg-[#101114] px-3 text-xs text-white placeholder:text-[#6f6b78] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]" />
-            </label>
-          {/if}
-          {#if presetLoading}
-            <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]" role="status">Loading the public model catalogue…</p>
-          {:else if presetError}
-            <div class="mt-4 rounded-xl border border-[#ff9e9e33] bg-[#ff9e9e0b] p-3" role="alert">
-              <p class="text-xs leading-5 text-[#ffb2b2]">{presetError}</p>
-              <button type="button" onclick={() => void refreshPresets()} class="mt-3 min-h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-[#e8e5ef] hover:bg-white/10">Retry</button>
-            </div>
-          {:else if presets.length === 0}
-            <div class="mt-4 rounded-xl border border-dashed border-white/10 bg-white/[.02] p-4">
-              <div class="grid size-10 place-items-center rounded-xl bg-[#b6a4ff18] text-[#d2c8ff]" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg>
-              </div>
-              <p class="mt-3 text-sm font-semibold text-[#e8e5ef]">The public catalogue is ready for its first models.</p>
-              <p class="mt-2 text-xs leading-5 text-[#aaa6b7]">No community-reviewed presets have been added yet. Your own imports remain private in My models below.</p>
-              <a href="https://github.com/leenusdarnal/MeshSpace/blob/main/docs/MODEL-CONTRIBUTIONS.md" target="_blank" rel="noreferrer" class="mt-3 inline-flex min-h-10 items-center text-xs font-semibold text-[#cfc4ff] underline decoration-[#cfc4ff66] underline-offset-4 hover:text-white">Read how to contribute a model ↗</a>
-            </div>
-          {:else if presets.filter((preset) => `${preset.name} ${preset.description} ${preset.category}`.toLowerCase().includes(presetSearch.trim().toLowerCase())).length === 0}
-            <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]">No presets match “{presetSearch}”. Try another search.</p>
-          {:else}
-            <ul class="mt-4 space-y-2">
-              {#each presets.filter((preset) => `${preset.name} ${preset.description} ${preset.category}`.toLowerCase().includes(presetSearch.trim().toLowerCase())) as preset (preset.id)}
-                <li class="rounded-xl border border-white/[.07] bg-white/[.025] p-3">
-                  <div class="flex items-start gap-3">
-                    {#if preset.previewUrl}
-                      <img src={preset.previewUrl} alt="" loading="lazy" class="size-14 shrink-0 rounded-lg border border-white/10 bg-[#101114] object-cover" />
-                    {:else}
-                      <div class="grid size-14 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#101114] text-[#c0b1ff]" aria-hidden="true">◇</div>
-                    {/if}
-                    <div class="min-w-0 flex-1">
-                      <h3 class="truncate text-xs font-semibold text-[#e8e5ef]">{preset.name}</h3>
-                      <p class="mt-1 line-clamp-2 text-[10px] leading-4 text-[#aaa6b7]">{preset.description}</p>
-                      <p class="mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
-                    </div>
-                  </div>
-                  <div class="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" onclick={() => void loadPreset(preset)} disabled={!isReady || isImporting || presetCacheBusyId !== null} class="flex min-h-10 items-center justify-center rounded-lg bg-[#c0b1ff] px-2 text-[11px] font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50">Open preset</button>
-                    {#if offlinePresetIds.includes(preset.id)}
-                      <button type="button" onclick={() => void removePresetFromOffline(preset)} disabled={isImporting || presetCacheBusyId !== null} class="min-h-10 rounded-lg border border-[#83d8a855] px-2 text-[11px] font-semibold text-[#a5e5be] transition hover:bg-[#83d8a814] disabled:cursor-not-allowed disabled:opacity-50">{presetCacheBusyId === preset.id && presetCacheBusyAction === 'remove' ? 'Removing…' : 'Remove offline'}</button>
-                    {:else}
-                      <button type="button" onclick={() => void savePresetForOffline(preset)} disabled={isImporting || presetCacheBusyId !== null} class="min-h-10 rounded-lg border border-white/15 px-2 text-[11px] font-semibold text-[#d7d2e4] transition hover:bg-white/[.06] disabled:cursor-not-allowed disabled:opacity-50">{presetCacheBusyId === preset.id && presetCacheBusyAction === 'save' ? 'Saving…' : 'Save offline'}</button>
-                    {/if}
-                  </div>
-                  {#if offlinePresetIds.includes(preset.id)}
-                    <p class="mt-2 text-[9px] text-[#9bdcb1]">Saved on this device for offline viewing</p>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          {#if activePreset}
-            <div class="mt-4 border-t border-white/[.07] pt-3" aria-label="Selected preset attribution">
-              <p class="text-[9px] font-semibold uppercase tracking-[.14em] text-[#a99bdf]">Selected preset · attribution</p>
-              <p class="mt-2 text-[11px] font-semibold text-[#e8e5ef]">{activePreset.creator} · {activePreset.license}</p>
-              <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">{activePreset.attribution}</p>
-              <a href={activePreset.sourceUrl} target="_blank" rel="noreferrer" class="mt-2 inline-flex min-h-9 items-center text-[10px] font-semibold text-[#cfc4ff] underline underline-offset-4">View original source ↗</a>
-            </div>
-          {/if}
-        </section>
+        <PresetModelBrowser
+          presets={presets}
+          loading={presetLoading}
+          error={presetError}
+          search={presetSearch}
+          activePreset={activePreset}
+          offlinePresetIds={offlinePresetIds}
+          cacheBusyId={presetCacheBusyId}
+          cacheBusyAction={presetCacheBusyAction}
+          isReady={isReady}
+          isImporting={isImporting}
+          formatBytes={formatBytes}
+          onSearchChange={(value) => (presetSearch = value)}
+          onRetry={() => void refreshPresets()}
+          onOpen={(preset) => void loadPreset(preset)}
+          onSaveOffline={(preset) => void savePresetForOffline(preset)}
+          onRemoveOffline={(preset) => void removePresetFromOffline(preset)}
+        />
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Sample designs</p>
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Explore sample designs.</h2>
