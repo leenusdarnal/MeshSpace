@@ -116,6 +116,29 @@ describe('curated preset offline cache', () => {
     expect(memory.entries.size).toBe(0);
   });
 
+  it('does not write a preset when the download is aborted before it completes', async () => {
+    const bytes = createGlb();
+    const preset = createPreset(bytes);
+    const memory = createMemoryCache();
+    const controller = new AbortController();
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.signal).toBe(controller.signal);
+      controller.abort();
+      return new Response(bytes);
+    });
+
+    await expect(savePresetOffline(preset, {
+      cacheStorage: memory.storage,
+      fetcher,
+      baseUrl: 'https://meshspace.example/',
+      signal: controller.signal
+    })).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(memory.cache.put).not.toHaveBeenCalled();
+    expect(memory.entries.size).toBe(0);
+  });
+
   it('rejects malformed GLB bytes before writing them to Cache Storage', async () => {
     const malformed = new ArrayBuffer(32);
     const preset = createPreset(malformed);
