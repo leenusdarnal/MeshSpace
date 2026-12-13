@@ -90,7 +90,7 @@ describe('curated preset catalog', () => {
 
   it('reports catalog HTTP failures clearly', async () => {
     const fetcher = vi.fn(async () => new Response(null, { status: 503 }));
-    await expect(loadPresetCatalog(fetcher, '/MeshSpace')).rejects.toThrow(/HTTP 503/);
+    await expect(loadPresetCatalog(fetcher, (path) => `/MeshSpace/${path}`)).rejects.toThrow(/HTTP 503/);
   });
 
   it('reports malformed JSON clearly', async () => {
