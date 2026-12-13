@@ -1663,6 +1663,20 @@
       flex: none;
       border-radius: 14px;
     }
+    .viewer-tool-sheet-content button,
+    .viewer-tool-sheet-content select,
+    .viewer-tool-sheet-content input[type="range"] {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 639px) and (max-height: 700px) {
+    .viewer-tool-sheet {
+      bottom: 64px;
+      max-height: min(24dvh, 160px);
+    }
+    .viewer-tool-sheet-content {
+      max-height: min(16dvh, 108px);
+    }
   }
   .design-option { display:flex; width:100%; min-width:0; min-height:64px; align-items:center; gap:.7rem; border:1px solid #ffffff12; border-radius:12px; padding:.7rem; text-align:left; transition:background 160ms ease,border-color 160ms ease; }
   .design-option:hover { background:#ffffff08; }
