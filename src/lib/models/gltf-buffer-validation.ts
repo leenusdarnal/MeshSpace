@@ -107,6 +107,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     byteOffset: number | undefined,
     byteLength: number,
     alignment: number,
+    componentAlignment: number,
     allowStride: boolean
   ): void => {
     if (!isSafeIndex(viewIndex, bufferViews.length)) throw invalidRange();
@@ -114,12 +115,14 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     if (!view) throw invalidRange();
 
     const offset = byteOffset === undefined ? 0 : byteOffset;
-    const viewOffset = view.byteOffset ?? 0;
+    const viewOffset = view.byteOffset === undefined ? 0 : view.byteOffset;
     if (
       !isSafeNonNegativeInteger(offset) ||
       !Number.isSafeInteger(offset + byteLength) ||
       offset + byteLength > (view.byteLength ?? 0) ||
       (view.byteStride !== undefined && !allowStride) ||
+      viewOffset % componentAlignment !== 0 ||
+      offset % componentAlignment !== 0 ||
       (viewOffset + offset) % alignment !== 0
     ) {
       throw invalidRange();
@@ -155,8 +158,15 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       if (!Number.isSafeInteger(payloadLength) || stride < elementBytes || stride % componentBytes !== 0) {
         throw invalidRange();
       }
-      validateViewPayload(accessor.bufferView, offset, payloadLength, alignment, true);
-    } else if (offset !== 0) {
+      validateViewPayload(
+        accessor.bufferView,
+        offset,
+        payloadLength,
+        alignment,
+        componentBytes,
+        true
+      );
+    } else if (accessor.byteOffset !== undefined) {
       throw invalidRange();
     }
 
@@ -182,6 +192,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
         indices.byteOffset,
         sparseCount! * indexBytes!,
         indexBytes!,
+        indexBytes!,
         false
       );
       const valueAlignment = type.startsWith('MAT') ? 4 : componentBytes;
@@ -190,6 +201,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
         values.byteOffset,
         sparseCount! * elementBytes,
         valueAlignment,
+        componentBytes,
         false
       );
     }
