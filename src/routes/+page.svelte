@@ -12,6 +12,7 @@
   import {
     getPresetBytes,
     isPresetSavedOffline,
+    prunePresetCache,
     removePresetOffline,
     savePresetOffline
   } from '../lib/models/preset-cache';
@@ -982,6 +983,11 @@
   }
 
   async function refreshOfflinePresetStates(items: PresetModel[] = presets) {
+    try {
+      await prunePresetCache(items);
+    } catch {
+      // Online preset viewing remains available even when Cache Storage is unavailable.
+    }
     const states = await Promise.all(items.map(async (preset) => {
       try {
         return (await isPresetSavedOffline(preset)) ? preset.id : null;
