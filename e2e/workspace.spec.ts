@@ -565,6 +565,9 @@ test.describe('MeshSpace workspace', () => {
       mimeType: 'text/plain',
       buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')
     });
+    const importStatus = page.getByRole('status');
+    await expect(importStatus).toHaveAttribute('aria-busy', 'true');
+    await expect(importStatus).toContainText('Import stages are shown without inventing a percentage.');
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceWorkerCount?: number }).__meshspaceWorkerCount
