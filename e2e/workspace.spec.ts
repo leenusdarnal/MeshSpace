@@ -171,6 +171,39 @@ test.describe('MeshSpace workspace', () => {
     await context.setOffline(false);
   });
 
+  test('saves a preset offline, reopens it without network, and removes the cached copy', async ({ page, context }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save offline' }).click();
+    await expect(page.getByRole('button', { name: 'Remove offline' })).toBeVisible();
+    await expect(page.getByText(/saved for offline viewing on this device/i)).toBeVisible();
+
+    // Remove the network route after the explicit save; opening now must use Cache Storage.
+    await page.unroute('**/models/sample-cube/model.glb');
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Open preset' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalog Cube' })).toBeVisible();
+    await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
+    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove offline' }).click();
+    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
+    await context.setOffline(false);
+  });
+
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
     await page.goto('./');
     const top = page.getByRole('button', { name: 'Top', exact: true });
