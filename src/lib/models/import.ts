@@ -10,6 +10,7 @@ import {
   estimateStlGeometryBudget
 } from './resource-budget';
 import { decodeDataUriRange, estimateGltfTextureBudget, getDataUriByteLength } from './texture-budget';
+import { validateGltfBufferRanges } from './gltf-buffer-validation';
 import type {
   WorkerMeshData,
   WorkerModelFormat,
@@ -23,13 +24,24 @@ const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 type GltfDocument = {
   asset?: { version?: string };
   buffers?: Array<{ uri?: string; byteLength?: number }>;
-  bufferViews?: Array<{ buffer?: number; byteOffset?: number; byteLength?: number }>;
+  bufferViews?: Array<{
+    buffer?: number;
+    byteOffset?: number;
+    byteLength?: number;
+    byteStride?: number;
+  }>;
   images?: Array<{ uri?: string; bufferView?: number; mimeType?: string }>;
   accessors?: Array<{
+    bufferView?: number;
+    byteOffset?: number;
     count?: number;
     componentType?: number;
     type?: string;
-    sparse?: { count?: number; indices?: { componentType?: number } };
+    sparse?: {
+      count?: number;
+      indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
+      values?: { bufferView?: number; byteOffset?: number };
+    };
   }>;
   meshes?: Array<{
     primitives?: Array<{
@@ -136,6 +148,7 @@ function ensureSelfContainedGltf(text: string): GltfDocument {
   validateEmbeddedBufferLengths(document, (_index, buffer) =>
     typeof buffer.uri === 'string' ? getDataUriByteLength(buffer.uri) : undefined
   );
+  validateGltfBufferRanges(document);
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
@@ -214,6 +227,7 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
       buffer.uri === undefined && index === 0 ? binaryChunk?.byteLength : undefined,
     true
   );
+  validateGltfBufferRanges(document);
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
