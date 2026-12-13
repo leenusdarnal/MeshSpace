@@ -7,7 +7,9 @@ import {
   estimateGltfGeometryBudget,
   estimateObjGeometryBudget,
   estimateStlGeometryBudget
-} from './resource-budget';\nimport { decodeDataUriBytes, estimateGltfTextureBudget } from './texture-budget';\n
+} from './resource-budget';
+import { decodeDataUriBytes, estimateGltfTextureBudget } from './texture-budget';
+
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
@@ -87,7 +89,8 @@ function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array)
     return undefined;
   });
 }
-\nfunction parseGltfDocument(text: string): GltfDocument {
+
+function parseGltfDocument(text: string): GltfDocument {
   try {
     return JSON.parse(text) as GltfDocument;
   } catch {
