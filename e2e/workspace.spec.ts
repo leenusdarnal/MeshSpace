@@ -99,7 +99,7 @@ test.describe('MeshSpace workspace', () => {
       (window as Window & { __meshspaceWorkerStarted?: boolean }).__meshspaceWorkerStarted
     )).toBe(true);
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByText('2', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Triangles', { exact: true }).locator('..')).toContainText('2');
   });
 
   test('keeps the active model when an imported file fails validation', async ({ page }) => {
