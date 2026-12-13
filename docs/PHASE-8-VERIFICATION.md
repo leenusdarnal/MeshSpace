@@ -31,12 +31,13 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 
 - Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
 - Importer regressions reject GLB BIN chunks shorter than declared buffers, excessive BIN padding and truncated GLTF data-URI buffers before loader parsing.
-- PR #39 adds importer regressions for bufferViews beyond the embedded buffer, accessor data beyond a bufferView and sparse values outside their bufferView, with focused unit coverage for alignment, matrix padding and interleaved/sparse ranges.
+- Merged PR #39 adds importer regressions for bufferViews beyond the embedded buffer, accessor data beyond a bufferView and sparse values outside their bufferView, with focused unit coverage for alignment, matrix padding and interleaved/sparse ranges.
+- PR #40 adds sparse index-content checks for strictly increasing unsigned values within the accessor count, covering both GLB BIN chunks and self-contained GLTF data URIs.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
 - IndexedDB save and delete transaction-abort tests that verify rollback and subsequent reads.
-- Current PR adds list/get read-transaction abort recovery tests, verifying failed reads reject and later reads still return persisted data.
+- Merged PR #37 adds list/get read-transaction abort recovery tests, verifying failed reads reject and later reads still return persisted data.
 - Browser test that verifies OBJ import creates a module worker.
 - Browser test that verifies invalid import leaves the existing model visible.
 - Browser test that injects a worker error event and verifies cleanup plus preservation of the active model.
@@ -50,13 +51,13 @@ The merged worker-import implementation passed GitHub Actions run [#49066666589]
 
 The merged main commit then passed verification run [#49067834824](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834824), and GitHub Pages deployment run [#49067834850](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834850) completed successfully. These are hosted browser/build checks; physical Android low-memory testing has not been performed.
 
-PR [#38](https://github.com/leenusdarnal/MeshSpace/pull/38) later passed full verification run [#49089183302](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089183302). Its merge commit passed main verification run [#49089506654](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506654), and GitHub Pages deployment run [#49089506640](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506640) completed successfully. PR #39's code head `38bad3850293194428d9f361393fd0f9b375f3d7` completed full verification run [#49090471445](https://github.com/leenusdarnal/MeshSpace/actions/runs/49090471445), including catalog validation, unit/type checks, production build, Chromium desktop/mobile/accessibility tests and responsive screenshot upload. The PR awaits merge; physical Android low-memory verification remains outstanding.
+PR [#38](https://github.com/leenusdarnal/MeshSpace/pull/38) later passed full verification run [#49089183302](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089183302). Its merge commit passed main verification run [#49089506654](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506654), and GitHub Pages deployment run [#49089506640](https://github.com/leenusdarnal/MeshSpace/actions/runs/49089506640) completed successfully. Merged PR [#39](https://github.com/leenusdarnal/MeshSpace/pull/39) completed full PR verification run [#49090707371](https://github.com/leenusdarnal/MeshSpace/actions/runs/49090707371), including catalog validation, unit/type checks, production build, Chromium desktop/mobile/accessibility tests and responsive screenshot upload. Merge commit `ecf8811` then passed main verification run [#49091047892](https://github.com/leenusdarnal/MeshSpace/actions/runs/49091047892), and the GitHub Pages deployment [#49091047885](https://github.com/leenusdarnal/MeshSpace/actions/runs/49091047885) completed successfully. Physical Android low-memory verification remains outstanding. PR #40's sparse-index checks completed the full verification workflow [#49091687327](https://github.com/leenusdarnal/MeshSpace/actions/runs/49091687327) on its current code head, including unit/type, production build, desktop/mobile/accessibility browser tests and screenshot artifact upload. The PR is not yet merged.
 
 ## Remaining Phase 8 work
 
 - Prove GLB/GLTF worker compatibility or retain the documented main-thread limitation with performance evidence.
 - Add deterministic cancellation-during-a-real-long-running-parse coverage; current tests verify immediate termination of a pending worker and a superseding-import race.
-- Add broader malformed/oversized/compressed fixtures and recovery tests.
+- Add broader malformed/oversized/compressed fixtures and recovery tests, plus accessor min/max consistency checks.
 - Benchmark representative OBJ/STL models on desktop and mobile; current 172.03 kB figure is the uncompressed worker asset size only.
 - Run physical Android low-memory smoke tests and record device/browser/version evidence.
 - Expand IndexedDB transaction-failure and cleanup coverage beyond quota rollback.
