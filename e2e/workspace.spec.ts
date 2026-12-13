@@ -91,7 +91,7 @@ test.describe('MeshSpace workspace', () => {
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-quad.obj',
       mimeType: 'text/plain',
-      buffer: Buffer.from('v 0 0 0\\nv 1 0 0\\nv 1 1 0\\nv 0 1 0\\nf 1 2 3 4\\n')
+      buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n')
     });
 
     await expect(page.getByText('worker-quad.obj', { exact: true })).toBeVisible();
