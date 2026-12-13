@@ -5,6 +5,17 @@ export interface GltfBufferRangeDocument {
     byteOffset?: number;
     byteLength?: number;
     byteStride?: number;
+    extensions?: {
+      KHR_meshopt_compression?: {
+        buffer?: number;
+        byteOffset?: number;
+        byteLength?: number;
+        byteStride?: number;
+        count?: number;
+        mode?: string;
+        filter?: string;
+      };
+    };
   }>;
   accessors?: Array<{
     bufferView?: number;
@@ -155,6 +166,56 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       (!Number.isSafeInteger(stride) || stride < 4 || stride > 252 || stride % 4 !== 0)
     ) {
       throw invalidRange();
+    }
+
+    const meshopt = bufferView.extensions?.KHR_meshopt_compression;
+    if (meshopt) {
+      const compressedBufferIndex = meshopt.buffer;
+      const compressedBufferLength = isSafeIndex(compressedBufferIndex, buffers.length)
+        ? buffers[compressedBufferIndex]?.byteLength
+        : undefined;
+      const compressedOffset = meshopt.byteOffset ?? 0;
+      const compressedLength = meshopt.byteLength;
+      const compressedStride = meshopt.byteStride;
+      const compressedCount = meshopt.count;
+      const compressedEnd = compressedOffset + (compressedLength ?? 0);
+      const mode = meshopt.mode;
+      const filter = meshopt.filter ?? 'NONE';
+
+      if (
+        !isSafeNonNegativeInteger(compressedBufferLength) ||
+        !isSafeNonNegativeInteger(compressedOffset) ||
+        !isSafeNonNegativeInteger(compressedLength) ||
+        compressedLength < 1 ||
+        !Number.isSafeInteger(compressedEnd) ||
+        compressedEnd > compressedBufferLength ||
+        !isSafeNonNegativeInteger(compressedStride) ||
+        compressedStride < 2 ||
+        compressedStride > 256 ||
+        !isSafeNonNegativeInteger(compressedCount) ||
+        compressedCount < 1 ||
+        !Number.isSafeInteger(compressedStride * compressedCount) ||
+        compressedStride * compressedCount !== viewLength ||
+        (stride !== undefined && stride !== compressedStride) ||
+        !['ATTRIBUTES', 'TRIANGLES', 'INDICES'].includes(mode ?? '') ||
+        !['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', 'COLOR'].includes(filter)
+      ) {
+        throw invalidRange();
+      }
+
+      if (
+        (mode === 'ATTRIBUTES' && (compressedStride < 4 || compressedStride % 4 !== 0)) ||
+        (mode === 'TRIANGLES' && compressedCount % 3 !== 0) ||
+        ((mode === 'TRIANGLES' || mode === 'INDICES') &&
+          (![2, 4].includes(compressedStride) || filter !== 'NONE')) ||
+        (filter === 'OCTAHEDRAL' && ![4, 8].includes(compressedStride)) ||
+        (filter === 'QUATERNION' && compressedStride !== 8) ||
+        (filter === 'EXPONENTIAL' && compressedStride % 4 !== 0) ||
+        (filter === 'COLOR' && ![4, 8].includes(compressedStride)) ||
+        (filter !== 'NONE' && mode !== 'ATTRIBUTES')
+      ) {
+        throw invalidRange();
+      }
     }
   }
 
