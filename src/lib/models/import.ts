@@ -10,7 +10,10 @@ import {
   estimateStlGeometryBudget
 } from './resource-budget';
 import { decodeDataUriRange, estimateGltfTextureBudget, getDataUriByteLength } from './texture-budget';
-import { validateGltfBufferRanges } from './gltf-buffer-validation';
+import {
+  validateGltfBufferRanges,
+  validateGltfSparseIndexValues
+} from './gltf-buffer-validation';
 import type {
   WorkerMeshData,
   WorkerModelFormat,
@@ -118,6 +121,40 @@ function validateEmbeddedBufferLengths(
   });
 }
 
+function readEmbeddedBufferRange(
+  document: GltfDocument,
+  index: number,
+  start: number,
+  end: number,
+  binaryChunk?: Uint8Array
+): Uint8Array | undefined {
+  const buffer = document.buffers?.[index];
+  const declaredLength = buffer?.byteLength;
+  if (
+    !buffer ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 0 ||
+    end < start ||
+    !Number.isSafeInteger(declaredLength) ||
+    end > (declaredLength ?? 0)
+  ) {
+    return undefined;
+  }
+
+  if (typeof buffer.uri === 'string' && buffer.uri.startsWith('data:')) {
+    if (end > getDataUriByteLength(buffer.uri)) return undefined;
+    return decodeDataUriRange(buffer.uri, start, end);
+  }
+
+  if (buffer.uri === undefined && index === 0 && binaryChunk) {
+    if (end > binaryChunk.byteLength) return undefined;
+    return binaryChunk.subarray(start, end);
+  }
+
+  return undefined;
+}
+
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
   estimateGltfTextureBudget(document, (index, start, rangeEnd, requiredEnd) => {
     const buffer = document.buffers?.[index];
@@ -149,6 +186,9 @@ function ensureSelfContainedGltf(text: string): GltfDocument {
     typeof buffer.uri === 'string' ? getDataUriByteLength(buffer.uri) : undefined
   );
   validateGltfBufferRanges(document);
+  validateGltfSparseIndexValues(document, (index, start, end) =>
+    readEmbeddedBufferRange(document, index, start, end)
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
@@ -228,6 +268,9 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
     true
   );
   validateGltfBufferRanges(document);
+  validateGltfSparseIndexValues(document, (index, start, end) =>
+    readEmbeddedBufferRange(document, index, start, end, binaryChunk)
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
