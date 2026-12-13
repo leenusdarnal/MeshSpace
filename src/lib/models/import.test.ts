@@ -267,6 +267,34 @@ describe('model file importer', () => {
     await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/);
   });
 
+  it('rejects malformed GLTF JSON before invoking GLTFLoader', async () => {
+    const file = new File(['{"asset":'], 'malformed.gltf', { type: 'model/gltf+json' });
+    await expect(loadModelFile(file)).rejects.toThrow(/not valid JSON/i);
+  });
+
+  it('rejects GLTF documents that do not declare version 2.0', async () => {
+    const file = new File(
+      [JSON.stringify({ asset: { version: '1.0' }, scenes: [{ nodes: [] }], scene: 0 })],
+      'legacy.gltf',
+      { type: 'model/gltf+json' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/Only glTF 2.0 files are supported/i);
+  });
+
+  it('rejects external GLTF image resources before invoking GLTFLoader', async () => {
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        images: [{ uri: 'https://example.invalid/texture.png' }],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'external-image.gltf',
+      { type: 'model/gltf+json' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/external buffers or textures/i);
+  });
+
   it('rejects malformed GLB headers before parsing', async () => {
     const file = new File([new Uint8Array(32)], 'broken.glb');
     await expect(loadModelFile(file)).rejects.toThrow(/valid glTF 2.0 binary/);
