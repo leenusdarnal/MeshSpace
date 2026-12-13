@@ -14,7 +14,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "verify": "npm run test && npm run check && npm run build",
     "format:check": "prettier --check .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:catalog": "node --test scripts/validate-model-catalog.test.mjs",
+    "validate:catalog": "node scripts/validate-model-catalog.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.0",
