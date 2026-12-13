@@ -61,6 +61,24 @@ describe('glTF embedded buffer range validation', () => {
     expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
   });
 
+  it('rejects individually misaligned view and accessor offsets even when their sum is aligned', () => {
+    const document = validDocument();
+    document.bufferViews = [{
+      buffer: 0,
+      byteOffset: 2,
+      byteLength: 40
+    }];
+    document.accessors = [{
+      bufferView: 0,
+      byteOffset: 2,
+      count: 3,
+      componentType: 5126,
+      type: 'VEC3'
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+
   it('rejects a misaligned accessor byte offset', () => {
     const document = validDocument();
     document.accessors = [{
