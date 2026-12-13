@@ -782,24 +782,35 @@
       }
 
       const previousObject = activeObject;
+      const previousParts = modelParts;
+      const previousPartObjects = new Map(modelPartObjects);
+      const previousPartSearch = partSearch;
       try {
         // Stage the new model before removing the previous one. A failure here
-        // leaves the existing scene intact and the staged resources are released.
+        // leaves the existing scene and its inspector state intact.
         scene.add(object);
         frameObject(object);
         const nextStats = inspectModelFn(object);
         refreshModelParts(object);
-
-        if (previousObject) {
-          scene.remove(previousObject);
-          disposeModelFn(previousObject);
-        }
         activeObject = object;
         modelStats = nextStats;
       } catch (cause) {
         scene.remove(object);
         disposeModelFn(object);
+        modelParts = previousParts;
+        modelPartObjects.clear();
+        for (const [id, mesh] of previousPartObjects) modelPartObjects.set(id, mesh);
+        partSearch = previousPartSearch;
         throw cause;
+      }
+
+      if (previousObject) {
+        scene.remove(previousObject);
+        try {
+          disposeModelFn(previousObject);
+        } catch {
+          notice = 'New model opened, but the previous model resources could not all be released.';
+        }
       }
 
       clearMeasurement();
