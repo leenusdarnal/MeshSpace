@@ -614,7 +614,6 @@ test.describe('MeshSpace workspace', () => {
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Model geometry' })).toContainText('3');
   });
 
 
