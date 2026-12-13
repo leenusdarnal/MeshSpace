@@ -187,7 +187,7 @@ describe('model file importer', () => {
 
   it('rejects non-finite OBJ geometry in the main-thread fallback', async () => {
     const file = new File(
-      ['v 0 0 0\\nf 1 2 3\\n'],
+      ['v 0 0 0\nf 1 2 3\n'],
       'invalid-coordinates.obj',
       { type: 'text/plain' }
     );
@@ -223,7 +223,7 @@ describe('model file importer', () => {
     vi.stubGlobal('Worker', FailingWorker);
     try {
       const file = new File(
-        ['v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'],
+        ['v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],
         'worker-error.obj'
       );
       await expect(loadModelFile(file)).rejects.toThrow(/Worker parser fixture failure/);
