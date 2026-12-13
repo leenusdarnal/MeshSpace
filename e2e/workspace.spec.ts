@@ -601,7 +601,7 @@ test.describe('MeshSpace workspace', () => {
   });
 
 
-  test('imports a generated version-0 legacy EXT_meshopt_compression model', async ({ page }) => {
+  test('imports a generated version-0 legacy EXT_meshopt_compression cube', async ({ page }) => {
     const fixturePath = process.env.MESHSPACE_MESHOPT_EXT_FIXTURE;
     test.skip(!fixturePath, 'The generated legacy EXT fixture is prepared by the CI workflow.');
 
@@ -610,9 +610,12 @@ test.describe('MeshSpace workspace', () => {
     await page.locator('input[type="file"]').setInputFiles(fixturePath!);
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'MeshoptExtTriangle.gltf' })
+      page.getByRole('heading', { level: 1, name: 'MeshoptExtCube.gltf' })
     ).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+    const geometry = page.getByRole('region', { name: 'Model geometry' });
+    await expect(geometry).toBeVisible();
+    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('24');
+    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('12');
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
