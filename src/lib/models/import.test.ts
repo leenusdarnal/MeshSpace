@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { inspectModel } from './inspect';
 import { loadModelFile } from './import';
 import { MAX_MODEL_FILE_SIZE } from './library';
@@ -141,6 +141,48 @@ describe('model file importer', () => {
     await expect(
       loadModelFile(new File(['v 0 0 0'], 'cancelled.obj'), { signal: controller.signal })
     ).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('terminates an active OBJ worker when the import is cancelled', async () => {
+    const workers: Array<{
+      onmessage: ((event: MessageEvent) => void) | null;
+      onerror: ((event: ErrorEvent) => void) | null;
+      onmessageerror: ((event: MessageEvent) => void) | null;
+      terminated: boolean;
+      postMessage: () => void;
+      terminate: () => void;
+    }> = [];
+
+    class FakeWorker {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      onmessageerror: ((event: MessageEvent) => void) | null = null;
+      terminated = false;
+
+      constructor() {
+        workers.push(this);
+      }
+
+      postMessage() {}
+      terminate() {
+        this.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker);
+    try {
+      const controller = new AbortController();
+      const pending = loadModelFile(
+        new File(['v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'], 'cancel.obj'),
+        { signal: controller.signal }
+      );
+      await vi.waitFor(() => expect(workers).toHaveLength(1));
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      expect(workers[0]?.terminated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('parses OBJ quad faces as renderable triangles', async () => {
