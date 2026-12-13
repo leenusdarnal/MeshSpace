@@ -18,6 +18,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P0
 
 **Scope**
+
 - Provide Dark, Light and System choices.
 - Persist explicit choices in local browser storage with a safe fallback when storage is unavailable.
 - Follow `prefers-color-scheme` while System is selected, including runtime preference changes.
@@ -25,6 +26,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Keep the 3D viewport studio background consistent in both app themes unless a separately scoped background feature is approved.
 
 **Acceptance**
+
 - Theme selection survives reload.
 - System mode follows OS changes.
 - First visit does not flash an incorrect theme unnecessarily.
@@ -37,6 +39,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P1
 
 **Scope**
+
 - Replace oversized repetitive catalogue rows with compact responsive cards.
 - Show preview, model name, category and concise format/size information.
 - Add category filters and deterministic sorting.
@@ -46,6 +49,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Design loading, empty, no-results, offline and failed-preview states.
 
 **Acceptance**
+
 - All 32 existing presets remain discoverable and openable.
 - Search, filters and sorting compose correctly.
 - Layout is usable at 390/768/1440/1728px without horizontal overflow.
@@ -58,6 +62,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P1
 
 **Scope**
+
 - Add lightweight preview images for catalogue models, prioritizing existing curated assets.
 - Prefer generated static thumbnails or properly licensed supplied previews; do not render a full Three.js scene per catalogue card.
 - Lazy-load below-the-fold images and use category fallbacks.
@@ -66,6 +71,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Record source and licence details for every non-generated preview asset.
 
 **Acceptance**
+
 - Catalogue remains responsive on mid-range mobile hardware.
 - Images do not cause layout shift; dimensions/aspect ratios are reserved.
 - Missing previews degrade gracefully.
@@ -77,6 +83,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P1
 
 **Scope**
+
 - Group camera presets separately from model actions and specialist tools.
 - Keep high-frequency actions visible and progressively disclose secondary actions.
 - Use consistent outline iconography and accessible text labels/names.
@@ -85,6 +92,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Clarify export action copy.
 
 **Acceptance**
+
 - Camera, reset, fullscreen, export, measure and clip remain fully functional.
 - At 390px, tool panels remain inside the viewer bounds and do not cover essential model controls.
 - Only one specialist tool context is active where the UI requires exclusivity.
@@ -96,6 +104,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P2
 
 **Scope**
+
 - Distinguish private local models from public presets.
 - Show file name, format, size and preview/fallback.
 - Clarify local storage and offline availability.
@@ -103,6 +112,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Include empty, loading, quota failure and recovery states.
 
 **Acceptance**
+
 - Existing IndexedDB save/list/open/remove behaviour remains unchanged.
 - Offline reopen tests continue to pass.
 - No model bytes are uploaded or sent to a server.
@@ -113,6 +123,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P2
 
 **Scope**
+
 - Add brief, purposeful transitions for panel changes, cards, menus and mobile tool tray.
 - Respect `prefers-reduced-motion`.
 - Standardize hover, focus-visible, selected, pressed, disabled, loading and error states.
@@ -120,6 +131,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Remove redundant helper copy and avoid dense promotional content around the workspace.
 
 **Acceptance**
+
 - Reduced-motion setting disables nonessential motion.
 - No interaction is delayed by animation.
 - WCAG automated checks have no serious/critical violations.
@@ -131,6 +143,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 **Priority:** P0 for release completion
 
 **Scope**
+
 - Capture native viewport screenshots at 390×844, 768×900, 1440×1000 and 1728×1100.
 - Review default workspace, Explore, My Models, Inspect, Measure, Clip, import feedback and both themes.
 - Keep desktop-site-mode-on-phone evidence separate from native mobile evidence.
@@ -139,6 +152,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Verify GitHub Pages deployment under `/MeshSpace`.
 
 **Acceptance**
+
 - No unresolved critical/high visual or interaction defects without explicit acceptance.
 - No horizontal overflow at supported breakpoints.
 - Key touch targets meet 44px minimum.
@@ -161,6 +175,7 @@ Dependencies may justify combining UI-2 and UI-3 into one cohesive PR, but keep 
 ## Status tracking
 
 Use the following status vocabulary:
+
 - **Not started:** no implementation work merged.
 - **In progress:** implementation is on an active branch/PR.
 - **Implemented:** code merged; automated checks pass.

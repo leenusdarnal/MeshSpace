@@ -13,19 +13,20 @@ This document records observed UI defects and the evidence used to verify fixes.
 
 ## Target capture matrix
 
-| Viewport                                     | Evidence class        | Required states                                                                  | Status                                                                                                                               |
-| -------------------------------------------- | --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 390 × 844                                    | Native mobile         | Default, Explore, My Models, Inspect, Measure, Clip, import feedback, light/dark | Pending fresh review                                                                                                                 |
-| 768 × 900                                    | Tablet/narrow desktop | Default, Explore, Inspect, catalogue density                                     | Pending fresh review                                                                                                                 |
-| 1440 × 1000                                  | Desktop               | Default, catalogue, library, inspector, both themes                              | Pending fresh review                                                                                                                 |
-| 1728 × 1100                                  | Wide desktop          | Default, catalogue, inspector, toolbar spacing                                   | Pending fresh review                                                                                                                 |
-| POCO X5 Pro / Android 14 / Brave for Android | Physical device       | Theme, touch, import, local library, offline, model performance                  | Partial: install, standalone launch and offline app-shell reopening previously user-verified; remaining UI/device checks pending     |
+| Viewport                                     | Evidence class        | Required states                                                                  | Status                                                                                                                           |
+| -------------------------------------------- | --------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 390 × 844                                    | Native mobile         | Default, Explore, My Models, Inspect, Measure, Clip, import feedback, light/dark | Pending fresh review                                                                                                             |
+| 768 × 900                                    | Tablet/narrow desktop | Default, Explore, Inspect, catalogue density                                     | Pending fresh review                                                                                                             |
+| 1440 × 1000                                  | Desktop               | Default, catalogue, library, inspector, both themes                              | Pending fresh review                                                                                                             |
+| 1728 × 1100                                  | Wide desktop          | Default, catalogue, inspector, toolbar spacing                                   | Pending fresh review                                                                                                             |
+| POCO X5 Pro / Android 14 / Brave for Android | Physical device       | Theme, touch, import, local library, offline, model performance                  | Partial: install, standalone launch and offline app-shell reopening previously user-verified; remaining UI/device checks pending |
 
 ## Initial screenshot-derived observations
 
 The user supplied six screenshots from a POCO X5 Pro using Brave for Android. Some captures were made with desktop-site mode enabled, so those captures must be treated separately from native mobile screenshots.
 
 Initial observations to verify against fresh native captures:
+
 1. The header is crowded on narrow layouts; the Import label may need a compact form.
 2. Preset catalogue browsing consumes substantial vertical space and repeats prominent card actions.
 3. Viewer toolbar controls compete visually with the 3D model on small screens.
@@ -36,23 +37,23 @@ These are screenshot-based observations, not measured defects. Recheck them afte
 
 ## Audit findings log
 
-| ID        | Finding                                                                    | Severity | Evidence                                                                        | Status                                              | Fix / retest                                                                         |
-| --------- | -------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| UIQ-001   | Theme selection absent from screenshots; add accessible appearance control | High     | User screenshots; initial screenshot review                                     | In progress in PR #72; not yet merged/verified      | Add persistent theme control; test persistence, system mode, contrast and mobile fit |
-| UIQ-002   | Catalogue cards and repeated actions make browsing vertically long         | High     | User screenshots; visual observation                                            | Open                                                | Compact cards, preview, category filter, sorting and clear primary/secondary actions |
-| UIQ-003   | Header density at phone widths                                             | Medium   | User screenshots; desktop-site captures separated from native mobile evidence   | Partially addressed in PR #72; pending verification | Check 320/360/390px native layouts                                                   |
-| UIQ-004   | Viewer toolbar competes with canvas on narrow screens                      | Medium   | User screenshots and prior source audit                                         | Open; needs rendered-state confirmation             | Group controls and validate Measure/Clip tool tray                                   |
-| UIQ-005   | Catalogue/sample content visual separation                                 | Medium   | User screenshots                                                                | Open; needs usability review                        | Improve hierarchy and relationship to Explore workflow                               |
+| ID      | Finding                                                                    | Severity | Evidence                                                                      | Status                                              | Fix / retest                                                                         |
+| ------- | -------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| UIQ-001 | Theme selection absent from screenshots; add accessible appearance control | High     | User screenshots; initial screenshot review                                   | In progress in PR #72; not yet merged/verified      | Add persistent theme control; test persistence, system mode, contrast and mobile fit |
+| UIQ-002 | Catalogue cards and repeated actions make browsing vertically long         | High     | User screenshots; visual observation                                          | Open                                                | Compact cards, preview, category filter, sorting and clear primary/secondary actions |
+| UIQ-003 | Header density at phone widths                                             | Medium   | User screenshots; desktop-site captures separated from native mobile evidence | Partially addressed in PR #72; pending verification | Check 320/360/390px native layouts                                                   |
+| UIQ-004 | Viewer toolbar competes with canvas on narrow screens                      | Medium   | User screenshots and prior source audit                                       | Open; needs rendered-state confirmation             | Group controls and validate Measure/Clip tool tray                                   |
+| UIQ-005 | Catalogue/sample content visual separation                                 | Medium   | User screenshots                                                              | Open; needs usability review                        | Improve hierarchy and relationship to Explore workflow                               |
 
 ## Verification log
 
 Add entries with date, commit/PR, device or viewport, test performed, result and evidence link. Do not write “passed” without an actual observed result.
 
-| Date           | Commit / PR        | Evidence class | Test                                                                         | Result                        | Evidence                                                           |
-| -------------- | ------------------ | -------------- | ---------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
-| 2026-12-13     | Main before PR #72 | Automated      | Main verification run #269                                                   | Passed                        | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072559 |
-| 2026-12-13     | Main before PR #72 | Deployment     | GitHub Pages deployment #153                                                 | Passed                        | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072581 |
-| 2026-12-13     | PR #72             | Automated      | Theme toggle implementation and new persistence/mobile-header E2E coverage   | Pending at documentation time | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143979445 |
+| Date       | Commit / PR        | Evidence class | Test                                                                       | Result                        | Evidence                                                           |
+| ---------- | ------------------ | -------------- | -------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| 2026-12-13 | Main before PR #72 | Automated      | Main verification run #269                                                 | Passed                        | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072559 |
+| 2026-12-13 | Main before PR #72 | Deployment     | GitHub Pages deployment #153                                               | Passed                        | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072581 |
+| 2026-12-13 | PR #72             | Automated      | Theme toggle implementation and new persistence/mobile-header E2E coverage | Pending at documentation time | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143979445 |
 
 ## Manual review checklist
 
@@ -74,6 +75,7 @@ Add entries with date, commit/PR, device or viewport, test performed, result and
 ## Updating this audit
 
 For every issue, include:
+
 - A stable finding ID.
 - Severity and concise user impact.
 - Screenshot or reproducible test evidence.
