@@ -25,7 +25,7 @@ describe('model resource disposal', () => {
       );
       skeleton.boneTexture = boneTexture;
       skeleton.previousBoneTexture = previousBoneTexture;
-  
+
       const firstGeometry = new THREE.BufferGeometry();
       const secondGeometry = new THREE.BufferGeometry();
       const material = new THREE.MeshStandardMaterial();
@@ -34,16 +34,16 @@ describe('model resource disposal', () => {
       firstMesh.bind(skeleton);
       secondMesh.bind(skeleton);
       root.add(firstMesh, secondMesh);
-  
+
       const disposeSkeleton = vi.spyOn(skeleton, 'dispose');
       const disposeBoneTexture = vi.spyOn(boneTexture, 'dispose');
       const disposePreviousBoneTexture = vi.spyOn(previousBoneTexture, 'dispose');
       const disposeFirstGeometry = vi.spyOn(firstGeometry, 'dispose');
       const disposeSecondGeometry = vi.spyOn(secondGeometry, 'dispose');
       const disposeMaterial = vi.spyOn(material, 'dispose');
-  
+
       disposeModel(root);
-  
+
       expect(disposeSkeleton).toHaveBeenCalledTimes(1);
       expect(disposeBoneTexture).toHaveBeenCalledTimes(1);
       expect(disposePreviousBoneTexture).toHaveBeenCalledTimes(1);
