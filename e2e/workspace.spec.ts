@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-function createTriangleGlb(): Buffer {
+function createTriangleGlb(generator = 'MeshSpace preset test'): Buffer {
   const binary = Buffer.alloc(44);
   binary.writeUInt16LE(0, 0);
   binary.writeUInt16LE(1, 2);
@@ -10,7 +10,7 @@ function createTriangleGlb(): Buffer {
   positions.forEach((value, index) => binary.writeFloatLE(value, 8 + index * 4));
 
   const document = {
-    asset: { version: '2.0', generator: 'MeshSpace preset test' },
+    asset: { version: '2.0', generator },
     buffers: [{ byteLength: binary.length }],
     bufferViews: [
       { buffer: 0, byteOffset: 0, byteLength: 6, target: 34963 },
@@ -157,10 +157,22 @@ test.describe('MeshSpace workspace', () => {
   test('does not send private model uploads during local library import', async ({ page }) => {
     await page.goto('./');
 
+    const marker = 'meshspace-private-local-only-fixture';
+    const fixture = createTriangleGlb(marker);
     const outboundMutations: string[] = [];
+    const leakedPayloadRequests: string[] = [];
     page.on('request', (request) => {
+      const body = request.postDataBuffer();
       if (['POST', 'PUT', 'PATCH'].includes(request.method())) {
         outboundMutations.push(`${request.method()} ${request.url()}`);
+      }
+      if (
+        request.url().includes(marker) ||
+        (body?.includes(Buffer.from(marker)) ?? false) ||
+        (body?.includes(fixture) ?? false) ||
+        (body?.toString('utf8').includes(fixture.toString('base64')) ?? false)
+      ) {
+        leakedPayloadRequests.push(`${request.method()} ${request.url()}`);
       }
     });
 
@@ -168,12 +180,13 @@ test.describe('MeshSpace workspace', () => {
     await page.locator('input[type="file"]').setInputFiles({
       name: 'private-local-only.glb',
       mimeType: 'model/gltf-binary',
-      buffer: createTriangleGlb()
+      buffer: fixture
     });
 
     await expect(page.getByRole('heading', { level: 1, name: 'private-local-only.glb' })).toBeVisible();
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     expect(outboundMutations).toEqual([]);
+    expect(leakedPayloadRequests).toEqual([]);
 
     await page.getByRole('button', { name: 'Remove private-local-only.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
