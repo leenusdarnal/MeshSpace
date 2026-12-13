@@ -122,6 +122,38 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('reopens a personal model after an offline app-shell reload', async ({ page, context }) => {
+    await page.goto('./');
+
+    await page.getByRole('button', { name: 'Import a model' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'offline-reload-triangle.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'offline-reload-triangle.glb' })).toBeVisible();
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open offline-reload-triangle.glb' })).toBeVisible();
+
+    // The reload assertion is meaningful only when the app shell is under SW control.
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    const savedModel = page.getByRole('button', { name: 'Open offline-reload-triangle.glb' });
+    await expect(savedModel).toBeVisible();
+    await savedModel.click();
+    await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'offline-reload-triangle.glb' })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
+    await expect(page.getByText('Removed from this device.')).toBeVisible();
+  });
+
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
     await page.goto('./');
 
