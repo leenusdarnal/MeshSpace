@@ -347,7 +347,9 @@ export const modelSources = [
     name: 'Google Scanned Objects',
     category: 'Robotics, simulation & AI',
     description: 'Scanned objects with simulation and physics assets.',
-    url: 'https://app.gazebosim.org/GoogleResearch/fuel/collections/Scanned%20Objects%20by%20Google%20Research',
+    url:
+      'https://app.gazebosim.org/GoogleResearch/fuel/collections/' +
+      'Scanned%20Objects%20by%20Google%20Research',
     formats: 'SDF · OBJ · DAE',
     access: 'Inspect the model and dataset terms.',
   },
