@@ -1167,7 +1167,7 @@
 </script>
 
 <svelte:head>
-  <title>{selectedName} — MeshSpace</title>
+  <title>MeshSpace — 3D model workspace</title>
 </svelte:head>
 
 <div class="min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]">
