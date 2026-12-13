@@ -33,6 +33,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=moderate
       - name: Install pinned Meshopt test encoder
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund meshoptimizer@1.3.0
+      - name: Print formatted model source data for diagnostics
+        run: npx prettier src/lib/models/model-sources.ts
       - name: Check formatting for changed files
         shell: bash
         run: |
