@@ -865,7 +865,9 @@
   }
 
   function cancelImport() {
-    activeImportController?.abort();
+    if (!activeImportController) return;
+    importStatus = 'Cancellation requested…';
+    activeImportController.abort();
   }
 
   async function openSavedModel(id: string) {
