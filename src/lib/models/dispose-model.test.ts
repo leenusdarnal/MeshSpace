@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { disposeModel } from "./import";
 
 describe("model resource disposal", () => {
-  it(
-    "releases active and previous bone textures once when a skeleton is shared",
-    () => {
+  it("disposes shared skeleton bone textures once", () => {
       const root = new THREE.Group();
       const bone = new THREE.Bone();
       const skeleton = new THREE.Skeleton([bone]);
@@ -14,7 +12,7 @@ describe("model resource disposal", () => {
         1,
         1,
         THREE.RGBAFormat,
-        THREE.FloatType
+        THREE.FloatType,
       );
       const previousBoneTexture = new THREE.DataTexture(
         new Float32Array(4),
@@ -39,7 +37,7 @@ describe("model resource disposal", () => {
       const disposeBoneTexture = vi.spyOn(boneTexture, "dispose");
       const disposePreviousBoneTexture = vi.spyOn(
         previousBoneTexture,
-        "dispose"
+        "dispose",
       );
       const disposeFirstGeometry = vi.spyOn(firstGeometry, "dispose");
       const disposeSecondGeometry = vi.spyOn(secondGeometry, "dispose");
@@ -55,6 +53,5 @@ describe("model resource disposal", () => {
       expect(disposeFirstGeometry).toHaveBeenCalledTimes(1);
       expect(disposeSecondGeometry).toHaveBeenCalledTimes(1);
       expect(disposeMaterial).toHaveBeenCalledTimes(1);
-    }
-  );
+  });
 });
