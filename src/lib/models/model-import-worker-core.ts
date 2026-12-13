@@ -42,6 +42,9 @@ function copyAttribute(attribute: THREE.BufferAttribute | THREE.InterleavedBuffe
           : component === 2
             ? attribute.getZ(index)
             : attribute.getW(index);
+      if (!Number.isFinite(value)) {
+        throw new Error('This model contains non-finite geometry data.');
+      }
       values[index * attribute.itemSize + component] = value;
     }
   }
@@ -65,46 +68,45 @@ function serializeMaterial(material: THREE.Material): WorkerMaterialData {
 
 function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
   const geometry = mesh.geometry.clone();
-  geometry.applyMatrix4(mesh.matrixWorld);
+  try {
+    geometry.applyMatrix4(mesh.matrixWorld);
 
-  const position = geometry.getAttribute('position');
-  if (!position?.count) {
+    const position = geometry.getAttribute('position');
+    if (!position?.count) return undefined;
+
+    if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
+
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const index = geometry.getIndex();
+    const indexArray = index?.array;
+    const indices =
+      indexArray instanceof Uint32Array
+        ? indexArray.slice()
+        : indexArray
+          ? Uint16Array.from(indexArray)
+          : undefined;
+
+    const result: WorkerMeshData = {
+      name: mesh.name || 'Imported mesh',
+      positions: copyAttribute(position),
+      normals: copyAttribute(geometry.getAttribute('normal')),
+      groups: geometry.groups.map((group) => ({
+        start: group.start,
+        count: group.count,
+        materialIndex: group.materialIndex
+      })),
+      materials: materials.map(serializeMaterial)
+    };
+
+    const uv = geometry.getAttribute('uv');
+    if (uv) result.uvs = copyAttribute(uv);
+    if (indices) result.indices = indices;
+
+    return result;
+  } finally {
     geometry.dispose();
-    return undefined;
   }
-
-  if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
-
-  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  const index = geometry.getIndex();
-  const indexArray = index?.array;
-  const indices =
-    indexArray instanceof Uint32Array
-      ? indexArray.slice()
-      : indexArray
-        ? Uint16Array.from(indexArray)
-        : undefined;
-
-  const result: WorkerMeshData = {
-    name: mesh.name || 'Imported mesh',
-    positions: copyAttribute(position),
-    normals: copyAttribute(geometry.getAttribute('normal')),
-    groups: geometry.groups.map((group) => ({
-      start: group.start,
-      count: group.count,
-      materialIndex: group.materialIndex
-    })),
-    materials: materials.map(serializeMaterial)
-  };
-
-  const uv = geometry.getAttribute('uv');
-  if (uv) result.uvs = copyAttribute(uv);
-  if (indices) result.indices = indices;
-
-  geometry.dispose();
-  return result;
 }
-
 function serializeObject(root: THREE.Object3D): WorkerModelResult {
   root.updateMatrixWorld(true);
   const meshes: WorkerMeshData[] = [];
