@@ -468,6 +468,7 @@ test.describe('MeshSpace workspace', () => {
     const cad = page.getByRole('button', { name: 'CAD', exact: true });
     await cad.click();
     await expect(page.getByRole('button', { name: 'CAD on', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await openInspectPanel(page);
     await expect(page.getByText('DETAIL triple wraps', { exact: true })).toBeVisible();
   });
 
@@ -634,6 +635,7 @@ test.describe('MeshSpace workspace', () => {
       (window as Window & { __meshspaceWorkerStarted?: boolean }).__meshspaceWorkerStarted
     )).toBe(true);
     await expect(page.getByRole('alert')).toHaveCount(0);
+    await openInspectPanel(page);
     await expect(page.getByText('Triangles', { exact: true }).locator('..')).toContainText('2');
   });
 
