@@ -225,6 +225,10 @@ test.describe('MeshSpace workspace', () => {
     await measure.click();
     await expect(measure).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Surface measurement')).toBeVisible();
+    const measurementType = page.locator('#measure-type');
+    await measurementType.selectOption('angle');
+    await expect(measurementType).toHaveValue('angle');
+    await expect(page.getByText('Tap point A to begin the three-point angle.')).toBeVisible();
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     const axis = page.locator('#section-axis');
     await expect(axis).toBeVisible();
@@ -259,6 +263,16 @@ test.describe('MeshSpace workspace', () => {
 
     const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
     await expect(toolSheet).toBeVisible();
+    const measurementPanel = toolSheet.locator('.measurement-panel');
+    await expect(measurementPanel).toBeVisible();
+    const measurementControlHeights = await measurementPanel.locator('button, select').evaluateAll((controls) =>
+      controls.map((control) => Number.parseFloat(getComputedStyle(control).minHeight))
+    );
+    expect(measurementControlHeights.length).toBeGreaterThan(0);
+    expect(measurementControlHeights.every((height) => height >= 44)).toBe(true);
+    const mobileMeasurementType = measurementPanel.locator('#measure-type');
+    await mobileMeasurementType.selectOption('angle');
+    await expect(mobileMeasurementType).toHaveValue('angle');
     const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toggle).toHaveAccessibleName('Collapse tools');
