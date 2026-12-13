@@ -37,7 +37,10 @@ describe('model resource disposal', () => {
 
       const disposeSkeleton = vi.spyOn(skeleton, 'dispose');
       const disposeBoneTexture = vi.spyOn(boneTexture, 'dispose');
-      const disposePreviousBoneTexture = vi.spyOn(previousBoneTexture, 'dispose');
+      const disposePreviousBoneTexture = vi.spyOn(
+        previousBoneTexture,
+        'dispose'
+      );
       const disposeFirstGeometry = vi.spyOn(firstGeometry, 'dispose');
       const disposeSecondGeometry = vi.spyOn(secondGeometry, 'dispose');
       const disposeMaterial = vi.spyOn(material, 'dispose');
