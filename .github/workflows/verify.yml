@@ -29,6 +29,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install pinned Meshopt test encoder
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund meshoptimizer@1.3.0
       - name: Check formatting for changed files
         shell: bash
         run: |
@@ -59,8 +61,10 @@ jobs:
           else
             echo "No changed files with a clean baseline or new files to format-check."
           fi
-      - name: Prepare pinned Khronos Meshopt regression fixture
-        run: node scripts/prepare-meshopt-fixture.mjs
+      - name: Prepare KHR and generated EXT Meshopt regression fixtures
+        run: |
+          node scripts/prepare-meshopt-fixture.mjs
+          node scripts/prepare-meshopt-ext-fixture.mjs
       - name: Validate curated preset catalog
         run: npm run test:catalog && npm run validate:catalog
       - name: Run unit and type verification
@@ -77,6 +81,7 @@ jobs:
           CI: true
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/MeshSpace/
           MESHSPACE_MESHOPT_FIXTURE: node_modules/.cache/meshspace/MeshoptCubeTest.gltf
+          MESHSPACE_MESHOPT_EXT_FIXTURE: node_modules/.cache/meshspace/MeshoptExtTriangle.gltf
       - name: Upload responsive acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v6
