@@ -1,5 +1,11 @@
 export interface GltfBufferRangeDocument {
-  buffers?: Array<{ byteLength?: number }>;
+  buffers?: Array<{
+    byteLength?: number;
+    extensions?: {
+      KHR_meshopt_compression?: { fallback?: boolean };
+      EXT_meshopt_compression?: { fallback?: boolean };
+    };
+  }>;
   bufferViews?: Array<{
     buffer?: number;
     byteOffset?: number;
@@ -148,6 +154,15 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
   const buffers = document.buffers ?? [];
   const bufferViews = document.bufferViews ?? [];
   const accessors = document.accessors ?? [];
+
+  for (const buffer of buffers) {
+    if (
+      buffer.extensions?.KHR_meshopt_compression &&
+      buffer.extensions?.EXT_meshopt_compression
+    ) {
+      throw invalidRange();
+    }
+  }
 
   for (const bufferView of bufferViews) {
     const bufferIndex = bufferView.buffer;
