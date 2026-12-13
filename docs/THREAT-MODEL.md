@@ -29,7 +29,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 - Treat IndexedDB as device-local convenience storage, not backup; browser quota and eviction can remove stored models.
 - Render imported metadata as text, never as HTML.
 - Run OBJ/STL parsing and geometry serialization in a dedicated module worker; transfer only typed geometry arrays back to the main thread, where Three.js scene objects are created.
-- Terminate active OBJ/STL workers on cancellation and reject stale import results. GLB/GLTF parsing remains on the main thread; cancellation is observed before and after parseAsync, not during it.
+- Terminate active OBJ/STL workers on cancellation and reject stale import results. GLB/GLTF parsing remains on the main thread; cancellation stops awaiting `parseAsync` and disposes any late scene result, but cannot stop the underlying parser operation. Importer-level unit tests use a controlled pending parse for both formats to verify immediate abort rejection and late-result cleanup; they do not prove interruption or reclaim parser memory before the operation settles.
 - Keep the previous active scene until the replacement has parsed and passed final geometry checks. Dispose staged geometry on failure/cancellation.
 - Catch loader errors and preserve the last valid model where possible.
 - Revoke temporary object URLs after parsing.
