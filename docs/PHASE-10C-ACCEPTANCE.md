@@ -13,18 +13,26 @@ The verification workflow now exercises the production build at these CSS viewpo
 
 The browser test also captures the mobile measurement + clipping state. PNGs are uploaded as the `meshspace-responsive-acceptance` workflow artifact and retained for seven days. These are Chromium software-rendered screenshots, not physical-device screenshots or proof of GPU-specific behavior.
 
-## Physical Android acceptance — pending
+## Physical Android acceptance — partially verified
 
-Do not mark these checks complete without recording the actual device, Android version, browser version and date.
+**Verified by user on 13 December 2026**
 
-- [ ] Install MeshSpace from the deployed GitHub Pages origin using the browser's supported install flow.
-- [ ] Confirm the installed app launches in standalone display mode.
+- Device: POCO X5 Pro.
+- OS: Android 14.
+- Browser: Brave for Android, latest version installed from Google Play Store.
+- [x] Install MeshSpace from the deployed GitHub Pages origin using the browser's supported install flow.
+- [x] Confirm the installed app launches in standalone display mode.
+- [x] Confirm the installed app opens and is usable offline after installation (app-shell/offline navigation check).
+
+The following extended device checks have not yet been reported and remain open:
+
 - [ ] Import a small GLB and confirm it is saved in the device-local library.
 - [ ] Reopen the saved model after force-closing and relaunching the app.
 - [ ] Enable airplane mode; confirm the app shell and saved personal model reopen.
 - [ ] Confirm a selected offline preset opens while offline and can be removed independently.
 - [ ] Check orbit, zoom, camera presets, measurement and clipping on touch.
-- [ ] Record device model, Android version, browser version, date, result and any defects here.
+
+The three checked items are user-reported device results, not independently captured by hosted CI. Performance and manual accessibility checks remain separate acceptance work.
 
 ## Performance acceptance — pending
 
