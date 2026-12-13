@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { inspectModel } from './inspect';
 import { loadModelFile } from './import';
@@ -87,6 +88,44 @@ function createTriangleGlb(
   bytes.set(bin, binHeader + 8);
 
   return new File([glb], 'triangle.glb', { type: 'model/gltf-binary' });
+}
+
+function createTriangleGltf(): File {
+  const binary = new Uint8Array(44);
+  const view = new DataView(binary.buffer);
+  [0, 1, 2].forEach((index, offset) => view.setUint16(offset * 2, index, true));
+  [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, index) =>
+    view.setFloat32(8 + index * 4, value, true)
+  );
+  const uri = `data:application/octet-stream;base64,${Buffer.from(binary).toString('base64')}`;
+  const document = {
+    asset: { version: '2.0', generator: 'MeshSpace cancellation test' },
+    buffers: [{ uri, byteLength: binary.byteLength }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 6, target: 34963 },
+      { buffer: 0, byteOffset: 8, byteLength: 36, target: 34962 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5123, count: 3, type: 'SCALAR', min: [0], max: [2] },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 1 }, indices: 0 }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0
+  };
+
+  return new File([JSON.stringify(document)], 'triangle.gltf', {
+    type: 'model/gltf+json'
+  });
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
 }
 
 function createBinaryStl(): File {
@@ -386,6 +425,46 @@ describe('model file importer', () => {
       loadModelFile(new File(['v 0 0 0'], 'cancelled.obj'), { signal: controller.signal })
     ).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it.each([
+    ['GLB', createTriangleGlb],
+    ['GLTF', createTriangleGltf]
+  ])(
+    'stops awaiting a pending %s parse on cancellation and disposes its late scene',
+    async (_format, createFile) => {
+      const parse = deferred<{ scene: THREE.Object3D }>();
+      const parseAsync = vi
+        .spyOn(GLTFLoader.prototype, 'parseAsync')
+        .mockReturnValue(parse.promise as never);
+      const controller = new AbortController();
+      const scene = new THREE.Group();
+      const geometry = new THREE.BufferGeometry();
+      const material = new THREE.MeshStandardMaterial();
+      scene.add(new THREE.Mesh(geometry, material));
+      const disposeGeometry = vi.spyOn(geometry, 'dispose');
+      const disposeMaterial = vi.spyOn(material, 'dispose');
+
+      try {
+        const pending = loadModelFile(createFile(), { signal: controller.signal });
+        await vi.waitFor(() => expect(parseAsync).toHaveBeenCalledTimes(1));
+
+        controller.abort();
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+        expect(disposeGeometry).not.toHaveBeenCalled();
+        expect(disposeMaterial).not.toHaveBeenCalled();
+
+        // GLTFLoader.parseAsync is not interruptible. Its eventual result must
+        // be disposed rather than returned to a cancelled import.
+        parse.resolve({ scene });
+        await vi.waitFor(() => {
+          expect(disposeGeometry).toHaveBeenCalledTimes(1);
+          expect(disposeMaterial).toHaveBeenCalledTimes(1);
+        });
+      } finally {
+        parseAsync.mockRestore();
+      }
+    }
+  );
 
   it('terminates an active OBJ worker when the import is cancelled', async () => {
     const workers: Array<{
