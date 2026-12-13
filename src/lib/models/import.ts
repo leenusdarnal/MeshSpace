@@ -8,7 +8,7 @@ import {
   estimateObjGeometryBudget,
   estimateStlGeometryBudget
 } from './resource-budget';
-import { decodeDataUriRange, decodeDataUriPrefix, estimateGltfTextureBudget } from './texture-budget';
+import { decodeDataUriRange, estimateGltfTextureBudget, getDataUriByteLength } from './texture-budget';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
@@ -69,15 +69,16 @@ function ensureSelfContainedGltfDocument(
 }
 
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
-  estimateGltfTextureBudget(document, (index, start, end) => {
+  estimateGltfTextureBudget(document, (index, start, rangeEnd, requiredEnd) => {
     const buffer = document.buffers?.[index];
     if (!buffer) return undefined;
     if (typeof buffer.uri === 'string' && buffer.uri.startsWith('data:')) {
-      return decodeDataUriRange(buffer.uri, start, end);
+      if (requiredEnd > getDataUriByteLength(buffer.uri)) return undefined;
+      return decodeDataUriRange(buffer.uri, start, rangeEnd);
     }
     if (buffer.uri === undefined && index === 0 && binaryChunk) {
-      if (end > binaryChunk.byteLength) return undefined;
-      return binaryChunk.subarray(start, end);
+      if (requiredEnd > binaryChunk.byteLength) return undefined;
+      return binaryChunk.subarray(start, rangeEnd);
     }
     return undefined;
   });
