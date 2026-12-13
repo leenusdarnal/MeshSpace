@@ -261,12 +261,14 @@ test.describe('MeshSpace workspace', () => {
     await expect(toolSheet).toBeVisible();
     const collapse = toolSheet.getByRole('button', { name: 'Collapse tools' });
     await expect(collapse).toHaveAttribute('aria-expanded', 'true');
-    await collapse.click();
+    await collapse.focus();
+    await page.keyboard.press('Enter');
     await expect(collapse).toHaveAttribute('aria-expanded', 'false');
     await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
 
     const expand = toolSheet.getByRole('button', { name: 'Expand tools' });
-    await expand.click();
+    await expand.focus();
+    await page.keyboard.press('Space');
     await expect(toolSheet.getByText('Surface measurement')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
@@ -290,6 +292,13 @@ test.describe('MeshSpace workspace', () => {
     expect(blocking.map(({ id, impact, description, nodes }) => ({
       id, impact, description, elements: nodes.map((node) => node.target)
     }))).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 667 });
+    const shortSheet = await toolSheet.boundingBox();
+    const shortViewport = await page.getByRole('region', { name: '3D model viewport and drop target' }).boundingBox();
+    expect(shortSheet).not.toBeNull();
+    expect(shortViewport).not.toBeNull();
+    expect(shortSheet!.y + shortSheet!.height).toBeLessThanOrEqual(shortViewport!.y + shortViewport!.height);
   });
 
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
