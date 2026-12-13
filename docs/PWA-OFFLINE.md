@@ -36,7 +36,20 @@ A controlled browser acceptance test was run against the deployed GitHub Pages a
 - Restored connectivity, removed the disposable fixture, reloaded, and verified the library and IndexedDB record count returned to zero.
 - No upload, install, repository modification or remote resource modification was performed.
 
-**Result:** desktop browser offline shell and saved-model round-trip passed. Android installation and standalone launch remain to be verified on a physical mobile device.
+**Result:** desktop browser offline shell and saved-model round-trip passed.
+
+## Physical Android PWA smoke verification — 13 December 2026
+
+The user manually verified the deployed app on a physical device and confirmed all three checks:
+
+- Device: **POCO X5 Pro**.
+- Operating system: **Android 14**.
+- Browser: **Brave for Android**, latest version installed from Google Play Store.
+- [x] Installed MeshSpace from the deployed GitHub Pages origin using the browser's supported install flow.
+- [x] Confirmed the installed app launches independently in standalone display mode.
+- [x] Confirmed the installed app opens and is usable offline after installation (app-shell/offline navigation check).
+
+This is user-reported device evidence, recorded as such; it is not independently captured by hosted CI. The checks below are not implied by this smoke test and remain open: saved personal-model reopen after force-close, airplane-mode model-library round-trip, selected preset offline behavior/removal, touch interaction coverage, low-memory recovery and performance.
 
 ## Manual acceptance checks
 
@@ -49,11 +62,10 @@ A controlled browser acceptance test was run against the deployed GitHub Pages a
 7. Install from the browser's install prompt where supported; launch the installed app and repeat the offline smoke test.
 8. Confirm personal imports remain only in IndexedDB. For public presets, explicitly save one offline, verify only its GLB appears in `meshspace-preset-assets-v1` (not the shell cache), reopen it offline, remove it and verify the dedicated entry is gone.
 
-The implementation is not considered fully released until the deployed offline and install flows have been manually verified on a mobile browser.
-
+The three basic physical Android checks above are complete. The extended device acceptance checks remain necessary before the full mobile release acceptance is considered complete.
 
 ## Latest deployment verification — 13 December 2026
 
 The post-merge GitHub Pages deployment for commit `0c9f350922c2a81b7e7501656312916b75550062` completed successfully in workflow [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004). The matching main verification workflow [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) passed formatting, production dependency audit, catalog validation, unit/type checks, production build and the desktop/mobile/accessibility browser suite.
 
-These hosted checks do not replace physical Android installation, standalone-mode, offline and low-memory recovery testing.
+Hosted checks do not replace extended physical-device testing, including saved-model and preset offline behavior, low-memory recovery, touch interaction and performance measurements.
