@@ -40,6 +40,7 @@ type GltfDocument = {
     count?: number;
     componentType?: number;
     type?: string;
+    normalized?: boolean;
     sparse?: {
       count?: number;
       indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
