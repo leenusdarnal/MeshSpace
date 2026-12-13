@@ -103,7 +103,7 @@
             </div>
           </div>
           <div class="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onclick={() => onOpen(preset)} disabled={!isReady || isImporting || cacheBusyId !== null} class="flex min-h-10 items-center justify-center rounded-lg bg-[#c0b1ff] px-2 text-[11px] font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50">Open preset</button>
+            <button type="button" onclick={() => onOpen(preset)} disabled={!isReady || isImporting || cacheBusyId !== null} class="flex min-h-10 items-center justify-center rounded-lg bg-[#c0b1ff] px-2 text-[11px] font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed">Open preset</button>
             {#if offlinePresetIds.includes(preset.id)}
               <button type="button" onclick={() => onRemoveOffline(preset)} disabled={isImporting || cacheBusyId !== null} class="min-h-10 rounded-lg border border-[#83d8a855] px-2 text-[11px] font-semibold text-[#a5e5be] transition hover:bg-[#83d8a814] disabled:cursor-not-allowed disabled:opacity-50">{cacheBusyId === preset.id && cacheBusyAction === 'remove' ? 'Removing…' : 'Remove offline'}</button>
             {:else}
