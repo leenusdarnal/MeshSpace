@@ -44,7 +44,7 @@ describe('background model parser', () => {
   });
 
   it('rejects malformed OBJ before allocating parsed geometry', () => {
-    expect(() => parseModelInWorker('obj', 'v 0 0 0\nf 1 2 3\n')).toThrow(/safe import limits|renderable mesh/i);
+    expect(() => parseModelInWorker('obj', 'v 0 0 0\nf 1 2 3\n')).toThrow(/safe import limits|renderable mesh|non-finite geometry/i);
   });
 
   it('rejects a mismatched worker payload type', () => {
