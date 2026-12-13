@@ -113,6 +113,41 @@ describe('glTF embedded buffer range validation', () => {
     expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
   });
 
+  it('rejects matrix accessors whose padded columns exceed the buffer view', () => {
+    const document = validDocument();
+    document.bufferViews = [{ buffer: 0, byteLength: 11 }];
+    document.accessors = [{
+      bufferView: 0,
+      count: 1,
+      componentType: 5121,
+      type: 'MAT3'
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+
+  it('rejects a byte stride that violates glTF alignment requirements', () => {
+    const document = validDocument();
+    document.bufferViews = [{ buffer: 0, byteLength: 64, byteStride: 14 }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+
+  it('rejects an index accessor that uses an interleaved buffer view', () => {
+    const document = validDocument();
+    document.bufferViews = [
+      { buffer: 0, byteLength: 64 },
+      { buffer: 0, byteOffset: 0, byteLength: 64, byteStride: 16 }
+    ];
+    document.accessors = [
+      { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+      { bufferView: 1, count: 3, componentType: 5123, type: 'SCALAR' }
+    ];
+    document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+
   it('rejects primitive attributes that reference missing accessors', () => {
     const document = validDocument();
     document.meshes = [{ primitives: [{ attributes: { POSITION: 4 } }] }];
