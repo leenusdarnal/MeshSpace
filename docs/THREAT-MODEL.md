@@ -27,6 +27,9 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 - Enforce the same extension and 80 MB size checks before saving in IndexedDB.
 - Treat IndexedDB as device-local convenience storage, not backup; browser quota and eviction can remove stored models.
 - Render imported metadata as text, never as HTML.
+- Run OBJ/STL parsing and geometry serialization in a dedicated module worker; transfer only typed geometry arrays back to the main thread, where Three.js scene objects are created.
+- Terminate active OBJ/STL workers on cancellation and reject stale import results. GLB/GLTF parsing remains on the main thread; cancellation is observed before and after parseAsync, not during it.
+- Keep the previous active scene until the replacement has parsed and passed final geometry checks. Dispose staged geometry on failure/cancellation.
 - Catch loader errors and preserve the last valid model where possible.
 - Revoke temporary object URLs after parsing.
 - Add format-specific and size-boundary tests as import handling evolves.
@@ -41,7 +44,7 @@ All imported files are untrusted. MeshSpace does not need server access to parse
 
 ## Residual risks
 
-The source-size and preflight budgets reduce resource-exhaustion risk but do not make parsing a sandbox. Texture checks inspect image headers before decoding; they do not prove that every compressed image payload is valid. Parsing still runs on the main thread, and resource estimates are not exact browser/GPU accounting. Worker isolation, cancellation, progress, malformed parser fixtures and physical low-memory mobile testing remain outstanding. A malicious but syntactically valid model may still trigger expensive parser work. Do not use MeshSpace as a trusted CAD conversion service.
+The source-size and preflight budgets reduce resource-exhaustion risk but do not make parsing a sandbox. Texture checks inspect image headers before decoding; they do not prove that every compressed image payload is valid. Parsing still runs on the main thread, and resource estimates are not exact browser/GPU accounting. Worker isolation is limited to OBJ/STL; GLB/GLTF parsing still runs on the main thread. Worker jobs support cancellation, and the UI reports named stages rather than estimated percentages. GLB/GLTF cannot be interrupted while GLTFLoader.parseAsync is running. Worker crash/recovery fixtures and physical low-memory mobile testing remain outstanding. A malicious but syntactically valid model may still trigger expensive parser work. Do not use MeshSpace as a trusted CAD conversion service.
 
 ## Review
 
