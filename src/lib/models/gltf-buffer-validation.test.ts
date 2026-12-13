@@ -18,11 +18,12 @@ function validDocument(): GltfBufferRangeDocument {
 function sparseIndexDocument(componentType: number, bytes: Uint8Array): GltfBufferRangeDocument {
   const componentBytes = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4;
   const count = bytes.byteLength / componentBytes;
+  const valuesOffset = Math.ceil(bytes.byteLength / 4) * 4;
   return {
-    buffers: [{ byteLength: bytes.byteLength + count * 12 + 4 }],
+    buffers: [{ byteLength: valuesOffset + count * 12 }],
     bufferViews: [
       { buffer: 0, byteLength: bytes.byteLength },
-      { buffer: 0, byteOffset: bytes.byteLength + 4, byteLength: count * 12 }
+      { buffer: 0, byteOffset: valuesOffset, byteLength: count * 12 }
     ],
     accessors: [{
       count: 4,
