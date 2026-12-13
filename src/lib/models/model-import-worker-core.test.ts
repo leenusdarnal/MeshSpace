@@ -19,7 +19,7 @@ describe('background model parser', () => {
   it('parses OBJ text into transferable mesh geometry', () => {
     const result = parseModelInWorker(
       'obj',
-      'v 0 0 0\\nv 1 0 0\\nv 1 1 0\\nv 0 1 0\\nf 1 2 3 4\\n'
+      'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'
     );
     expect(result.meshes).toHaveLength(1);
     expect(result.meshes[0]?.positions.length).toBe(18);
@@ -34,7 +34,7 @@ describe('background model parser', () => {
   });
 
   it('rejects malformed OBJ before allocating parsed geometry', () => {
-    expect(() => parseModelInWorker('obj', 'v 0 0 0\\nf 1 2 3\\n')).toThrow(/safe import limits|renderable mesh/i);
+    expect(() => parseModelInWorker('obj', 'v 0 0 0\nf 1 2 3\n')).toThrow(/safe import limits|renderable mesh/i);
   });
 
   it('rejects a mismatched worker payload type', () => {
