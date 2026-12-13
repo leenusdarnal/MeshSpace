@@ -1432,7 +1432,26 @@
         />
 
         {#if hasCadTools}
-
+        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">{selectedDesign === 'plain-bangle' ? 'Source dimensions' : 'Design details'}</p>
+          {#if selectedDesign === 'plain-bangle'}
+            <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
+              <div><dt class="text-[#aaa6b7]">Outer diameter</dt><dd class="mt-1 font-semibold tabular-nums">65.00 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Inner diameter</dt><dd class="mt-1 font-semibold tabular-nums">58.00 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Section diameter</dt><dd class="mt-1 font-semibold tabular-nums">3.50 mm</dd></div>
+              <div><dt class="text-[#aaa6b7]">Centreline diameter</dt><dd class="mt-1 font-semibold tabular-nums">61.50 mm</dd></div>
+            </dl>
+            <p class="mt-3 text-[10px] leading-4 text-[#aaa6b7]">Gold is a visual material only; it does not certify alloy or physical finish.</p>
+          {:else if selectedDesign === 'wrapped-gold-bangle'}
+            <dl class="mt-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Hoops</dt><dd class="font-semibold">1 circular ring</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Decorative detail</dt><dd class="font-semibold">4 clusters × 3 wraps</dd></div>
+              <div class="flex items-center justify-between gap-3"><dt class="text-[#aaa6b7]">Finish</dt><dd class="font-semibold">Polished gold appearance</dd></div>
+            </dl>
+            <p class="mt-3 text-[10px] leading-4 text-[#aaa6b7]">Reconstructed visually from the supplied photograph. No real-world size or manufacturing dimensions were provided.</p>
+          {/if}
+        </div>
+        {/if}
               {#if !modelStats}
                 <section class="meshspace-empty-inspector">
                   <p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p>
