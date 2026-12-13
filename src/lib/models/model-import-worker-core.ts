@@ -125,7 +125,8 @@ function serializeObject(root: THREE.Object3D): WorkerModelResult {
 /** Parse OBJ/STL in a worker and return only transferable geometry data. */
 export function parseModelInWorker(
   format: WorkerModelFormat,
-  source: string | ArrayBuffer
+  source: string | ArrayBuffer,
+  onStage?: (stage: 'validating' | 'parsing' | 'serializing') => void
 ): WorkerModelResult {
   let root: THREE.Object3D;
 
@@ -133,13 +134,17 @@ export function parseModelInWorker(
     if (typeof source !== 'string') {
       throw new Error('The OBJ worker received an invalid text payload.');
     }
+    onStage?.('validating');
     estimateObjGeometryBudget(source);
+    onStage?.('parsing');
     root = new OBJLoader().parse(source);
   } else {
     if (typeof source === 'string') {
       throw new Error('The STL worker received an invalid binary payload.');
     }
+    onStage?.('validating');
     estimateStlGeometryBudget(source);
+    onStage?.('parsing');
     const geometry = new STLLoader().parse(source);
     if (!geometry.getAttribute('position')?.count) {
       geometry.dispose();
@@ -152,6 +157,7 @@ export function parseModelInWorker(
     );
   }
 
+  onStage?.('serializing');
   return serializeObject(root);
 }
 
