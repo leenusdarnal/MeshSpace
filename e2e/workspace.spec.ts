@@ -237,8 +237,13 @@ test.describe('MeshSpace workspace', () => {
       await expect(axis).toHaveValue(value);
     }
     const offset = page.getByRole('slider', { name: 'Clip plane offset' });
-    await offset.fill('0.5');
-    await expect(offset).toHaveValue('0.5');
+    const maxOffset = await offset.getAttribute('max');
+    await offset.evaluate((element) => {
+      const range = element as HTMLInputElement;
+      range.value = range.max;
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(offset).toHaveValue(maxOffset!);
     await page.getByRole('button', { name: 'Centre plane' }).click();
     await expect(offset).toHaveValue('0');
     await page.getByRole('button', { name: 'Close clip plane' }).click();
