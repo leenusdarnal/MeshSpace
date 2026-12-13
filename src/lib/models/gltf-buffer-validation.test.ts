@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   validateGltfBufferRanges,
   validateGltfSparseIndexValues,
+  validateGltfPrimitiveIndexValues,
   type GltfBufferRangeDocument
 } from './gltf-buffer-validation';
 
