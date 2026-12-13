@@ -4,7 +4,7 @@
 
 - Enforce an 80 MiB source-file limit and supported-format allow-list.
 - Reject external GLTF buffers and image resources.
-- Preflight GLB/GLTF geometry metadata, embedded buffer lengths and PNG/JPEG texture headers.
+- Preflight GLB/GLTF geometry metadata, embedded buffer lengths and PNG/JPEG texture headers, with a combined 3,000,000 primitive-element ceiling across indexed and non-indexed draw modes.
 - Check embedded GLTF data-URI buffer payload lengths against declared byte lengths; validate GLB BIN chunk presence, size and permitted padding before loader parsing.
 - Validate every glTF bufferView against its declared embedded buffer, then check accessor byte alignment, element ranges, interleaved strides and sparse index/value payload ranges before loader parsing.
 - Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
