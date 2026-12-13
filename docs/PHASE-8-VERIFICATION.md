@@ -30,6 +30,7 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 - Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
 - Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
 - Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
+- IndexedDB quota-failure test that verifies an actionable error and rollback of the failed save.
 - Browser test that verifies OBJ import creates a module worker.
 - Browser test that verifies invalid import leaves the existing model visible.
 - Browser test that injects a worker error event and verifies cleanup plus preservation of the active model.
@@ -48,4 +49,4 @@ The worker-import head `78cc443` passed GitHub Actions run [#49066303984](https:
 - Add broader malformed/oversized/compressed fixtures and recovery tests.
 - Benchmark representative OBJ/STL models on desktop and mobile; current 172.03 kB figure is the uncompressed worker asset size only.
 - Run physical Android low-memory smoke tests and record device/browser/version evidence.
-- Review IndexedDB quota and cleanup behavior during failed/cancelled imports.
+- Expand IndexedDB transaction-failure and cleanup coverage beyond quota rollback.
