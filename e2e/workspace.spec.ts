@@ -277,7 +277,7 @@ test.describe('MeshSpace workspace', () => {
     expect(sheetBounds).not.toBeNull();
     expect(viewportBounds).not.toBeNull();
     expect(sheetBounds!.x).toBeGreaterThanOrEqual(viewportBounds!.x);
-    expect(sheetBounds!.right).toBeLessThanOrEqual(viewportBounds!.x + viewportBounds!.width);
+    expect(sheetBounds!.x + sheetBounds!.width).toBeLessThanOrEqual(viewportBounds!.x + viewportBounds!.width);
     expect(sheetBounds!.bottom).toBeLessThanOrEqual(viewportBounds!.y + viewportBounds!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 
