@@ -62,6 +62,7 @@
   let importStatus = $state('');
   let activeImportController: AbortController | undefined;
   let importSequence = 0;
+  let workspaceDestroyed = false;
   let modelStats = $state<ModelStats | null>(null);
   let modelParts = $state<Array<{ id: number; name: string; visible: boolean }>>([]);
   let modelPartObjects = new Map<number, THREE.Mesh>();
@@ -239,6 +240,7 @@
     void initializeViewer();
     return () => {
       destroyed = true;
+      workspaceDestroyed = true;
       activeImportController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
@@ -754,7 +756,7 @@
   }
 
   async function loadFile(file: File, saveToLibrary = true) {
-    if (destroyed) return;
+    if (workspaceDestroyed) return;
     error = '';
     notice = '';
     if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
@@ -773,11 +775,11 @@
       const object = await loadModelFileFn(file, {
         signal: controller.signal,
         onProgress: (progress: ImportProgress) => {
-          if (!destroyed && importId === importSequence) importStatus = progress.message;
+          if (!workspaceDestroyed && importId === importSequence) importStatus = progress.message;
         }
       });
 
-      if (destroyed || controller.signal.aborted || importId !== importSequence) {
+      if (workspaceDestroyed || controller.signal.aborted || importId !== importSequence) {
         disposeModelFn(object);
         return;
       }
@@ -844,9 +846,9 @@
         try {
           modelLibrary ??= createModelLibrary();
           await modelLibrary.save(file);
-          if (destroyed || importId !== importSequence) return;
+          if (workspaceDestroyed || importId !== importSequence) return;
           const nextSavedModels = await modelLibrary.list();
-          if (destroyed || importId !== importSequence) return;
+          if (workspaceDestroyed || importId !== importSequence) return;
           savedModels = nextSavedModels;
           storageAvailable = true;
           if (importId === importSequence) {
@@ -863,7 +865,7 @@
         notice = 'Opened from your device-local library.';
       }
     } catch (cause) {
-      if (!destroyed && importId === importSequence) {
+      if (!workspaceDestroyed && importId === importSequence) {
         if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
           notice = 'Import cancelled. Your previous model was kept.';
         } else {
@@ -871,7 +873,7 @@
         }
       }
     } finally {
-      if (!destroyed && importId === importSequence) {
+      if (!workspaceDestroyed && importId === importSequence) {
         isImporting = false;
         importStatus = '';
         activeImportController = undefined;
