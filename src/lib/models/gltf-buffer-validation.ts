@@ -170,7 +170,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
         !Number.isSafeInteger(sparseCount) ||
         (sparseCount ?? 0) < 1 ||
         (sparseCount ?? 0) > count! ||
-        ![1, 2, 4].includes(indexBytes ?? 0) ||
+        ![5121, 5123, 5125].includes(indices?.componentType ?? -1) ||
         !indices ||
         !values
       ) {
