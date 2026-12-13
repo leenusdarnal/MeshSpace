@@ -58,3 +58,12 @@ CI confirms the automated Chromium checks only. It does not certify physical And
 The Phase 8 hardening PR #43 was merged as commit `b8caa575e4511256f7f0bcee6998d9b0324850a7`. The post-merge verification workflow [#49097063859](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063859) passed catalog validation, unit/type checks, Chromium installation, production build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The GitHub Pages deployment [#49097063875](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063875) also succeeded.
 
 This confirms hosted Chromium and deployment checks only. It does not close the physical Android, representative-device benchmark or manual accessibility items above.
+
+
+## Latest hosted acceptance evidence — 13 December 2026
+
+PR #48 cleared the bound viewport reactivity warning and four unused CSS selector warnings. Svelte check reported **0 errors and 0 warnings** in PR verification [#49101210863](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101210863). Its merge commit passed main verification [#49101478556](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101478556) and GitHub Pages deployment [#49101478525](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101478525).
+
+PR #49's post-merge Pages deployment [#49101879813](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101879813) also completed successfully. The corresponding post-merge main verification [#49101879788](https://github.com/leenusdarnal/MeshSpace/actions/runs/49101879788) was still running when this evidence was recorded.
+
+Physical Android PWA installation, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
