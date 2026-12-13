@@ -4,6 +4,7 @@
   import type { AssetPath } from '$app/types';
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import ViewerToolbar from '../lib/components/ViewerToolbar.svelte';
+  import ViewerCanvas from '../lib/components/ViewerCanvas.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -1203,7 +1204,14 @@
           <div class="flex min-w-0 items-center gap-2 text-xs"><span class="size-2 rounded-full bg-[#a99bdf]"></span><span class="truncate font-medium">{selectedName}</span></div>
           <span class="text-[10px] uppercase tracking-[.14em] text-[#aaa6b7]">3D viewer · {measurementUnit === 'source' ? 'source units' : measurementUnit}</span>
         </div>
-        <div role="region" aria-label="3D model viewport and drop target" bind:this={viewport} class:dragging={isDragging} class:expanded={fullscreenMode === 'expanded'} ondragover={(event) => { event.preventDefault(); isDragging = true; }} ondragleave={() => isDragging = false} ondrop={handleDrop} class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]">
+        <ViewerCanvas
+          bind:viewport
+          isDragging={isDragging}
+          fullscreenMode={fullscreenMode}
+          onDragOver={(event) => { event.preventDefault(); isDragging = true; }}
+          onDragLeave={() => (isDragging = false)}
+          onDrop={handleDrop}
+        >
           <div class="absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
             <button onclick={() => setCameraView('iso')} aria-pressed={viewPreset === 'iso'} class:cad-active={viewPreset === 'iso'} class="cad-control">Iso</button>
             <button onclick={() => setCameraView('top')} aria-pressed={viewPreset === 'top'} class:cad-active={viewPreset === 'top'} class="cad-control">Top</button>
@@ -1335,7 +1343,7 @@
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>⌖ Reset view</button>
             <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">↧ PNG</button>
           </div>
-        </div>
+        </ViewerCanvas>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
           <span class="text-[11px] text-[#aaa6b7]">Viewer canvas <span class="px-1.5 text-white/20">/</span> {measureMode ? 'Measurement mode' : 'Orbit controls enabled'}</span>
           <span class="text-[11px] text-[#aaa6b7]">GLB · GLTF · OBJ · STL</span>
@@ -1569,25 +1577,6 @@
 </div>
 
 <style>
-  .viewer :global(canvas) { display:block; width:100%; max-width:100%; height:100%; touch-action:none; }
-  .viewer:fullscreen,
-  .viewer.expanded {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 100vh;
-    min-height: 100dvh;
-    max-height: none;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    background: #17181d;
-  }
-  .viewer:fullscreen::backdrop { background: #101114; }
-  .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
   .viewer-tool-sheet { display: block; }
   .viewer-tool-sheet-content { display: contents; }
   .viewer-tool-sheet-header { display: none; }
