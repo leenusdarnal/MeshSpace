@@ -29,7 +29,7 @@ describe('background model parser', () => {
   it('returns unique transferable buffers without cloning geometry again', () => {
     const result = parseModelInWorker(
       'obj',
-      'v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'
+      'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
     );
     const transferables = getWorkerTransferables(result);
     expect(transferables).toContain(result.meshes[0]?.positions.buffer);
