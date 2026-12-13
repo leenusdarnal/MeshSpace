@@ -7,16 +7,16 @@ import {
   estimateGltfGeometryBudget,
   estimateObjGeometryBudget,
   estimateStlGeometryBudget
-} from './resource-budget';
-
+} from './resource-budget';\nimport { decodeDataUriBytes, estimateGltfTextureBudget } from './texture-budget';\n
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
 type GltfDocument = {
   asset?: { version?: string };
-  buffers?: Array<{ uri?: string }>;
-  images?: Array<{ uri?: string }>;
+  buffers?: Array<{ uri?: string; byteLength?: number }>;
+  bufferViews?: Array<{ buffer?: number; byteOffset?: number; byteLength?: number }>;
+  images?: Array<{ uri?: string; bufferView?: number; mimeType?: string }>;
   accessors?: Array<{
     count?: number;
     componentType?: number;
@@ -99,6 +99,7 @@ function ensureSelfContainedGltf(text: string): GltfDocument {
   const document = parseGltfDocument(text);
   ensureSelfContainedGltfDocument(document, true);
   estimateGltfGeometryBudget(document);
+  estimateTextureBudget(document);
   return document;
 }
 
