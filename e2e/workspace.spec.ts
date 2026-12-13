@@ -600,6 +600,52 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
   });
 
+
+  test('captures responsive acceptance evidence at desktop and mobile breakpoints', async ({ page }, testInfo) => {
+    await page.goto('./');
+    const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
+    const widths = [
+      { width: 390, height: 844, label: 'mobile-390' },
+      { width: 768, height: 900, label: 'tablet-768' },
+      { width: 1440, height: 1000, label: 'desktop-1440' },
+      { width: 1728, height: 1100, label: 'wide-1728' }
+    ];
+
+    for (const { width, height, label } of widths) {
+      await page.setViewportSize({ width, height });
+      await expect(viewport).toBeVisible();
+      await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+
+      const dimensions = await page.evaluate(() => ({
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth,
+        canvas: document.querySelector('canvas[aria-label^="Interactive 3D model viewport"]')?.getBoundingClientRect().toJSON()
+      }));
+      expect(dimensions.documentWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewportWidth);
+      expect(dimensions.canvas).toBeTruthy();
+      expect(dimensions.canvas!.width).toBeGreaterThan(0);
+      expect(dimensions.canvas!.width).toBeLessThanOrEqual(width);
+
+      await page.screenshot({
+        path: testInfo.outputPath(`responsive-${label}.png`),
+        animations: 'disabled'
+      });
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const measure = page.getByRole('button', { name: 'Measure', exact: true });
+    await measure.click();
+    await expect(page.getByRole('region', { name: 'Active viewer tools' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    await expect(page.locator('.clipping-panel')).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-mobile-measure-clip.png'),
+      animations: 'disabled'
+    });
+  });
+
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
