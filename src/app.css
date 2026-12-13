@@ -165,3 +165,10 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
   .meshspace-import-short { display: inline; }
   .meshspace-header-actions { gap: .3rem; }
 }
+
+
+/* Keep the header status accessible without letting its changing label force
+   the primary actions beyond the viewport on compact phones. */
+@media (max-width: 420px) {
+  .meshspace-header-actions > div[aria-label] > span:nth-child(2) { display: none; }
+}
