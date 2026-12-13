@@ -27,6 +27,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check formatting
+        run: npm run format:check
       - name: Prepare pinned Khronos Meshopt regression fixture
         run: node scripts/prepare-meshopt-fixture.mjs
       - name: Validate curated preset catalog
