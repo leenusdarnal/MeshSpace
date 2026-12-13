@@ -601,6 +601,23 @@ test.describe('MeshSpace workspace', () => {
   });
 
 
+  test('imports a generated version-0 legacy EXT_meshopt_compression model', async ({ page }) => {
+    const fixturePath = process.env.MESHSPACE_MESHOPT_EXT_FIXTURE;
+    test.skip(!fixturePath, 'The generated legacy EXT fixture is prepared by the CI workflow.');
+
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
+    await page.locator('input[type="file"]').setInputFiles(fixturePath!);
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'MeshoptExtTriangle.gltf' })
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Model geometry' })).toContainText('3');
+  });
+
+
   test('imports the pinned CC0 Khronos KHR_meshopt_compression regression model', async ({ page }) => {
     const fixturePath = process.env.MESHSPACE_MESHOPT_FIXTURE;
     test.skip(!fixturePath, 'The pinned Meshopt fixture is prepared by the CI workflow.');
