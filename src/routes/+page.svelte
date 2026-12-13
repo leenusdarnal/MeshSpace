@@ -252,6 +252,7 @@
       destroyed = true;
       workspaceDestroyed = true;
       activeImportController?.abort();
+      presetFetchController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
       if (document.fullscreenElement === viewport) {
@@ -908,11 +909,14 @@
     presetLoading = true;
     presetError = '';
     try {
-      presets = await loadPresetCatalog(fetch, base);
+      const nextPresets = await loadPresetCatalog(fetch, base);
+      if (!workspaceDestroyed) presets = nextPresets;
     } catch (cause) {
-      presetError = cause instanceof Error ? cause.message : 'The curated preset catalog could not be loaded.';
+      if (!workspaceDestroyed) {
+        presetError = cause instanceof Error ? cause.message : 'The curated preset catalog could not be loaded.';
+      }
     } finally {
-      presetLoading = false;
+      if (!workspaceDestroyed) presetLoading = false;
     }
   }
 
@@ -923,10 +927,12 @@
     }
 
     activeImportController?.abort();
+    activeImportController = undefined;
     presetFetchController?.abort();
     const controller = new AbortController();
     presetFetchController = controller;
     const requestId = ++presetLoadSequence;
+    importSequence += 1;
     isImporting = true;
     importStatus = 'Downloading curated preset…';
     error = '';
