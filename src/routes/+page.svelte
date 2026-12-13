@@ -1209,9 +1209,9 @@
       </div>
     </div>
 
-    <div class="meshspace-global-feedback" aria-live="polite">
+    <div class="meshspace-global-feedback">
       <ImportFeedback
-        {isImporting}
+        importing={isImporting}
         {importStatus}
         {error}
         {notice}
