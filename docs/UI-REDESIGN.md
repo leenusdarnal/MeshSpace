@@ -1,6 +1,5 @@
 # MeshSpace workspace UI redesign
 
-
 ## Intent
 
 Make the browser-based 3D viewer feel like a focused, approachable studio on desktop and mobile. Opening and inspecting a model is the primary task, so the canvas is the visual anchor and secondary tasks are progressively disclosed.
@@ -15,6 +14,7 @@ Make the browser-based 3D viewer feel like a focused, approachable studio on des
 ## Design decision
 
 Use a dark graphite studio with restrained violet action accents and cyan privacy/readiness signals.
+
 - Stable page title; active model name in the viewer titlebar.
 - Larger viewport and a contextual Explore / My models / Inspect rail.
 - The same three-way panel switcher sits below the canvas on mobile.
