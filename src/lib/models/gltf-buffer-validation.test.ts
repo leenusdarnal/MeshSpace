@@ -52,6 +52,52 @@ function encodeSparseIndices(values: number[], componentType: number): Uint8Arra
 }
 
 describe('glTF embedded buffer range validation', () => {
+  it('validates KHR_meshopt_compression source ranges and decoded layout', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 256 }, { byteLength: 96 }],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: {
+          KHR_meshopt_compression: {
+            buffer: 0,
+            byteOffset: 128,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES',
+            filter: 'NONE'
+          }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).not.toThrow();
+  });
+
+  it.each([
+    ['compressed bytes exceed buffer', { buffer: 0, byteOffset: 250, byteLength: 16, byteStride: 4, count: 24, mode: 'ATTRIBUTES' }],
+    ['decoded view length mismatch', { buffer: 0, byteOffset: 0, byteLength: 64, byteStride: 4, count: 23, mode: 'ATTRIBUTES' }],
+    ['attribute stride is not four-byte aligned', { buffer: 0, byteOffset: 0, byteLength: 48, byteStride: 6, count: 8, mode: 'ATTRIBUTES' }],
+    ['triangle count is incomplete', { buffer: 0, byteOffset: 0, byteLength: 24, byteStride: 2, count: 12, mode: 'TRIANGLES' }],
+    ['index mode cannot use a filter', { buffer: 0, byteOffset: 0, byteLength: 48, byteStride: 2, count: 24, mode: 'INDICES', filter: 'OCTAHEDRAL' }],
+    ['quaternion filter requires eight-byte elements', { buffer: 0, byteOffset: 0, byteLength: 48, byteStride: 4, count: 12, mode: 'ATTRIBUTES', filter: 'QUATERNION' }]
+  ])('rejects invalid KHR_meshopt_compression metadata: %s', (_name, meshopt) => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [{ byteLength: 256 }, { byteLength: 96 }],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: { KHR_meshopt_compression: meshopt }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+});
+
   it('accepts finite accessor min/max arrays with the correct component count', () => {
     const document = validDocument();
     document.accessors = [{
