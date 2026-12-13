@@ -12,7 +12,8 @@ import {
 import { decodeDataUriRange, estimateGltfTextureBudget, getDataUriByteLength } from './texture-budget';
 import {
   validateGltfBufferRanges,
-  validateGltfSparseIndexValues
+  validateGltfSparseIndexValues,
+  validateGltfPrimitiveIndexValues
 } from './gltf-buffer-validation';
 import type {
   WorkerMeshData,
@@ -192,6 +193,9 @@ function ensureSelfContainedGltf(text: string): GltfDocument {
   validateGltfSparseIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end)
   );
+  validateGltfPrimitiveIndexValues(document, (index, start, end) =>
+    readEmbeddedBufferRange(document, index, start, end)
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
@@ -272,6 +276,9 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   );
   validateGltfBufferRanges(document);
   validateGltfSparseIndexValues(document, (index, start, end) =>
+    readEmbeddedBufferRange(document, index, start, end, binaryChunk)
+  );
+  validateGltfPrimitiveIndexValues(document, (index, start, end) =>
     readEmbeddedBufferRange(document, index, start, end, binaryChunk)
   );
   estimateGltfGeometryBudget(document);
