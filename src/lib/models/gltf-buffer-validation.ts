@@ -254,14 +254,25 @@ export function validateGltfSparseIndexValues(
     const componentType = indices?.componentType;
     const componentBytes = COMPONENT_BYTES[componentType ?? -1];
     const sparseCount = sparse.count;
+    const accessorCount = accessor.count;
+    const viewOffset = view?.byteOffset === undefined ? 0 : view.byteOffset;
+    const indexOffset = indices?.byteOffset === undefined ? 0 : indices.byteOffset;
     const byteLength = (sparseCount ?? 0) * (componentBytes ?? 0);
-    const start = (view?.byteOffset ?? 0) + (indices?.byteOffset ?? 0);
+    const start = viewOffset + indexOffset;
     const end = start + byteLength;
     const bufferIndex = view?.buffer;
 
     if (
       !view ||
       !isSafeIndex(bufferIndex, document.buffers?.length ?? 0) ||
+      ![5121, 5123, 5125].includes(componentType ?? -1) ||
+      !isSafeNonNegativeInteger(sparseCount) ||
+      sparseCount < 1 ||
+      !isSafeNonNegativeInteger(accessorCount) ||
+      accessorCount < 1 ||
+      sparseCount > accessorCount ||
+      !isSafeNonNegativeInteger(viewOffset) ||
+      !isSafeNonNegativeInteger(indexOffset) ||
       !isSafeNonNegativeInteger(start) ||
       !Number.isSafeInteger(end) ||
       !isSafeNonNegativeInteger(byteLength) ||
