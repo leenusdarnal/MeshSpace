@@ -772,11 +772,11 @@
       const object = await loadModelFileFn(file, {
         signal: controller.signal,
         onProgress: (progress: ImportProgress) => {
-          if (importId === importSequence) importStatus = progress.message;
+          if (!destroyed && importId === importSequence) importStatus = progress.message;
         }
       });
 
-      if (controller.signal.aborted || importId !== importSequence) {
+      if (destroyed || controller.signal.aborted || importId !== importSequence) {
         disposeModelFn(object);
         return;
       }
