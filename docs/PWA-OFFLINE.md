@@ -78,7 +78,6 @@ PR verification [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions
 
 This proves the already-loaded app can read the saved model from IndexedDB without network access. It does not prove offline force-close/relaunch, airplane-mode startup, or physical Android saved-model behavior.
 
-
 ## Personal-model offline reload and network-boundary regressions — 13 December 2026
 
 PR #64 adds an automated controlled-offline reload test. The test imports a disposable private GLB, confirms that the service worker controls the page, disables network access, reloads the app shell, and opens the saved model from IndexedDB. PR verification [#49131736058](https://github.com/leenusdarnal/MeshSpace/actions/runs/49131736058), post-merge main verification [#49133330682](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330682) and deployment [#49133330670](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133330670) passed.
