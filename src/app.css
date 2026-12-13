@@ -36,9 +36,8 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 .meshspace-import-button:disabled { opacity: .55; }
 .meshspace-main { max-width: 1760px; padding: 2.25rem clamp(1rem,2.5vw,2.75rem) 2rem; }
 .meshspace-intro { min-height: 6.5rem; align-items: flex-end; gap: 1.25rem; }
-.meshspace-eyebrow,.meshspace-empty-eyebrow { color: #b9a8f7; font-size: .68rem; font-weight: 750; letter-spacing: .17em; }
+.meshspace-empty-eyebrow { color: #b9a8f7; font-size: .68rem; font-weight: 750; letter-spacing: .17em; }
 .meshspace-page-title { margin: 0; color: #f7f5fc; font-size: clamp(1.85rem,3vw,2.5rem); font-weight: 680; letter-spacing: -.055em; line-height: 1.08; }
-.meshspace-page-subtitle { max-width: 42rem; color: #a6a5b6; font-size: .9rem; line-height: 1.65; }
 .meshspace-local-badge { min-height: 3.1rem; flex: 0 0 auto; border: 1px solid rgba(131,223,210,.18); border-radius: 1rem; padding: .65rem .9rem; background: rgba(20,40,43,.42); }
 .meshspace-local-badge strong,.meshspace-local-badge small { display: block; }
 .meshspace-local-badge strong { color: #d8f6f0; font-size: .72rem; font-weight: 650; }
@@ -70,9 +69,6 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 .meshspace-sidebar section { border-color: rgba(255,255,255,.095); border-radius: 1.2rem; background: rgba(19,22,32,.94); box-shadow: 0 .5rem 1.75rem rgba(0,0,0,.14); }
 .meshspace-sidebar input[type="search"] { min-height: 2.75rem; border-color: rgba(255,255,255,.13); border-radius: .8rem; background: rgba(8,10,16,.72); color: #f4f2fa; font-size: .85rem; }
 .meshspace-sidebar input[type="search"]::placeholder { color: #7e8092; }
-.meshspace-privacy-note { border: 1px solid rgba(131,223,210,.16); border-radius: 1.15rem; padding: 1rem 1.1rem; background: linear-gradient(120deg,rgba(34,76,74,.2),rgba(25,39,49,.23)); }
-.meshspace-privacy-kicker { color: #89d8cb; font-size: .62rem; font-weight: 750; letter-spacing: .15em; }
-.meshspace-privacy-note p:last-child { margin-top: .45rem; color: #aabbbd; font-size: .72rem; line-height: 1.6; }
 .meshspace-empty-inspector { border: 1px dashed rgba(196,181,253,.25); border-radius: 1.2rem; padding: 1.4rem; background: rgba(22,23,36,.7); }
 .meshspace-empty-inspector h2 { margin-top: .55rem; color: #f3f0fb; font-size: 1rem; font-weight: 650; }
 .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { margin-top: .45rem; color: #a4a4b7; font-size: .78rem; line-height: 1.6; }
