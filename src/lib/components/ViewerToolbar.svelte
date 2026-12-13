@@ -34,7 +34,7 @@
       class:cad-active={technicalView}
       class="cad-control"
     >
-      {technicalView ? 'CAD on' : 'CAD view'}
+      {technicalView ? 'CAD on' : 'CAD'}
     </button>
   {/if}
   <button
