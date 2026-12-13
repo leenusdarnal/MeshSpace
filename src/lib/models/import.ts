@@ -27,6 +27,7 @@ const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
 type GltfDocument = {
   asset?: { version?: string };
+  extensionsRequired?: string[];
   buffers?: Array<{ uri?: string; byteLength?: number }>;
   bufferViews?: Array<{
     buffer?: number;
@@ -75,10 +76,31 @@ function extensionOf(name: string): string {
   return name.split('.').pop()?.trim().toLowerCase() ?? '';
 }
 
+function ensureSupportedRequiredExtensions(document: GltfDocument): void {
+  const required = document.extensionsRequired ?? [];
+  if (!Array.isArray(required) || required.some((extension) => typeof extension !== 'string')) {
+    throw new Error('This model contains an invalid required glTF extension list.');
+  }
+
+  for (const extension of required) {
+    if (extension === 'KHR_draco_mesh_compression') {
+      throw new Error(
+        'This model requires Draco-compressed geometry, but the Draco decoder is not included in MeshSpace. Re-export the model with Draco compression disabled or use an uncompressed/meshopt-compressed GLB.'
+      );
+    }
+    if (extension === 'KHR_texture_basisu') {
+      throw new Error(
+        'This model requires Basis Universal (KTX2) textures, but the texture transcoder is not configured in MeshSpace. Re-export with PNG or JPEG textures.'
+      );
+    }
+  }
+}
+
 function ensureSelfContainedGltfDocument(
   document: GltfDocument,
   requireBufferUri: boolean
 ): void {
+  ensureSupportedRequiredExtensions(document);
   if (document.asset?.version !== '2.0') {
     throw new Error('Only glTF 2.0 files are supported.');
   }

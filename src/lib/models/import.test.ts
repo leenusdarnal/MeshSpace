@@ -22,6 +22,7 @@ function createTriangleGlb(
       byteStride?: number;
     }>;
     images?: Array<{ uri?: string }>;
+    extensionsRequired?: string[];
     sparseIndexValues?: number[];
     accessors?: Array<{
       bufferView?: number;
@@ -147,6 +148,33 @@ describe('model file importer', () => {
 
     await expect(loadModelFile(file)).rejects.toThrow(
       /primitive indices.*outside the POSITION accessor/i
+    );
+  });
+
+  it('rejects required Draco geometry with an actionable message before parsing', async () => {
+    const file = createTriangleGlb({
+      extensionsRequired: ['KHR_draco_mesh_compression']
+    });
+
+    await expect(loadModelFile(file)).rejects.toThrow(
+      /requires Draco-compressed geometry.*Draco decoder is not included/i
+    );
+  });
+
+  it('rejects required Basis Universal textures with an actionable message', async () => {
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        extensionsRequired: ['KHR_texture_basisu'],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'basis-texture.gltf',
+      { type: 'model/gltf+json' }
+    );
+
+    await expect(loadModelFile(file)).rejects.toThrow(
+      /requires Basis Universal.*texture transcoder is not configured/i
     );
   });
 
