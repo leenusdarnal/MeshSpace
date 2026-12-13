@@ -40,7 +40,9 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 
 ## Validation status
 
-The worker-import head `78cc443` passed GitHub Actions run [#49066303984](https://github.com/leenusdarnal/MeshSpace/actions/runs/49066303984): 11 unit-test files / 73 tests passed; `svelte-check` reported 0 errors and 0 warnings; Chromium installation and the production build passed; the desktop/mobile/accessibility browser suite reported 11 passed and 1 skipped. Browser coverage now includes actual OBJ worker creation, synthetic worker-error recovery with preservation of the active model, and a superseding-import race where the newer import wins and the pending worker is terminated. The worker is emitted as a separate 172.03 kB uncompressed asset, loaded only when OBJ/STL import creates the worker. This is a bundle-size observation, not a representative-model performance benchmark. Physical Android low-memory testing has not been performed.
+The merged worker-import implementation passed GitHub Actions run [#49066666589](https://github.com/leenusdarnal/MeshSpace/actions/runs/49066666589), including the unit/type verification, Chromium installation, production build and desktop/mobile/accessibility browser suite. This run includes the IndexedDB quota-handling follow-up in addition to worker parsing, error recovery and superseding-import race coverage.
+
+The merged main commit then passed verification run [#49067834824](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834824), and GitHub Pages deployment run [#49067834850](https://github.com/leenusdarnal/MeshSpace/actions/runs/49067834850) completed successfully. These are hosted browser/build checks; physical Android low-memory testing has not been performed.
 
 ## Remaining Phase 8 work
 

@@ -1,6 +1,70 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+function createTriangleGlb(): Buffer {
+  const binary = Buffer.alloc(44);
+  binary.writeUInt16LE(0, 0);
+  binary.writeUInt16LE(1, 2);
+  binary.writeUInt16LE(2, 4);
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  positions.forEach((value, index) => binary.writeFloatLE(value, 8 + index * 4));
+
+  const document = {
+    asset: { version: '2.0', generator: 'MeshSpace preset test' },
+    buffers: [{ byteLength: binary.length }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 6, target: 34963 },
+      { buffer: 0, byteOffset: 8, byteLength: 36, target: 34962 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5123, count: 3, type: 'SCALAR', min: [0], max: [2] },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 1 }, indices: 0 }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0
+  };
+  const json = Buffer.from(JSON.stringify(document));
+  const jsonLength = Math.ceil(json.length / 4) * 4;
+  const jsonChunk = Buffer.alloc(jsonLength, 0x20);
+  json.copy(jsonChunk);
+
+  const totalLength = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const glb = Buffer.alloc(totalLength);
+  glb.writeUInt32LE(0x46546c67, 0);
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(totalLength, 8);
+  glb.writeUInt32LE(jsonChunk.length, 12);
+  glb.writeUInt32LE(0x4e4f534a, 16);
+  jsonChunk.copy(glb, 20);
+  const binaryHeader = 20 + jsonChunk.length;
+  glb.writeUInt32LE(binary.length, binaryHeader);
+  glb.writeUInt32LE(0x004e4942, binaryHeader + 4);
+  binary.copy(glb, binaryHeader + 8);
+  return glb;
+}
+
+function presetManifest(byteSize: number) {
+  return {
+    schemaVersion: 1,
+    models: [{
+      id: 'sample-cube',
+      name: 'Catalog Cube',
+      description: 'A small independently reviewed public model.',
+      category: 'objects',
+      format: 'glb',
+      assetPath: 'static/models/sample-cube/model.glb',
+      byteSize,
+      sourceUrl: 'https://example.org/sample-cube',
+      creator: 'Example Creator',
+      license: 'CC0-1.0',
+      attribution: 'Created by Example Creator under CC0 1.0.'
+    }]
+  };
+}
+
+
 test.describe('MeshSpace workspace', () => {
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
@@ -14,6 +78,64 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+  });
+
+  test('shows the empty public catalog without mixing it with private uploads', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+    await expect(page.getByText('The public catalogue is ready for its first models.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Read how to contribute a model' })).toHaveAttribute(
+      'href',
+      'https://github.com/leenusdarnal/MeshSpace/blob/main/docs/MODEL-CONTRIBUTIONS.md'
+    );
+    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+  });
+
+  test('opens a catalog preset without copying it into the private library', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'Open preset' })).toBeVisible();
+    await page.getByRole('button', { name: 'Open preset' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalog Cube' })).toBeVisible();
+    await expect(page.getByText('Created by Example Creator under CC0 1.0.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View original source' })).toHaveAttribute(
+      'href',
+      'https://example.org/sample-cube'
+    );
+    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await expect(page.getByText('Opened a curated public preset. It has not been copied into your private library.')).toBeVisible();
+  });
+
+  test('rejects a preset with a size mismatch and retains the active model', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength + 1))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Open preset' }).click();
+    await expect(page.getByRole('alert')).toContainText(/downloaded preset size does not match/i);
+    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
   });
 
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
@@ -88,6 +210,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-quad.obj',
       mimeType: 'text/plain',
@@ -130,6 +253,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-crash.obj',
       mimeType: 'text/plain',
@@ -182,6 +306,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles({
       name: 'superseded.obj',
@@ -208,6 +333,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('keeps the active model when an imported file fails validation', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'invalid.obj',
       mimeType: 'text/plain',
