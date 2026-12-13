@@ -754,6 +754,7 @@
   }
 
   async function loadFile(file: File, saveToLibrary = true) {
+    if (destroyed) return;
     error = '';
     notice = '';
     if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
@@ -843,7 +844,9 @@
         try {
           modelLibrary ??= createModelLibrary();
           await modelLibrary.save(file);
+          if (destroyed || importId !== importSequence) return;
           const nextSavedModels = await modelLibrary.list();
+          if (destroyed || importId !== importSequence) return;
           savedModels = nextSavedModels;
           storageAvailable = true;
           if (importId === importSequence) {
@@ -860,7 +863,7 @@
         notice = 'Opened from your device-local library.';
       }
     } catch (cause) {
-      if (importId === importSequence) {
+      if (!destroyed && importId === importSequence) {
         if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
           notice = 'Import cancelled. Your previous model was kept.';
         } else {
@@ -868,7 +871,7 @@
         }
       }
     } finally {
-      if (importId === importSequence) {
+      if (!destroyed && importId === importSequence) {
         isImporting = false;
         importStatus = '';
         activeImportController = undefined;
