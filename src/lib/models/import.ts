@@ -66,7 +66,28 @@ function ensureSelfContainedGltfDocument(
   }
 }
 
-function parseGltfDocument(text: string): GltfDocument {
+
+function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
+  estimateGltfTextureBudget(document, (index) => {
+    const buffer = document.buffers?.[index];
+    if (!buffer) return undefined;
+    if (typeof buffer.uri === 'string' && buffer.uri.startsWith('data:')) {
+      const bytes = decodeDataUriBytes(buffer.uri);
+      if (buffer.byteLength !== undefined && bytes.byteLength < buffer.byteLength) {
+        throw new Error('This model contains a truncated embedded buffer.');
+      }
+      return bytes;
+    }
+    if (buffer.uri === undefined && index === 0 && binaryChunk) {
+      if (buffer.byteLength !== undefined && binaryChunk.byteLength < buffer.byteLength) {
+        throw new Error('This GLB file contains a truncated binary buffer.');
+      }
+      return binaryChunk;
+    }
+    return undefined;
+  });
+}
+\nfunction parseGltfDocument(text: string): GltfDocument {
   try {
     return JSON.parse(text) as GltfDocument;
   } catch {
@@ -91,16 +112,17 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   }
 
   const view = new DataView(buffer);
-  const magic = view.getUint32(0, true);
-  const version = view.getUint32(4, true);
-  const declaredLength = view.getUint32(8, true);
+  if (
+    view.getUint32(0, true) !== 0x46546c67 ||
+    view.getUint32(4, true) !== 2 ||
+    view.getUint32(8, true) !== buffer.byteLength
+  ) {
+    throw new Error('This is not a valid glTF 2.0 binary (GLB) file.');
+  }
+
   const jsonLength = view.getUint32(12, true);
   const jsonType = view.getUint32(16, true);
-
   if (
-    magic !== 0x46546c67 ||
-    version !== 2 ||
-    declaredLength !== buffer.byteLength ||
     jsonType !== GLB_JSON_CHUNK_TYPE ||
     jsonLength < 2 ||
     jsonLength % 4 !== 0 ||
@@ -120,8 +142,35 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
     throw cause;
   }
 
+  let binaryChunk: Uint8Array | undefined;
+  let offset = 20 + jsonLength;
+  while (offset < buffer.byteLength) {
+    if (offset + 8 > buffer.byteLength) {
+      throw new Error('This GLB file contains a truncated chunk header.');
+    }
+    const chunkLength = view.getUint32(offset, true);
+    const chunkType = view.getUint32(offset + 4, true);
+    const chunkStart = offset + 8;
+    const chunkEnd = chunkStart + chunkLength;
+    if (
+      chunkLength % 4 !== 0 ||
+      !Number.isSafeInteger(chunkEnd) ||
+      chunkEnd > buffer.byteLength
+    ) {
+      throw new Error('This GLB file contains an invalid chunk length.');
+    }
+    if (chunkType === 0x004e4942) {
+      if (binaryChunk) {
+        throw new Error('This GLB file contains more than one binary buffer chunk.');
+      }
+      binaryChunk = new Uint8Array(buffer, chunkStart, chunkLength);
+    }
+    offset = chunkEnd;
+  }
+
   ensureSelfContainedGltfDocument(document, false);
   estimateGltfGeometryBudget(document);
+  estimateTextureBudget(document, binaryChunk);
   return document;
 }
 
