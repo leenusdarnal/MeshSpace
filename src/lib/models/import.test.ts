@@ -114,6 +114,30 @@ describe('model file importer', () => {
     await expect(loadModelFile(file)).rejects.toThrow(/safe import limits.*vertices/i);
   });
 
+  it('rejects a GLB buffer whose declared length exceeds its binary chunk', async () => {
+    const file = createTriangleGlb({ buffers: [{ byteLength: 45 }] });
+    await expect(loadModelFile(file)).rejects.toThrow(/truncated or invalid embedded buffer/i);
+  });
+
+  it('rejects GLB buffers that exceed the permitted three-byte padding', async () => {
+    const file = createTriangleGlb({ buffers: [{ byteLength: 40 }] });
+    await expect(loadModelFile(file)).rejects.toThrow(/truncated or invalid embedded buffer/i);
+  });
+
+  it('rejects an embedded GLTF data buffer shorter than its declared byteLength', async () => {
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        buffers: [{ uri: 'data:application/octet-stream;base64,AQID', byteLength: 4 }],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'truncated-buffer.gltf',
+      { type: 'model/gltf+json' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/truncated or invalid embedded buffer/i);
+  });
+
   it('rejects malformed embedded GLB texture data before invoking GLTFLoader', async () => {
     const file = createTriangleGlb({
       images: [{ uri: 'data:image/png;base64,AQID' }]
