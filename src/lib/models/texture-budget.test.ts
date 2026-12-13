@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_ESTIMATED_TEXTURE_BYTES,
+  MAX_MODEL_TEXTURE_DIMENSION,
+  estimateGltfTextureBudget
+} from './texture-budget';
+
+function pngHeader(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(33);
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(8, 13, false);
+  bytes.set([73, 72, 68, 82], 12);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  bytes[24] = 8;
+  bytes[25] = 6;
+  bytes.set([0, 0, 0], 26);
+  return bytes;
+}
+
+function dataUri(bytes: Uint8Array, mime = 'image/png'): string {
+  let binary = '';
+  for (const value of bytes) binary += String.fromCharCode(value);
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
+function jpegHeader(width: number, height: number): Uint8Array {
+  return new Uint8Array([
+    0xff, 0xd8,
+    0xff, 0xc0, 0x00, 0x11, 0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00,
+    0xff, 0xd9
+  ]);
+}
+
+describe('glTF embedded texture resource budgets', () => {
+  it('accepts a small embedded PNG and estimates decoded memory', () => {
+    const budget = estimateGltfTextureBudget({
+      images: [{ uri: dataUri(pngHeader(64, 32)) }]
+    });
+    expect(budget.textureCount).toBe(1);
+    expect(budget.totalPixels).toBe(2048);
+    expect(budget.estimatedBytes).toBeGreaterThan(0);
+  });
+
+  it('accepts embedded JPEG using its frame dimensions', () => {
+    const budget = estimateGltfTextureBudget({
+      images: [{ uri: dataUri(jpegHeader(320, 200), 'image/jpeg') }]
+    });
+    expect(budget.totalPixels).toBe(64_000);
+  });
+
+  it('rejects dimensions above the maximum dimension', () => {
+    expect(() =>
+      estimateGltfTextureBudget({
+        images: [{ uri: dataUri(pngHeader(MAX_MODEL_TEXTURE_DIMENSION + 1, 1)) }]
+      })
+    ).toThrow(/dimension limit/i);
+  });
+
+  it('rejects malformed and truncated PNG headers', () => {
+    expect(() =>
+      estimateGltfTextureBudget({ images: [{ uri: dataUri(new Uint8Array([1, 2, 3])) }] })
+    ).toThrow(/invalid or truncated header/i);
+  });
+
+  it('rejects MIME types that do not match the supported image formats', () => {
+    expect(() =>
+      estimateGltfTextureBudget({
+        images: [{ uri: dataUri(pngHeader(2, 2), 'image/jpeg') }]
+      })
+    ).toThrow(/invalid or truncated header/i);
+  });
+
+  it('rejects an out-of-bounds GLB image buffer view', () => {
+    const bytes = pngHeader(2, 2);
+    expect(() =>
+      estimateGltfTextureBudget(
+        {
+          buffers: [{ byteLength: bytes.byteLength }],
+          bufferViews: [{ buffer: 0, byteOffset: 10, byteLength: 30 }],
+          images: [{ bufferView: 0, mimeType: 'image/png' }]
+        },
+        () => bytes
+      )
+    ).toThrow(/out-of-bounds/i);
+  });
+
+  it('rejects embedded textures without a buffer payload', () => {
+    expect(() =>
+      estimateGltfTextureBudget({
+        buffers: [{ byteLength: 33 }],
+        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 33 }],
+        images: [{ bufferView: 0, mimeType: 'image/png' }]
+      })
+    ).toThrow(/could not safely inspect/i);
+  });
+
+  it('rejects unsupported texture formats', () => {
+    expect(() =>
+      estimateGltfTextureBudget({ images: [{ uri: dataUri(pngHeader(1, 1), 'image/webp') }] })
+    ).toThrow(/PNG and JPEG/i);
+  });
+
+  it('keeps the configured memory ceiling within the documented budget', () => {
+    expect(MAX_ESTIMATED_TEXTURE_BYTES).toBe(128 * 1024 * 1024);
+  });
+});
