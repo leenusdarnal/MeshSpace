@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { estimateObjGeometryBudget, estimateStlGeometryBudget } from './resource-budget';
+
+export type WorkerModelFormat = 'obj' | 'stl';
+
+export interface WorkerMaterialData {
+  color: number;
+  opacity: number;
+  transparent: boolean;
+  metalness: number;
+  roughness: number;
+  side: THREE.Side;
+  vertexColors: boolean;
+  flatShading: boolean;
+  wireframe: boolean;
+}
+
+export interface WorkerMeshData {
+  name: string;
+  positions: Float32Array;
+  normals?: Float32Array;
+  uvs?: Float32Array;
+  indices?: Uint16Array | Uint32Array;
+  groups: Array<{ start: number; count: number; materialIndex: number }>;
+  materials: WorkerMaterialData[];
+}
+
+export interface WorkerModelResult {
+  meshes: WorkerMeshData[];
+}
+
+function copyAttribute(attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Float32Array {
+  const values = new Float32Array(attribute.count * attribute.itemSize);
+  for (let index = 0; index < attribute.count; index += 1) {
+    for (let component = 0; component < attribute.itemSize; component += 1) {
+      values[index * attribute.itemSize + component] = attribute.getComponent(index, component);
+    }
+  }
+  return values;
+}
+
+function serializeMaterial(material: THREE.Material): WorkerMaterialData {
+  const candidate = material as THREE.MeshStandardMaterial;
+  return {
+    color: candidate.color?.getHex() ?? 0xb8b5c8,
+    opacity: material.opacity,
+    transparent: material.transparent,
+    metalness: candidate.metalness ?? 0,
+    roughness: candidate.roughness ?? 0.8,
+    side: material.side,
+    vertexColors: candidate.vertexColors ?? false,
+    flatShading: candidate.flatShading ?? false,
+    wireframe: (candidate as THREE.MeshBasicMaterial).wireframe ?? false
+  };
+}
+
+function serializeMesh(mesh: THREE.Mesh): WorkerMeshData | undefined {
+  const geometry = mesh.geometry.clone();
+  geometry.applyMatrix4(mesh.matrixWorld);
+
+  const position = geometry.getAttribute('position');
+  if (!position?.count) {
+    geometry.dispose();
+    return undefined;
+  }
+
+  if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
+
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const index = geometry.getIndex();
+  const indexArray = index?.array;
+  const indices =
+    indexArray instanceof Uint32Array
+      ? indexArray.slice()
+      : indexArray
+        ? Uint16Array.from(indexArray)
+        : undefined;
+
+  const result: WorkerMeshData = {
+    name: mesh.name || 'Imported mesh',
+    positions: copyAttribute(position),
+    normals: copyAttribute(geometry.getAttribute('normal')),
+    groups: geometry.groups.map((group) => ({
+      start: group.start,
+      count: group.count,
+      materialIndex: group.materialIndex
+    })),
+    materials: materials.map(serializeMaterial)
+  };
+
+  const uv = geometry.getAttribute('uv');
+  if (uv) result.uvs = copyAttribute(uv);
+  if (indices) result.indices = indices;
+
+  geometry.dispose();
+  return result;
+}
+
+function serializeObject(root: THREE.Object3D): WorkerModelResult {
+  root.updateMatrixWorld(true);
+  const meshes: WorkerMeshData[] = [];
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      const serialized = serializeMesh(child);
+      if (serialized) meshes.push(serialized);
+    }
+  });
+
+  if (meshes.length === 0) {
+    throw new Error('No renderable mesh geometry was found in this file.');
+  }
+
+  return { meshes };
+}
+
+/** Parse OBJ/STL in a worker and return only transferable geometry data. */
+export function parseModelInWorker(
+  format: WorkerModelFormat,
+  source: string | ArrayBuffer
+): WorkerModelResult {
+  let root: THREE.Object3D;
+
+  if (format === 'obj') {
+    if (typeof source !== 'string') {
+      throw new Error('The OBJ worker received an invalid text payload.');
+    }
+    estimateObjGeometryBudget(source);
+    root = new OBJLoader().parse(source);
+  } else {
+    if (typeof source === 'string') {
+      throw new Error('The STL worker received an invalid binary payload.');
+    }
+    estimateStlGeometryBudget(source);
+    const geometry = new STLLoader().parse(source);
+    if (!geometry.getAttribute('position')?.count) {
+      geometry.dispose();
+      throw new Error('This STL file does not contain any triangle geometry.');
+    }
+    geometry.computeVertexNormals();
+    root = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ color: 0xb8b5c8, metalness: 0.25, roughness: 0.52 })
+    );
+  }
+
+  return serializeObject(root);
+}
+
+export function getWorkerTransferables(result: WorkerModelResult): ArrayBuffer[] {
+  const transferables: ArrayBuffer[] = [];
+  for (const mesh of result.meshes) {
+    transferables.push(mesh.positions.buffer as ArrayBuffer);
+    if (mesh.normals) transferables.push(mesh.normals.buffer as ArrayBuffer);
+    if (mesh.uvs) transferables.push(mesh.uvs.buffer as ArrayBuffer);
+    if (mesh.indices) transferables.push(mesh.indices.buffer as ArrayBuffer);
+  }
+  return transferables;
+}
