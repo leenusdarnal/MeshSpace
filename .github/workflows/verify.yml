@@ -83,7 +83,7 @@ jobs:
           CI: true
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/MeshSpace/
           MESHSPACE_MESHOPT_FIXTURE: node_modules/.cache/meshspace/MeshoptCubeTest.gltf
-          MESHSPACE_MESHOPT_EXT_FIXTURE: node_modules/.cache/meshspace/MeshoptExtTriangle.gltf
+          MESHSPACE_MESHOPT_EXT_FIXTURE: node_modules/.cache/meshspace/MeshoptExtCube.gltf
       - name: Upload responsive acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v6
