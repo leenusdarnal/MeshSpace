@@ -2,23 +2,24 @@
 
 ## Scope
 
-MeshSpace is a static, local-first 3D viewer. The PWA layer caches the application shell and same-origin application assets so the workspace can reopen after a successful online visit. It does not upload, copy or cache imported model files in the service-worker cache.
-
-Saved models continue to live in the existing IndexedDB database, scoped to the same browser profile and device.
+MeshSpace is a static, local-first 3D viewer. The PWA layer caches the application shell and same-origin application assets so the workspace can reopen after a successful online visit. Personal model imports remain private in IndexedDB. Public catalog presets may be stored separately in Cache Storage only after the user explicitly selects **Save offline**.
 
 ## Implementation
 
 - `static/manifest.webmanifest` defines the installable standalone application. Relative `start_url` and `scope` keep it compatible with the GitHub Pages `/MeshSpace` subpath.
 - `static/icons/meshspace-192.png` and `static/icons/meshspace-512.png` provide the standard install icon sizes; `static/icons/meshspace.svg` supplies a scalable maskable fallback.
-- `src/service-worker/index.ts` uses SvelteKit 3's service-worker APIs to precache immutable build output, static assets and prerendered pages.
+- `src/service-worker/index.ts` uses SvelteKit 3's service-worker APIs to precache immutable build output, static assets and prerendered pages. It deliberately excludes `models/<slug>/model.glb` and `models/<slug>/preview.webp` from app-shell precaching and generic runtime caching.
 - Navigation is network-first and falls back to the cached app shell when the network is unavailable.
 - Same-origin scripts, styles, images, fonts and the manifest are cache-first. Other origins and non-GET requests are not intercepted.
-- Cache names include the SvelteKit deployment version. Activation removes only older MeshSpace shell caches and claims open clients.
+- App-shell cache names include the SvelteKit deployment version. Activation removes only older `meshspace-shell-*` caches and claims open clients. The separate `meshspace-preset-assets-v1` cache is deliberately outside that cleanup prefix and survives app-shell updates.
 - The header reports browser connectivity and whether a service worker controls the page. Where the browser exposes the install prompt, it offers an Install action.
 
 ## Data and security boundaries
 
-- Imported model files remain in IndexedDB; the service worker does not intercept file imports or cache model bytes.
+- Personal imported model files remain in IndexedDB; they are never sent to the repository, uploaded or put in Cache Storage.
+- A user may explicitly save one public catalog GLB for offline viewing. `src/lib/models/preset-cache.ts` checks exact catalog byte size, GLB 2.0 structure and self-contained buffer/image metadata before storing it under its same-origin asset URL in `meshspace-preset-assets-v1`.
+- Preset open checks the dedicated cache first, then uses the network without caching implicitly. **Remove offline** deletes only the selected preset. Preview images are not part of the offline preset cache.
+- Cache Storage quota failures produce actionable guidance. Browser storage can still be cleared or evicted; saved presets are convenience copies, not backups.
 - No remote account, upload endpoint, analytics or sync service is introduced.
 - Browser storage may be cleared or evicted. Offline support is not a backup and does not provide cross-device access.
 - The first successful online visit is required to install the service worker and populate its precache.
@@ -46,6 +47,6 @@ A controlled browser acceptance test was run against the deployed GitHub Pages a
 5. Reopen the saved model and confirm orbit, zoom and view presets still work.
 6. Restore network access and reload. Confirm the latest app shell is available and the browser reports online.
 7. Install from the browser's install prompt where supported; launch the installed app and repeat the offline smoke test.
-8. Inspect browser storage to confirm imported model data remains in IndexedDB rather than the Cache Storage service-worker cache.
+8. Confirm personal imports remain only in IndexedDB. For public presets, explicitly save one offline, verify only its GLB appears in `meshspace-preset-assets-v1` (not the shell cache), reopen it offline, remove it and verify the dedicated entry is gone.
 
 The implementation is not considered fully released until the deployed offline and install flows have been manually verified on a mobile browser.

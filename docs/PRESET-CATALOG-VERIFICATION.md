@@ -24,9 +24,19 @@ Unit tests cover catalog schema, duplicate IDs, unsafe asset/source paths, metad
 
 GitHub Actions run [#49069034650](https://github.com/leenusdarnal/MeshSpace/actions/runs/49069034650) passed on PR #19 head `2fef934`: catalog validation passed; 12 unit-test files / 84 tests passed; Svelte/type checks passed; Chromium installation and the production build passed; and the desktop/mobile/accessibility browser suite reported 14 passed and 1 skipped. The skipped case is the existing project-defined mobile-only/desktop-only split, not a failure.
 
-## Explicitly not complete
+## Preset offline storage (dependent PR #20; CI pending)
+
+- **Save offline** is explicit and stores only the selected GLB in `meshspace-preset-assets-v1`; catalog browse and ordinary preset opens do not populate the cache.
+- Before writing, the module verifies exact catalog byte size, GLB 2.0 header/JSON metadata and rejects external buffer/image URIs.
+- Opening a preset reads and verifies a cached entry first, then falls back to network without implicitly caching. A corrupt saved entry is deleted and a fresh network attempt is made.
+- **Remove offline** removes only the selected preset entry. On successful catalog refresh, cache keys for models removed from the reviewed manifest are pruned only within the dedicated preset namespace. Personal uploads remain in IndexedDB.
+- The service worker excludes preset model binaries and previews from the app-shell precache and generic runtime cache. The dedicated cache name does not share the `meshspace-shell-` prefix, so app-shell activation cleanup does not remove it.
+- Quota failures show actionable guidance. Browser eviction and manual site-data clearing remain possible.
+- Previews are online-only; they are not stored as part of the offline preset asset.
+
+Unit tests cover explicit writes, byte/header validation, cache-first reads, no implicit caching, removal isolation, quota failures, corrupt-entry cleanup, stale-catalog pruning and separation from versioned shell caches. Browser acceptance exercises save, network loss, offline reopen and removal; the current PR #20 CI result must be recorded after its latest head completes.
+
+## Remaining manual/device acceptance
 
 - No starter model assets are committed until redistribution rights and attribution have been checked individually.
-- Presets are online-only in this slice. Do not describe them as available offline.
-- Dedicated preset Cache Storage, integrity checks for the cached bytes, interrupted-download recovery, quota handling and app-shell update preservation remain Phase 9C work.
-- Visual review of real preset assets and physical Android low-memory testing remain device/manual acceptance work.
+- Visual review of real preset assets and physical Android low-memory/PWA testing remain device/manual acceptance work.

@@ -9,6 +9,13 @@
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { loadPresetCatalog, type PresetModel } from '../lib/models/presets';
+  import {
+    getPresetBytes,
+    isPresetSavedOffline,
+    prunePresetCache,
+    removePresetOffline,
+    savePresetOffline
+  } from '../lib/models/preset-cache';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
 
@@ -81,6 +88,9 @@
   let activePreset = $state<PresetModel | null>(null);
   let presetFetchController: AbortController | undefined;
   let presetLoadSequence = 0;
+  let offlinePresetIds = $state<string[]>([]);
+  let presetCacheBusyId = $state<string | null>(null);
+  let presetCacheBusyAction = $state<'save' | 'remove' | null>(null);
   let storageAvailable = $state(true);
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
@@ -911,7 +921,10 @@
     presetError = '';
     try {
       const nextPresets = await loadPresetCatalog(fetch, (path) => asset(path as AssetPath));
-      if (!workspaceDestroyed) presets = nextPresets;
+      if (!workspaceDestroyed) {
+        presets = nextPresets;
+        await refreshOfflinePresetStates(nextPresets);
+      }
     } catch (cause) {
       if (!workspaceDestroyed) {
         presetError = cause instanceof Error ? cause.message : 'The curated preset catalog could not be loaded.';
@@ -940,12 +953,8 @@
     notice = '';
 
     try {
-      const response = await fetch(preset.assetUrl, { signal: controller.signal, cache: 'no-cache' });
-      if (!response.ok) throw new Error(`Could not download this preset (HTTP ${response.status}).`);
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength !== preset.byteSize) {
-        throw new Error('The downloaded preset size does not match the catalog. The model was not opened.');
-      }
+      const result = await getPresetBytes(preset, { signal: controller.signal });
+      const bytes = result.bytes;
       if (controller.signal.aborted || workspaceDestroyed || requestId !== presetLoadSequence) return;
 
       const file = new File([bytes], `${preset.id}.glb`, { type: 'model/gltf-binary' });
@@ -953,6 +962,9 @@
       isImporting = false;
       importStatus = '';
       await loadFile(file, false, 'preset', preset.name, preset);
+      if (!workspaceDestroyed && result.source === 'offline') {
+        notice = `Opened ${preset.name} from this device’s offline preset storage. It remains separate from My models.`;
+      }
     } catch (cause) {
       if (!workspaceDestroyed && requestId === presetLoadSequence) {
         if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
@@ -967,6 +979,76 @@
         isImporting = false;
         importStatus = '';
       }
+    }
+  }
+
+  async function refreshOfflinePresetStates(items: PresetModel[] = presets) {
+    try {
+      await prunePresetCache(items);
+    } catch {
+      // Online preset viewing remains available even when Cache Storage is unavailable.
+    }
+    const states = await Promise.all(items.map(async (preset) => {
+      try {
+        return (await isPresetSavedOffline(preset)) ? preset.id : null;
+      } catch {
+        return null;
+      }
+    }));
+    if (!workspaceDestroyed) offlinePresetIds = states.filter((id): id is string => id !== null);
+  }
+
+  async function savePresetForOffline(preset: PresetModel) {
+    if (isImporting || presetCacheBusyId) return;
+    const controller = new AbortController();
+    presetFetchController?.abort();
+    presetFetchController = controller;
+    presetCacheBusyId = preset.id;
+    presetCacheBusyAction = 'save';
+    isImporting = true;
+    importStatus = 'Saving this preset for offline viewing…';
+    error = '';
+    notice = '';
+
+    try {
+      await savePresetOffline(preset, { signal: controller.signal });
+      if (workspaceDestroyed || controller.signal.aborted) return;
+      offlinePresetIds = [...new Set([...offlinePresetIds, preset.id])];
+      notice = `${preset.name} is saved for offline viewing on this device. Browser storage may still be cleared or evicted.`;
+    } catch (cause) {
+      if (!workspaceDestroyed) {
+        if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
+          notice = 'Offline save cancelled. No partial preset was stored.';
+        } else {
+          error = cause instanceof Error ? cause.message : 'Could not save this preset for offline viewing.';
+        }
+      }
+    } finally {
+      if (presetFetchController === controller) presetFetchController = undefined;
+      if (!workspaceDestroyed) {
+        presetCacheBusyId = null;
+        presetCacheBusyAction = null;
+        isImporting = false;
+        importStatus = '';
+      }
+    }
+  }
+
+  async function removePresetFromOffline(preset: PresetModel) {
+    if (isImporting || presetCacheBusyId) return;
+    presetCacheBusyId = preset.id;
+    presetCacheBusyAction = 'remove';
+    error = '';
+    notice = '';
+    try {
+      await removePresetOffline(preset);
+      offlinePresetIds = offlinePresetIds.filter((id) => id !== preset.id);
+      notice = `${preset.name} was removed from offline preset storage. Your private models were not changed.`;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not remove this offline preset.';
+    } finally {
+      presetCacheBusyId = null;
+      presetCacheBusyAction = null;
     }
   }
 
@@ -1240,7 +1322,17 @@
                       <p class="mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
                     </div>
                   </div>
-                  <button type="button" onclick={() => void loadPreset(preset)} disabled={!isReady || isImporting} class="mt-3 flex min-h-10 w-full items-center justify-center rounded-lg bg-[#c0b1ff] px-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50">Open preset</button>
+                  <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button type="button" onclick={() => void loadPreset(preset)} disabled={!isReady || isImporting || presetCacheBusyId !== null} class="flex min-h-10 items-center justify-center rounded-lg bg-[#c0b1ff] px-2 text-[11px] font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50">Open preset</button>
+                    {#if offlinePresetIds.includes(preset.id)}
+                      <button type="button" onclick={() => void removePresetFromOffline(preset)} disabled={isImporting || presetCacheBusyId !== null} class="min-h-10 rounded-lg border border-[#83d8a855] px-2 text-[11px] font-semibold text-[#a5e5be] transition hover:bg-[#83d8a814] disabled:cursor-not-allowed disabled:opacity-50">{presetCacheBusyId === preset.id && presetCacheBusyAction === 'remove' ? 'Removing…' : 'Remove offline'}</button>
+                    {:else}
+                      <button type="button" onclick={() => void savePresetForOffline(preset)} disabled={isImporting || presetCacheBusyId !== null} class="min-h-10 rounded-lg border border-white/15 px-2 text-[11px] font-semibold text-[#d7d2e4] transition hover:bg-white/[.06] disabled:cursor-not-allowed disabled:opacity-50">{presetCacheBusyId === preset.id && presetCacheBusyAction === 'save' ? 'Saving…' : 'Save offline'}</button>
+                    {/if}
+                  </div>
+                  {#if offlinePresetIds.includes(preset.id)}
+                    <p class="mt-2 text-[9px] text-[#9bdcb1]">Saved on this device for offline viewing</p>
+                  {/if}
                 </li>
               {/each}
             </ul>
