@@ -7,7 +7,7 @@
 - Preflight GLB/GLTF geometry metadata and embedded PNG/JPEG texture headers.
 - Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
 - Inspect GLB image buffer views using bounded byte ranges.
-- Parse OBJ and STL in a dedicated module worker.
+- Parse OBJ and STL in a dedicated module worker when Worker is available; use an explicit synchronous fallback only when the API is unavailable.
 - Transfer typed geometry arrays from the worker; create Three.js objects and mutate the scene on the main thread.
 - Terminate OBJ/STL worker jobs immediately when cancelled.
 - Use import sequence IDs to prevent stale results from replacing a newer import.
@@ -18,8 +18,8 @@
 
 | Format | Parsing location | Cancellation behavior |
 |---|---|---|
-| OBJ | Module worker | Worker terminates immediately |
-| STL | Module worker | Worker terminates immediately |
+| OBJ | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
+| STL | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
 | GLB | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
 | GLTF | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
 
