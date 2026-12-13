@@ -6,7 +6,7 @@ function deferred<T>() {
   const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve };
 }
 
 describe('abortable import operations', () => {
