@@ -51,3 +51,10 @@ For each GLB, self-contained GLTF, OBJ and STL fixture, record:
 ## Evidence boundary
 
 CI confirms the automated Chromium checks only. It does not certify physical Android installation, standalone behavior, mobile GPU performance, screen-reader compatibility or real-world low-memory recovery. Keep those items open until evidence is recorded above.
+
+
+## Latest hosted acceptance evidence — 13 December 2026
+
+The Phase 8 hardening PR #43 was merged as commit `b8caa575e4511256f7f0bcee6998d9b0324850a7`. The post-merge verification workflow [#49097063859](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063859) passed catalog validation, unit/type checks, Chromium installation, production build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The GitHub Pages deployment [#49097063875](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063875) also succeeded.
+
+This confirms hosted Chromium and deployment checks only. It does not close the physical Android, representative-device benchmark or manual accessibility items above.
