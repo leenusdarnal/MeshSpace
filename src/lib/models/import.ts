@@ -80,6 +80,32 @@ function ensureSelfContainedGltfDocument(
   }
 }
 
+function validateEmbeddedBufferLengths(
+  document: GltfDocument,
+  getBufferLength: (index: number, buffer: { uri?: string; byteLength?: number }) => number | undefined,
+  allowGlbPadding = false
+): void {
+  const buffers = document.buffers ?? [];
+  if (allowGlbPadding && buffers.length > 1) {
+    throw new Error('This GLB file declares more than one buffer.');
+  }
+
+  buffers.forEach((buffer, index) => {
+    const declaredLength = buffer.byteLength;
+    if (!Number.isSafeInteger(declaredLength) || (declaredLength ?? 0) < 1) {
+      throw new Error('This model contains an invalid embedded buffer length.');
+    }
+    const actualLength = getBufferLength(index, buffer);
+    if (
+      actualLength === undefined ||
+      actualLength < (declaredLength ?? 0) ||
+      (allowGlbPadding && actualLength - (declaredLength ?? 0) > 3)
+    ) {
+      throw new Error('This model contains a truncated or invalid embedded buffer.');
+    }
+  });
+}
+
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
   estimateGltfTextureBudget(document, (index, start, rangeEnd, requiredEnd) => {
     const buffer = document.buffers?.[index];
@@ -107,6 +133,9 @@ function parseGltfDocument(text: string): GltfDocument {
 function ensureSelfContainedGltf(text: string): GltfDocument {
   const document = parseGltfDocument(text);
   ensureSelfContainedGltfDocument(document, true);
+  validateEmbeddedBufferLengths(document, (_index, buffer) =>
+    typeof buffer.uri === 'string' ? getDataUriByteLength(buffer.uri) : undefined
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
@@ -179,6 +208,12 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   }
 
   ensureSelfContainedGltfDocument(document, false);
+  validateEmbeddedBufferLengths(
+    document,
+    (index, buffer) =>
+      buffer.uri === undefined && index === 0 ? binaryChunk?.byteLength : undefined,
+    true
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
