@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { awaitWithAbort } from './abortable';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
@@ -464,7 +465,11 @@ export async function loadModelFile(
     reportProgress(options, 'parsing', 'Parsing GLB scene and embedded images…');
     const loader = await createGltfLoader();
     throwIfAborted(options.signal);
-    object = (await loader.parseAsync(buffer, '')).scene;
+    object = (await awaitWithAbort(
+      loader.parseAsync(buffer, ''),
+      options.signal,
+      (result) => disposeModel(result.scene)
+    )).scene;
     if (options.signal?.aborted) {
       disposeModel(object);
       throwIfAborted(options.signal);
@@ -480,7 +485,11 @@ export async function loadModelFile(
     reportProgress(options, 'parsing', 'Parsing GLTF scene and embedded images…');
     const loader = await createGltfLoader();
     throwIfAborted(options.signal);
-    object = (await loader.parseAsync(text, '')).scene;
+    object = (await awaitWithAbort(
+      loader.parseAsync(text, ''),
+      options.signal,
+      (result) => disposeModel(result.scene)
+    )).scene;
     if (options.signal?.aborted) {
       disposeModel(object);
       throwIfAborted(options.signal);
