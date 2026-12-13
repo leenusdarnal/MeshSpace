@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { disposeModel } from './import';
 
 describe('model resource disposal', () => {
-  it('releases active and previous bone textures once when a skeleton is shared', () => {
+  it(
+    'releases active and previous bone textures once when a skeleton is shared',
+    () => {
     const root = new THREE.Group();
     const bone = new THREE.Bone();
     const skeleton = new THREE.Skeleton([bone]);
@@ -50,5 +52,6 @@ describe('model resource disposal', () => {
     expect(disposeFirstGeometry).toHaveBeenCalledTimes(1);
     expect(disposeSecondGeometry).toHaveBeenCalledTimes(1);
     expect(disposeMaterial).toHaveBeenCalledTimes(1);
-  });
+    }
+  );
 });
