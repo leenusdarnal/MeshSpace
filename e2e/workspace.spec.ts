@@ -101,7 +101,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
     await navigation.getByRole('button', { name: 'Inspect' }).click();
     await expect(navigation.getByRole('button', { name: 'Inspect' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Nothing to inspect yet' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
   });
 
   test('shows the curated public catalog separately from private uploads', async ({ page }) => {
