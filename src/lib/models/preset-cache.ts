@@ -6,6 +6,7 @@ export interface PresetCacheOptions {
   cacheStorage?: Pick<CacheStorage, 'open'>;
   fetcher?: typeof fetch;
   baseUrl?: string;
+  signal?: AbortSignal;
 }
 
 function getCacheStorage(options: PresetCacheOptions): Pick<CacheStorage, 'open'> {
@@ -74,6 +75,14 @@ function validatePresetBytes(bytes: ArrayBuffer, preset: PresetModel): void {
 
   if (gltf.asset?.version !== '2.0' || externalBuffer || externalImage) {
     throw new Error('The preset must be a self-contained GLB 2.0 file. It was not saved offline.');
+  }
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    const error = new Error('Preset operation cancelled.');
+    error.name = 'AbortError';
+    throw error;
   }
 }
 
@@ -147,9 +156,11 @@ export async function savePresetOffline(
       }
     }
 
+    throwIfAborted(options.signal);
     const response = await getFetcher(options)(preset.assetUrl, {
       headers: { Accept: 'model/gltf-binary' },
-      cache: 'no-cache'
+      cache: 'no-cache',
+      signal: options.signal
     });
     if (!response.ok) {
       throw new Error(`Could not download this preset (HTTP ${response.status}).`);
@@ -157,6 +168,7 @@ export async function savePresetOffline(
 
     const bytes = await response.arrayBuffer();
     validatePresetBytes(bytes, preset);
+    throwIfAborted(options.signal);
     await cache.put(url, new Response(bytes, {
       status: 200,
       headers: {
@@ -196,12 +208,24 @@ export async function getPresetBytes(
   preset: PresetModel,
   options: PresetCacheOptions = {}
 ): Promise<{ bytes: ArrayBuffer; source: 'offline' | 'network' }> {
-  const cached = await readFromCache(preset, options);
+  let cached: ArrayBuffer | undefined;
+  try {
+    cached = await readFromCache(preset, options);
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : '';
+    const cacheUnavailable =
+      message.includes('Offline preset storage is unavailable') ||
+      message.includes('Browser storage is blocked') ||
+      message.includes('saved offline copy was invalid and has been removed');
+    if (!cacheUnavailable) throw cause;
+  }
   if (cached) return { bytes: cached, source: 'offline' };
 
+  throwIfAborted(options.signal);
   const response = await getFetcher(options)(preset.assetUrl, {
     headers: { Accept: 'model/gltf-binary' },
-    cache: 'no-cache'
+    cache: 'no-cache',
+    signal: options.signal
   });
   if (!response.ok) {
     throw new Error(`Could not download this preset (HTTP ${response.status}). If you need it offline, save it while connected first.`);
@@ -209,5 +233,6 @@ export async function getPresetBytes(
 
   const bytes = await response.arrayBuffer();
   validatePresetBytes(bytes, preset);
+  throwIfAborted(options.signal);
   return { bytes, source: 'network' };
 }
