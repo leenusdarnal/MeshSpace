@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
+  import { loadPresetCatalog, type PresetModel } from '../lib/models/presets';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
 
@@ -71,12 +73,20 @@
   let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
+  let presets = $state<PresetModel[]>([]);
+  let presetLoading = $state(true);
+  let presetError = $state('');
+  let presetSearch = $state('');
+  let activePreset = $state<PresetModel | null>(null);
+  let presetFetchController: AbortController | undefined;
+  let presetLoadSequence = 0;
   let storageAvailable = $state(true);
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
 
   onMount(() => {
     void refreshLibrary();
+    void refreshPresets();
     let destroyed = false;
     function handleFullscreenChange() {
       if (document.fullscreenElement === viewport) {
@@ -392,6 +402,7 @@
     technicalView = false;
     hasCadTools = true;
     selectedDesign = design;
+    activePreset = null;
     fileName = '';
     error = '';
     notice = '';
@@ -755,8 +766,17 @@
     }
   }
 
-  async function loadFile(file: File, saveToLibrary = true) {
+  async function loadFile(
+    file: File,
+    saveToLibrary = true,
+    source: 'local' | 'library' | 'preset' = saveToLibrary ? 'local' : 'library',
+    displayName = file.name,
+    preset: PresetModel | null = null
+  ) {
     if (workspaceDestroyed) return;
+    presetLoadSequence += 1;
+    presetFetchController?.abort();
+    presetFetchController = undefined;
     error = '';
     notice = '';
     if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
@@ -828,6 +848,7 @@
       technicalView = false;
       hasCadTools = false;
       selectedDesign = 'custom';
+      activePreset = preset;
 
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
@@ -839,8 +860,8 @@
         modelDimensionNote = 'OBJ and STL do not standardize measurement units. Values are shown in the source model units.';
         dimensionAxisLabels = ['X · source', 'Y · source', 'Z · source'];
       }
-      selectedName = file.name;
-      fileName = file.name;
+      selectedName = displayName;
+      fileName = displayName;
 
       if (saveToLibrary) {
         try {
@@ -862,7 +883,9 @@
           }
         }
       } else if (!workspaceDestroyed && importId === importSequence) {
-        notice = 'Opened from your device-local library.';
+        notice = source === 'preset'
+          ? 'Opened a curated public preset. It has not been copied into your private library.'
+          : 'Opened from your device-local library.';
       }
     } catch (cause) {
       if (!workspaceDestroyed && importId === importSequence) {
@@ -881,7 +904,71 @@
     }
   }
 
+  async function refreshPresets() {
+    presetLoading = true;
+    presetError = '';
+    try {
+      presets = await loadPresetCatalog(fetch, base);
+    } catch (cause) {
+      presetError = cause instanceof Error ? cause.message : 'The curated preset catalog could not be loaded.';
+    } finally {
+      presetLoading = false;
+    }
+  }
+
+  async function loadPreset(preset: PresetModel) {
+    if (!isReady || !loadModelFileFn) {
+      error = 'The 3D viewer is still preparing. Try opening this preset again in a moment.';
+      return;
+    }
+
+    activeImportController?.abort();
+    presetFetchController?.abort();
+    const controller = new AbortController();
+    presetFetchController = controller;
+    const requestId = ++presetLoadSequence;
+    isImporting = true;
+    importStatus = 'Downloading curated preset…';
+    error = '';
+    notice = '';
+
+    try {
+      const response = await fetch(preset.assetUrl, { signal: controller.signal, cache: 'no-cache' });
+      if (!response.ok) throw new Error(`Could not download this preset (HTTP ${response.status}).`);
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength !== preset.byteSize) {
+        throw new Error('The downloaded preset size does not match the catalog. The model was not opened.');
+      }
+      if (controller.signal.aborted || workspaceDestroyed || requestId !== presetLoadSequence) return;
+
+      const file = new File([bytes], `${preset.id}.glb`, { type: 'model/gltf-binary' });
+      presetFetchController = undefined;
+      isImporting = false;
+      importStatus = '';
+      await loadFile(file, false, 'preset', preset.name, preset);
+    } catch (cause) {
+      if (!workspaceDestroyed && requestId === presetLoadSequence) {
+        if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
+          notice = 'Preset download cancelled. Your current model was kept.';
+        } else {
+          error = cause instanceof Error ? cause.message : 'The curated preset could not be opened.';
+        }
+      }
+    } finally {
+      if (requestId === presetLoadSequence) {
+        if (presetFetchController === controller) presetFetchController = undefined;
+        isImporting = false;
+        importStatus = '';
+      }
+    }
+  }
+
   function cancelImport() {
+    if (presetFetchController) {
+      importStatus = 'Cancellation requested…';
+      presetFetchController.abort();
+      return;
+    }
     if (!activeImportController) return;
     importStatus = 'Cancellation requested…';
     activeImportController.abort();
@@ -1099,8 +1186,69 @@
       </div>
 
       <aside class="flex w-full min-w-0 flex-col gap-4">
+        <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="preset-models-heading">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Public catalogue</p>
+            <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] tabular-nums text-[#aaa6b7]">{presets.length} presets</span>
+          </div>
+          <h2 id="preset-models-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Preset models</h2>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]">Reviewed public models maintained in this repository. They stay separate from your private uploads.</p>
+          {#if presets.length > 0}
+            <label class="mt-4 block">
+              <span class="sr-only">Search preset models</span>
+              <input bind:value={presetSearch} type="search" placeholder="Search presets…" aria-label="Search preset models" class="min-h-10 w-full rounded-xl border border-white/10 bg-[#101114] px-3 text-xs text-white placeholder:text-[#6f6b78] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]" />
+            </label>
+          {/if}
+          {#if presetLoading}
+            <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]" role="status">Loading the public model catalogue…</p>
+          {:else if presetError}
+            <div class="mt-4 rounded-xl border border-[#ff9e9e33] bg-[#ff9e9e0b] p-3" role="alert">
+              <p class="text-xs leading-5 text-[#ffb2b2]">{presetError}</p>
+              <button type="button" onclick={() => void refreshPresets()} class="mt-3 min-h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-[#e8e5ef] hover:bg-white/10">Retry</button>
+            </div>
+          {:else if presets.length === 0}
+            <div class="mt-4 rounded-xl border border-dashed border-white/10 bg-white/[.02] p-4">
+              <div class="grid size-10 place-items-center rounded-xl bg-[#b6a4ff18] text-[#d2c8ff]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg>
+              </div>
+              <p class="mt-3 text-sm font-semibold text-[#e8e5ef]">The public catalogue is ready for its first models.</p>
+              <p class="mt-2 text-xs leading-5 text-[#aaa6b7]">No community-reviewed presets have been added yet. Your own imports remain private in My models below.</p>
+              <a href="https://github.com/leenusdarnal/MeshSpace/blob/main/docs/MODEL-CONTRIBUTIONS.md" target="_blank" rel="noreferrer" class="mt-3 inline-flex min-h-10 items-center text-xs font-semibold text-[#cfc4ff] underline decoration-[#cfc4ff66] underline-offset-4 hover:text-white">Read how to contribute a model ↗</a>
+            </div>
+          {:else if presets.filter((preset) => `${preset.name} ${preset.description} ${preset.category}`.toLowerCase().includes(presetSearch.trim().toLowerCase())).length === 0}
+            <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]">No presets match “{presetSearch}”. Try another search.</p>
+          {:else}
+            <ul class="mt-4 space-y-2">
+              {#each presets.filter((preset) => `${preset.name} ${preset.description} ${preset.category}`.toLowerCase().includes(presetSearch.trim().toLowerCase())) as preset (preset.id)}
+                <li class="rounded-xl border border-white/[.07] bg-white/[.025] p-3">
+                  <div class="flex items-start gap-3">
+                    {#if preset.previewUrl}
+                      <img src={preset.previewUrl} alt="" loading="lazy" class="size-14 shrink-0 rounded-lg border border-white/10 bg-[#101114] object-cover" />
+                    {:else}
+                      <div class="grid size-14 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#101114] text-[#c0b1ff]" aria-hidden="true">◇</div>
+                    {/if}
+                    <div class="min-w-0 flex-1">
+                      <h3 class="truncate text-xs font-semibold text-[#e8e5ef]">{preset.name}</h3>
+                      <p class="mt-1 line-clamp-2 text-[10px] leading-4 text-[#aaa6b7]">{preset.description}</p>
+                      <p class="mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
+                    </div>
+                  </div>
+                  <button type="button" onclick={() => void loadPreset(preset)} disabled={!isReady || isImporting} class="mt-3 flex min-h-10 w-full items-center justify-center rounded-lg bg-[#c0b1ff] px-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff] disabled:cursor-not-allowed disabled:opacity-50">Open preset</button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if activePreset}
+            <div class="mt-4 border-t border-white/[.07] pt-3" aria-label="Selected preset attribution">
+              <p class="text-[9px] font-semibold uppercase tracking-[.14em] text-[#a99bdf]">Selected preset · attribution</p>
+              <p class="mt-2 text-[11px] font-semibold text-[#e8e5ef]">{activePreset.creator} · {activePreset.license}</p>
+              <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">{activePreset.attribution}</p>
+              <a href={activePreset.sourceUrl} target="_blank" rel="noreferrer" class="mt-2 inline-flex min-h-9 items-center text-[10px] font-semibold text-[#cfc4ff] underline underline-offset-4">View original source ↗</a>
+            </div>
+          {/if}
+        </section>
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Starter designs</p>
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Choose a 3D design.</h2>
           <p class="mt-1 text-xs leading-5 text-[#92909b]">Switch between built-in models without importing a file.</p>
           <div class="mt-4 space-y-2">
