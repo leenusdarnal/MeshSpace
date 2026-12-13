@@ -26,7 +26,7 @@ describe('curated preset catalog', () => {
       models: [entry()]
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 
-    const presets = await loadPresetCatalog(fetcher, '/MeshSpace/');
+    const presets = await loadPresetCatalog(fetcher, (path) => `/MeshSpace/${path}`);
 
     expect(fetcher).toHaveBeenCalledWith('/MeshSpace/models/catalog.json', {
       headers: { Accept: 'application/json' },
