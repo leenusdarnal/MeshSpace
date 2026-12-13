@@ -62,8 +62,8 @@
   let rotationEnabled = $state(true);
   let cameraHalfHeight = 43;
   let rotationBeforeMeasure = false;
-  let selectedDesign = $state<'plain-bangle' | 'wrapped-gold-bangle' | 'custom'>('plain-bangle');
-  let selectedName = $state('Plain Gold Bangle');
+  let selectedDesign = $state<'sample' | 'plain-bangle' | 'wrapped-gold-bangle' | 'custom'>('sample');
+  let selectedName = $state('Sample model');
   let fileName = $state('');
   let isDragging = $state(false);
   let error = $state('');
@@ -203,7 +203,7 @@
         floorGrid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
         scene.add(floorGrid);
 
-        selectStarterDesign('wrapped-gold-bangle');
+        selectSampleModel();
 
         const resize = () => {
           if (!renderer) return;
@@ -385,6 +385,50 @@
     rotationEnabled = false;
     controls.update();
     viewPreset = view;
+  }
+
+  function selectSampleModel() {
+    if (!threeRuntime || !inspectModelFn || !controls) return;
+
+    clearMeasurement();
+    setSectionEnabled(false);
+    measureMode = false;
+    controls.enabled = true;
+    if (activeObject) {
+      scene.remove(activeObject);
+      disposeModelFn?.(activeObject);
+    }
+    if (cadAnnotations) {
+      scene.remove(cadAnnotations);
+      disposeModelFn?.(cadAnnotations);
+    }
+
+    const geometry = new threeRuntime.IcosahedronGeometry(22, 1);
+    const material = new threeRuntime.MeshStandardMaterial({
+      color: '#b6a4ff',
+      metalness: 0.22,
+      roughness: 0.38
+    });
+    const sample = new threeRuntime.Mesh(geometry, material);
+    sample.name = 'Sample mesh';
+    activeObject = sample;
+    scene.add(sample);
+    cadAnnotations = undefined;
+    bangleWireframe = undefined;
+    technicalView = false;
+    hasCadTools = false;
+    selectedDesign = 'sample';
+    selectedName = 'Sample model';
+    activePreset = null;
+    fileName = '';
+    error = '';
+    notice = '';
+    measurementUnit = 'source';
+    modelDimensionNote = 'A lightweight sample mesh is provided to demonstrate navigation and inspection. Import a model or open a reviewed preset to explore your own geometry.';
+    dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
+    modelStats = inspectModelFn(sample);
+    refreshModelParts(sample);
+    frameObject(sample);
   }
 
   function selectStarterDesign(design: 'plain-bangle' | 'wrapped-gold-bangle') {
@@ -1347,9 +1391,9 @@
           {/if}
         </section>
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
-          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Choose a 3D design.</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]">Switch between built-in models without importing a file.</p>
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Sample designs</p>
+          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Explore sample designs.</h2>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]">Try an included example, or import your own model.</p>
           <div class="mt-4 space-y-2">
             <button onclick={() => selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
@@ -1369,7 +1413,7 @@
             </button>
           </div>
           {#if selectedDesign === 'custom'}
-            <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">A custom imported model is currently open. Choose a starter design to switch back.</p>
+            <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">Your imported model is open. Choose a sample design to switch back.</p>
           {/if}
         </div>
         <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
