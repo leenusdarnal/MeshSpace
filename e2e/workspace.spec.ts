@@ -249,6 +249,60 @@ test.describe('MeshSpace workspace', () => {
     await expect(viewer).toBeVisible();
   });
 
+  test('groups mobile measurement and clipping controls in a collapsible bottom sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    const measure = page.getByRole('button', { name: 'Measure', exact: true });
+    await expect(measure).toBeEnabled();
+    await measure.click();
+
+    const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
+    await expect(toolSheet).toBeVisible();
+    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAccessibleName('Collapse tools');
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAccessibleName('Expand tools');
+    await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
+
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toolSheet.getByText('Surface measurement')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    await expect(toolSheet.locator('#section-axis')).toBeVisible();
+
+    const sheetBounds = await toolSheet.boundingBox();
+    const viewportBounds = await page.getByRole('region', { name: '3D model viewport and drop target' }).boundingBox();
+    expect(sheetBounds).not.toBeNull();
+    expect(viewportBounds).not.toBeNull();
+    expect(sheetBounds!.x).toBeGreaterThanOrEqual(viewportBounds!.x);
+    expect(sheetBounds!.x + sheetBounds!.width).toBeLessThanOrEqual(viewportBounds!.x + viewportBounds!.width);
+    expect(sheetBounds!.y + sheetBounds!.height).toBeLessThanOrEqual(viewportBounds!.y + viewportBounds!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const blocking = results.violations.filter((violation) =>
+      violation.impact === 'serious' || violation.impact === 'critical'
+    );
+    expect(blocking.map(({ id, impact, description, nodes }) => ({
+      id, impact, description, elements: nodes.map((node) => node.target)
+    }))).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 667 });
+    const shortSheet = await toolSheet.boundingBox();
+    const shortViewport = await page.getByRole('region', { name: '3D model viewport and drop target' }).boundingBox();
+    expect(shortSheet).not.toBeNull();
+    expect(shortViewport).not.toBeNull();
+    expect(shortSheet!.y + shortSheet!.height).toBeLessThanOrEqual(shortViewport!.y + shortViewport!.height);
+  });
+
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
