@@ -22,6 +22,7 @@ function createTriangleGlb(
       byteStride?: number;
     }>;
     images?: Array<{ uri?: string }>;
+    sparseIndexValues?: number[];
     accessors?: Array<{
       bufferView?: number;
       byteOffset?: number;
@@ -36,9 +37,12 @@ function createTriangleGlb(
     }>;
   } = {}
 ): File {
+  const { sparseIndexValues, ...documentOverrides } = overrides;
   const binary = new ArrayBuffer(44);
   const view = new DataView(binary);
-  [0, 1, 2].forEach((index, offset) => view.setUint16(offset * 2, index, true));
+  (sparseIndexValues ?? [0, 1, 2]).forEach((index, offset) =>
+    view.setUint16(offset * 2, index, true)
+  );
   const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
   positions.forEach((value, index) => view.setFloat32(8 + index * 4, value, true));
 
@@ -57,7 +61,7 @@ function createTriangleGlb(
     nodes: [{ mesh: 0 }],
     scenes: [{ nodes: [0] }],
     scene: 0,
-    ...overrides
+    ...documentOverrides
   };
 
   const json = padToFour(new TextEncoder().encode(JSON.stringify(document)), 0x20);
@@ -158,6 +162,50 @@ describe('model file importer', () => {
     await expect(loadModelFile(file)).rejects.toThrow(/out-of-bounds embedded buffer range/i);
   });
 
+  it('rejects sparse GLB accessor indices that are not strictly increasing', async () => {
+    const file = createTriangleGlb({
+      sparseIndexValues: [1, 1, 2],
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5123, type: 'SCALAR' },
+        { bufferView: 1, count: 3, componentType: 5126, type: 'VEC3' },
+        {
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: {
+            count: 2,
+            indices: { bufferView: 0, componentType: 5123 },
+            values: { bufferView: 1 }
+          }
+        }
+      ]
+    });
+
+    await expect(loadModelFile(file)).rejects.toThrow(/sparse accessor indices.*strictly increasing/i);
+  });
+
+  it('rejects sparse GLB accessor indices outside the accessor count', async () => {
+    const file = createTriangleGlb({
+      sparseIndexValues: [0, 3, 2],
+      accessors: [
+        { bufferView: 0, count: 3, componentType: 5123, type: 'SCALAR' },
+        { bufferView: 1, count: 3, componentType: 5126, type: 'VEC3' },
+        {
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: {
+            count: 2,
+            indices: { bufferView: 0, componentType: 5123 },
+            values: { bufferView: 1 }
+          }
+        }
+      ]
+    });
+
+    await expect(loadModelFile(file)).rejects.toThrow(/sparse accessor indices.*out of range/i);
+  });
+
   it('rejects sparse GLB accessor values that extend beyond their buffer view', async () => {
     const file = createTriangleGlb({
       accessors: [
@@ -176,6 +224,41 @@ describe('model file importer', () => {
       ]
     });
     await expect(loadModelFile(file)).rejects.toThrow(/out-of-bounds embedded buffer range/i);
+  });
+
+  it('rejects out-of-range sparse indices in a self-contained GLTF data buffer', async () => {
+    const bytes = new Uint8Array(28);
+    bytes.set([0, 3]);
+    const payload = btoa(String.fromCharCode(...bytes));
+    const file = new File(
+      [JSON.stringify({
+        asset: { version: '2.0' },
+        buffers: [{
+          uri: `data:application/octet-stream;base64,${payload}`,
+          byteLength: bytes.byteLength
+        }],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: 2 },
+          { buffer: 0, byteOffset: 4, byteLength: 24 }
+        ],
+        accessors: [{
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: {
+            count: 2,
+            indices: { bufferView: 0, componentType: 5121 },
+            values: { bufferView: 1 }
+          }
+        }],
+        scenes: [{ nodes: [] }],
+        scene: 0
+      })],
+      'invalid-sparse-indices.gltf',
+      { type: 'model/gltf+json' }
+    );
+
+    await expect(loadModelFile(file)).rejects.toThrow(/sparse accessor indices.*out of range/i);
   });
 
   it('rejects an embedded GLTF data buffer shorter than its declared byteLength', async () => {
