@@ -29,6 +29,8 @@ function createTriangleGlb(
       count: number;
       componentType: number;
       type: string;
+      min?: unknown[];
+      max?: unknown[];
       sparse?: {
         count?: number;
         indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
@@ -133,6 +135,24 @@ describe('model file importer', () => {
       ]
     });
     await expect(loadModelFile(file)).rejects.toThrow(/safe import limits.*vertices/i);
+  });
+
+  it('rejects inverted accessor min/max bounds before GLTFLoader parsing', async () => {
+    const file = createTriangleGlb({
+      accessors: [
+        {
+          bufferView: 0,
+          componentType: 5123,
+          count: 3,
+          type: 'SCALAR',
+          min: [2],
+          max: [1]
+        },
+        { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3' }
+      ]
+    });
+
+    await expect(loadModelFile(file)).rejects.toThrow(/inverted glTF accessor min\/max bounds/i);
   });
 
   it('rejects a GLB buffer whose declared length exceeds its binary chunk', async () => {
