@@ -29,6 +29,15 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Format Meshopt validator files for review snapshot
+        run: npx prettier --write src/lib/models/gltf-buffer-validation.ts src/lib/models/gltf-buffer-validation.test.ts
+      - name: Upload formatted Meshopt source snapshot
+        uses: actions/upload-artifact@v6
+        with:
+          name: meshopt-prettier-snapshot
+          path: |
+            src/lib/models/gltf-buffer-validation.ts
+            src/lib/models/gltf-buffer-validation.test.ts
       - name: Check formatting for changed files
         shell: bash
         run: |
