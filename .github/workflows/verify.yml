@@ -42,3 +42,11 @@ jobs:
         env:
           CI: true
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/MeshSpace/
+      - name: Upload responsive acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: meshspace-responsive-acceptance
+          path: test-results/**/responsive-*.png
+          if-no-files-found: ignore
+          retention-days: 7
