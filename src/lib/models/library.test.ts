@@ -220,4 +220,48 @@ describe('MeshSpace local model library', () => {
     await library.close();
   });
 
+  it('preserves the original save failure when transaction cleanup also throws', async () => {
+    const library = createTestLibrary();
+    const storePrototype = IDBObjectStore.prototype;
+    const transactionPrototype = IDBTransaction.prototype;
+    const originalPut = storePrototype.put;
+    const originalAbort = transactionPrototype.abort;
+    const operationError = new Error('The model write failed.');
+    const cleanupError = new Error('Cleanup abort failed.');
+
+    Object.defineProperty(storePrototype, 'put', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        throw operationError;
+      }
+    });
+    Object.defineProperty(transactionPrototype, 'abort', {
+      configurable: true,
+      writable: true,
+      value: function (this: IDBTransaction) {
+        originalAbort.call(this);
+        throw cleanupError;
+      }
+    });
+
+    try {
+      await expect(library.save(makeFile())).rejects.toBe(operationError);
+    } finally {
+      Object.defineProperty(storePrototype, 'put', {
+        configurable: true,
+        writable: true,
+        value: originalPut
+      });
+      Object.defineProperty(transactionPrototype, 'abort', {
+        configurable: true,
+        writable: true,
+        value: originalAbort
+      });
+    }
+
+    await expect(library.list()).resolves.toEqual([]);
+    await library.close();
+  });
+
 });
