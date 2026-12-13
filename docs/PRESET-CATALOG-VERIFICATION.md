@@ -29,12 +29,12 @@ GitHub Actions run [#49069034650](https://github.com/leenusdarnal/MeshSpace/acti
 - **Save offline** is explicit and stores only the selected GLB in `meshspace-preset-assets-v1`; catalog browse and ordinary preset opens do not populate the cache.
 - Before writing, the module verifies exact catalog byte size, GLB 2.0 header/JSON metadata and rejects external buffer/image URIs.
 - Opening a preset reads and verifies a cached entry first, then falls back to network without implicitly caching. A corrupt saved entry is deleted and a fresh network attempt is made.
-- **Remove offline** removes only the selected preset entry. Personal uploads remain in IndexedDB.
+- **Remove offline** removes only the selected preset entry. On successful catalog refresh, cache keys for models removed from the reviewed manifest are pruned only within the dedicated preset namespace. Personal uploads remain in IndexedDB.
 - The service worker excludes preset model binaries and previews from the app-shell precache and generic runtime cache. The dedicated cache name does not share the `meshspace-shell-` prefix, so app-shell activation cleanup does not remove it.
 - Quota failures show actionable guidance. Browser eviction and manual site-data clearing remain possible.
 - Previews are online-only; they are not stored as part of the offline preset asset.
 
-Unit tests cover explicit writes, byte/header validation, cache-first reads, no implicit caching, removal isolation, quota failures, corrupt-entry cleanup and separation from versioned shell caches. Browser acceptance exercises save, network loss, offline reopen and removal; the current PR #20 CI result must be recorded after its latest head completes.
+Unit tests cover explicit writes, byte/header validation, cache-first reads, no implicit caching, removal isolation, quota failures, corrupt-entry cleanup, stale-catalog pruning and separation from versioned shell caches. Browser acceptance exercises save, network loss, offline reopen and removal; the current PR #20 CI result must be recorded after its latest head completes.
 
 ## Remaining manual/device acceptance
 
