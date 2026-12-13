@@ -4,6 +4,7 @@ import {
   getPresetBytes,
   isPresetSavedOffline,
   PRESET_OFFLINE_CACHE_NAME,
+  prunePresetCache,
   readPresetOffline,
   removePresetOffline,
   savePresetOffline
@@ -56,7 +57,8 @@ function createMemoryCache() {
     delete: vi.fn(async (request: RequestInfo | URL) => {
       const key = request instanceof Request ? request.url : String(request);
       return entries.delete(key);
-    })
+    }),
+    keys: vi.fn(async () => [...entries.keys()].map((url) => new Request(url)))
   };
   const storage = {
     open: vi.fn(async (name: string) => {
@@ -194,6 +196,30 @@ describe('curated preset offline cache', () => {
       cacheStorage: memory.storage,
       baseUrl: 'https://meshspace.example/'
     })).toBe(true);
+  });
+
+  it('prunes only presets that have been removed from the reviewed catalog', async () => {
+    const bytes = createGlb();
+    const retained = createPreset(bytes);
+    const removed = {
+      ...retained,
+      id: 'removed-sphere',
+      assetPath: 'static/models/removed-sphere/model.glb',
+      assetUrl: '/MeshSpace/models/removed-sphere/model.glb'
+    };
+    const memory = createMemoryCache();
+    const options = {
+      cacheStorage: memory.storage,
+      fetcher: async () => new Response(bytes),
+      baseUrl: 'https://meshspace.example/'
+    };
+
+    await savePresetOffline(retained, options);
+    await savePresetOffline(removed, options);
+    expect(await prunePresetCache([retained], options)).toBe(1);
+
+    expect(await isPresetSavedOffline(retained, options)).toBe(true);
+    expect(await isPresetSavedOffline(removed, options)).toBe(false);
   });
 
   it('reports Cache Storage quota failures with actionable guidance', async () => {
