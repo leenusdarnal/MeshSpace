@@ -45,6 +45,12 @@ async function createGltfLoader(): Promise<GLTFLoader> {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 }
 
+type SupportedModelFormat = 'glb' | 'gltf' | 'obj' | 'stl';
+
+function isSupportedFormat(extension: string): extension is SupportedModelFormat {
+  return SUPPORTED_FORMATS.has(extension);
+}
+
 function extensionOf(name: string): string {
   return name.split('.').pop()?.trim().toLowerCase() ?? '';
 }
@@ -397,7 +403,7 @@ export async function loadModelFile(
     );
   }
 
-  if (!SUPPORTED_FORMATS.has(extension)) {
+  if (!isSupportedFormat(extension)) {
     throw new Error('Unsupported model format. Choose GLB, self-contained GLTF, OBJ or STL.');
   }
 
