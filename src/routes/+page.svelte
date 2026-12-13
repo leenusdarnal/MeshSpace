@@ -5,6 +5,7 @@
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import ViewerToolbar from '../lib/components/ViewerToolbar.svelte';
   import ViewerCanvas from '../lib/components/ViewerCanvas.svelte';
+  import MeasurementPanel from '../lib/components/MeasurementPanel.svelte';
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
@@ -1255,35 +1256,17 @@
               </div>
               <div id="mobile-tool-sheet-content" class="viewer-tool-sheet-content" class:mobile-collapsed={!mobileToolsExpanded}>
                 {#if measureMode || measurementResult}
-                  <div class="measurement-panel absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
-                    <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
-                    <div class="mt-2 flex items-center gap-2">
-                      <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
-                      <select id="measure-type" value={measurementType} onchange={(event) => setMeasurementType(event.currentTarget.value as 'distance' | 'angle')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                        <option value="distance">Distance · 2 points</option>
-                        <option value="angle">Angle · 3 points</option>
-                      </select>
-                    </div>
-                    <p class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
-                    {#if measurementResult}
-                      <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measurementResult}</p>
-                    {/if}
-                    <div class="mt-2 flex items-center gap-2">
-                      {#if measurementType === 'distance' && measurementUnit !== 'source'}
-                        <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                          <option value="mm">mm</option>
-                          <option value="cm">cm</option>
-                          <option value="in">in</option>
-                        </select>
-                      {:else if measurementType === 'distance'}
-                        <span class="text-[10px] text-[#aaa6b7]">Source units</span>
-                      {:else}
-                        <span class="text-[10px] text-[#aaa6b7]">Degrees</span>
-                      {/if}
-                      <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
-                      <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
-                    </div>
-                  </div>
+                  <MeasurementPanel
+                    measureMode={measureMode}
+                    measurementResult={measurementResult}
+                    measurementType={measurementType}
+                    measurementUnit={measurementUnit}
+                    measurePrompt={measurePrompt}
+                    onMeasurementTypeChange={setMeasurementType}
+                    onMeasurementUnitChange={setMeasurementUnit}
+                    onClear={clearMeasurement}
+                    onToggleMode={toggleMeasureMode}
+                  />
                 {/if}
                 {#if sectionEnabled}
                   <div class="clipping-panel absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
@@ -1637,7 +1620,6 @@
       pointer-events: auto;
     }
     .viewer-tool-sheet-content.mobile-collapsed { display: none; }
-    .viewer-tool-sheet-content > .measurement-panel,
     .viewer-tool-sheet-content > .clipping-panel {
       position: static;
       inset: auto;
