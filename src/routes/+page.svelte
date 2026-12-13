@@ -855,13 +855,13 @@
             notice = 'Saved to this device. Your model is not uploaded.';
           }
         } catch (cause) {
-          if (importId === importSequence) {
+          if (!workspaceDestroyed && importId === importSequence) {
             notice = cause instanceof Error
               ? 'Model opened, but could not be saved locally: ' + cause.message
               : 'Model opened, but could not be saved in this browser.';
           }
         }
-      } else if (importId === importSequence) {
+      } else if (!workspaceDestroyed && importId === importSequence) {
         notice = 'Opened from your device-local library.';
       }
     } catch (cause) {
