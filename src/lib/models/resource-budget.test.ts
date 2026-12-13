@@ -72,6 +72,20 @@ describe('model geometry resource budgets', () => {
     ).toThrow(/invalid sparse geometry metadata/i);
   });
 
+  it('rejects sparse accessors without an explicit unsigned index component type', () => {
+    expect(() =>
+      estimateGltfGeometryBudget({
+        accessors: [{
+          count: 3,
+          componentType: 5126,
+          type: 'VEC3',
+          sparse: { count: 1, indices: {} }
+        }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
+      })
+    ).toThrow(/invalid sparse geometry metadata/i);
+  });
+
   it('rejects unknown accessor component and shape metadata instead of underestimating it', () => {
     expect(() =>
       estimateGltfGeometryBudget({
