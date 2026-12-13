@@ -26,6 +26,16 @@ describe('background model parser', () => {
     expect(result.meshes[0]?.normals?.length).toBe(18);
   });
 
+  it('reports validation, parsing and serialization stages in order', () => {
+    const stages: string[] = [];
+    parseModelInWorker(
+      'obj',
+      'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n',
+      (stage) => stages.push(stage)
+    );
+    expect(stages).toEqual(['validating', 'parsing', 'serializing']);
+  });
+
   it('parses binary STL into transferable mesh geometry', () => {
     const result = parseModelInWorker('stl', createBinaryStl());
     expect(result.meshes).toHaveLength(1);
