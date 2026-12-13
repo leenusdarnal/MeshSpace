@@ -1,10 +1,10 @@
-import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
-import { disposeModel } from './import';
+import * as THREE from "three";
+import { describe, expect, it, vi } from "vitest";
+import { disposeModel } from "./import";
 
-describe('model resource disposal', () => {
+describe("model resource disposal", () => {
   it(
-    'releases active and previous bone textures once when a skeleton is shared',
+    "releases active and previous bone textures once when a skeleton is shared",
     () => {
       const root = new THREE.Group();
       const bone = new THREE.Bone();
@@ -35,15 +35,15 @@ describe('model resource disposal', () => {
       secondMesh.bind(skeleton);
       root.add(firstMesh, secondMesh);
 
-      const disposeSkeleton = vi.spyOn(skeleton, 'dispose');
-      const disposeBoneTexture = vi.spyOn(boneTexture, 'dispose');
+      const disposeSkeleton = vi.spyOn(skeleton, "dispose");
+      const disposeBoneTexture = vi.spyOn(boneTexture, "dispose");
       const disposePreviousBoneTexture = vi.spyOn(
         previousBoneTexture,
-        'dispose'
+        "dispose"
       );
-      const disposeFirstGeometry = vi.spyOn(firstGeometry, 'dispose');
-      const disposeSecondGeometry = vi.spyOn(secondGeometry, 'dispose');
-      const disposeMaterial = vi.spyOn(material, 'dispose');
+      const disposeFirstGeometry = vi.spyOn(firstGeometry, "dispose");
+      const disposeSecondGeometry = vi.spyOn(secondGeometry, "dispose");
+      const disposeMaterial = vi.spyOn(material, "dispose");
 
       disposeModel(root);
 
