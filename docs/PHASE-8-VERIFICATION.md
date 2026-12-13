@@ -8,7 +8,7 @@
 - Bound texture dimensions, per-image pixels, aggregate pixels, image count and estimated decoded texture memory.
 - Inspect GLB image buffer views using bounded byte ranges.
 - Parse OBJ and STL in a dedicated module worker when Worker is available; use an explicit synchronous fallback only when the API is unavailable.
-- Transfer typed geometry arrays from the worker; create Three.js objects and mutate the scene on the main thread.
+- Transfer worker-owned typed geometry arrays without cloning the full parsed geometry again; create Three.js objects and mutate the scene on the main thread.
 - Terminate OBJ/STL worker jobs immediately when cancelled.
 - Use import sequence IDs to prevent stale results from replacing a newer import.
 - Preserve the current model until the replacement is parsed and passes final checks.
@@ -28,15 +28,15 @@ GLB/GLTF remain on the main thread because worker image-decoder compatibility an
 ## Regression coverage
 
 - Resource-budget unit tests for embedded PNG/JPEG and GLB buffer views.
-- Worker-core tests for OBJ and STL serialization, plus invalid payload handling.
-- Importer test for pre-aborted requests.
+- Worker-core tests for OBJ and STL serialization, unique transfer buffers, stage ordering and invalid payload handling.
+- Importer tests for pre-aborted requests, active worker termination, worker parser failure cleanup and finite-geometry validation in the main-thread fallback.
 - Browser test that verifies OBJ import creates a module worker.
 - Browser test that verifies invalid import leaves the existing model visible.
 - Existing desktop/mobile/accessibility browser suite.
 
 ## Validation status
 
-The previous texture-preflight implementation passed unit/type verification, production build and the full desktop/mobile/accessibility suite. The worker-import branch is a separate change and must be validated by its own GitHub Actions run before this slice is accepted. Physical Android low-memory testing has not been performed.
+The worker-import head `94e32f7` passed unit tests, Svelte/TypeScript checks, production build and the full desktop/mobile/accessibility suite. Additional fallback-parser validation, worker-error cleanup and transfer-buffer memory changes are newer than that successful run and require a fresh GitHub Actions run before acceptance. Physical Android low-memory testing has not been performed.
 
 ## Remaining Phase 8 work
 
