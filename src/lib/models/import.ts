@@ -80,6 +80,32 @@ function ensureSelfContainedGltfDocument(
   }
 }
 
+function validateEmbeddedBufferLengths(
+  document: GltfDocument,
+  getBufferLength: (index: number, buffer: { uri?: string; byteLength?: number }) => number | undefined,
+  allowGlbPadding = false
+): void {
+  const buffers = document.buffers ?? [];
+  if (allowGlbPadding && buffers.length > 1) {
+    throw new Error('This GLB file declares more than one buffer.');
+  }
+
+  buffers.forEach((buffer, index) => {
+    const declaredLength = buffer.byteLength;
+    if (!Number.isSafeInteger(declaredLength) || (declaredLength ?? 0) < 1) {
+      throw new Error('This model contains an invalid embedded buffer length.');
+    }
+    const actualLength = getBufferLength(index, buffer);
+    if (
+      actualLength === undefined ||
+      actualLength < (declaredLength ?? 0) ||
+      (allowGlbPadding && actualLength - (declaredLength ?? 0) > 3)
+    ) {
+      throw new Error('This model contains a truncated or invalid embedded buffer.');
+    }
+  });
+}
+
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
   estimateGltfTextureBudget(document, (index, start, rangeEnd, requiredEnd) => {
     const buffer = document.buffers?.[index];
