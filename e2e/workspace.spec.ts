@@ -92,6 +92,47 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('filters public presets by name, description and category', async ({ page }) => {
+    const glb = createTriangleGlb();
+    const catalog = presetManifest(glb.byteLength);
+    const firstPreset = catalog.models[0];
+    const secondPreset = {
+      ...firstPreset,
+      id: 'engineering-sphere',
+      name: 'Archive Sphere',
+      description: 'A precision mechanical sample.',
+      category: 'engineering',
+      assetPath: 'static/models/engineering-sphere/model.glb',
+      sourceUrl: 'https://example.org/engineering-sphere'
+    };
+
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...catalog, models: [firstPreset, secondPreset] })
+    }));
+
+    await page.goto('./');
+    const search = page.getByRole('searchbox', { name: 'Search preset models' });
+    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(2);
+
+    await search.fill('catalog cube');
+    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(1);
+    await expect(page.getByText('Catalog Cube')).toBeVisible();
+    await expect(page.getByText('Archive Sphere')).toBeHidden();
+
+    await search.fill('precision');
+    await expect(page.getByText('Archive Sphere')).toBeVisible();
+    await expect(page.getByText('Catalog Cube')).toBeHidden();
+
+    await search.fill('engineering');
+    await expect(page.getByText('Archive Sphere')).toBeVisible();
+    await expect(page.getByText('Catalog Cube')).toBeHidden();
+
+    await search.fill('not-in-the-catalogue');
+    await expect(page.getByText(/No presets match/i)).toBeVisible();
+  });
+
   test('opens a catalog preset without copying it into the private library', async ({ page }) => {
     const glb = createTriangleGlb();
     await page.route('**/models/catalog.json', (route) => route.fulfill({
