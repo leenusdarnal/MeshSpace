@@ -115,6 +115,34 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('inspects model geometry and controls mesh visibility', async ({ page }) => {
+    await page.goto('./');
+
+    const geometry = page.getByRole('region', { name: 'Model geometry' });
+    await expect(geometry.getByRole('heading', { name: 'Geometry at a glance' })).toBeVisible();
+    await expect(geometry.getByText('Meshes', { exact: true })).toBeVisible();
+    await expect(geometry.getByText('Triangles', { exact: true })).toBeVisible();
+
+    const browser = page.getByRole('region', { name: 'Model browser' });
+    await expect(browser).toBeVisible();
+    const meshToggle = browser.locator('button[aria-pressed]').first();
+    await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
+
+    const controls = await browser.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => Number.parseFloat(getComputedStyle(button).minHeight))
+    );
+    expect(controls.length).toBeGreaterThan(0);
+    expect(controls.every((height) => height >= 44)).toBe(true);
+
+    await browser.getByRole('button', { name: 'Hide all' }).click();
+    await expect(meshToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(browser.getByText('0/1 visible')).toBeVisible();
+
+    await browser.getByRole('button', { name: 'Show all' }).click();
+    await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(browser.getByText('1/1 visible')).toBeVisible();
+  });
+
   test('filters public presets by name, description and category', async ({ page }) => {
     const glb = createTriangleGlb();
     const catalog = presetManifest(glb.byteLength);
