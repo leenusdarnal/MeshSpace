@@ -13,6 +13,8 @@ export interface GltfBufferRangeDocument {
     componentType?: number;
     type?: string;
     normalized?: boolean;
+    min?: unknown[];
+    max?: unknown[];
     sparse?: {
       count?: number;
       indices?: { bufferView?: number; byteOffset?: number; componentType?: number };
@@ -57,6 +59,53 @@ function isSafeNonNegativeInteger(value: unknown): value is number {
 
 function invalidRange(): Error {
   return new Error('This model contains invalid or out-of-bounds embedded buffer range metadata.');
+}
+
+function componentRange(componentType: number): { min: number; max: number } | undefined {
+  switch (componentType) {
+    case 5120: return { min: -128, max: 127 };
+    case 5121: return { min: 0, max: 255 };
+    case 5122: return { min: -32768, max: 32767 };
+    case 5123: return { min: 0, max: 65535 };
+    case 5125: return { min: 0, max: 4294967295 };
+    case 5126: return undefined;
+    default: throw invalidRange();
+  }
+}
+
+function validateAccessorBounds(
+  accessor: NonNullable<GltfBufferRangeDocument['accessors']>[number],
+  componentType: number,
+  type: string
+): void {
+  const shape = TYPE_SHAPES[type];
+  if (!shape) throw invalidRange();
+  const componentCount = shape.rows * shape.columns;
+  const declaredRange = componentRange(componentType);
+
+  for (const bound of [accessor.min, accessor.max]) {
+    if (bound === undefined) continue;
+    if (
+      !Array.isArray(bound) ||
+      bound.length !== componentCount ||
+      bound.some((value) =>
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        (declaredRange !== undefined &&
+          (value < declaredRange.min || value > declaredRange.max))
+      )
+    ) {
+      throw new Error('This model contains invalid glTF accessor min/max metadata.');
+    }
+  }
+
+  if (accessor.min !== undefined && accessor.max !== undefined) {
+    for (let index = 0; index < componentCount; index += 1) {
+      if ((accessor.min[index] as number) > (accessor.max[index] as number)) {
+        throw new Error('This model contains inverted glTF accessor min/max bounds.');
+      }
+    }
+  }
 }
 
 function accessorElementByteLength(componentBytes: number, type: string): number {
@@ -152,6 +201,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     ) {
       throw invalidRange();
     }
+    validateAccessorBounds(accessor, accessor.componentType!, type);
 
     if (accessor.bufferView !== undefined) {
       if (!isSafeIndex(accessor.bufferView, bufferViews.length)) throw invalidRange();
