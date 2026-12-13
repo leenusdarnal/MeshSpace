@@ -69,7 +69,7 @@ test.describe('MeshSpace workspace', () => {
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle(/MeshSpace/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     await expect(viewport).toBeVisible();
     await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
@@ -135,7 +135,7 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Open preset' }).click();
     await expect(page.getByRole('alert')).toContainText(/downloaded preset size does not match/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
   });
 
   test('saves one selected preset offline, opens it without network, and removes it independently', async ({ page, context }) => {
@@ -212,6 +212,7 @@ test.describe('MeshSpace workspace', () => {
     const front = page.getByRole('button', { name: 'Front', exact: true });
     await front.click();
     await expect(front).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
     const cad = page.getByRole('button', { name: 'CAD', exact: true });
     await cad.click();
     await expect(page.getByRole('button', { name: 'CAD on', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -251,7 +252,7 @@ test.describe('MeshSpace workspace', () => {
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
     const toolTargetHeights = await page.locator('.cad-control').evaluateAll((buttons) =>
       buttons.map((button) => Number.parseFloat(getComputedStyle(button).minHeight))
@@ -332,7 +333,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await expect(page.getByRole('alert')).toContainText(/background model parser stopped unexpectedly/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceWorkerTerminated?: boolean }).__meshspaceWorkerTerminated
     )).toBe(true);
@@ -412,7 +413,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await expect(page.getByRole('alert')).toContainText(/safe import limits|renderable mesh/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
   });
 
@@ -436,7 +437,7 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
 
     await expect(page).toHaveTitle(/MeshSpace/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
 
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     await expect(viewport).toBeVisible();
