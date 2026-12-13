@@ -185,6 +185,54 @@ describe('model file importer', () => {
     }
   });
 
+  it('rejects non-finite OBJ geometry in the main-thread fallback', async () => {
+    const file = new File(
+      ['v 0 0 0\\nf 1 2 3\\n'],
+      'invalid-coordinates.obj',
+      { type: 'text/plain' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/non-finite geometry|renderable mesh/i);
+  });
+
+  it('releases a failed worker and surfaces its parser error', async () => {
+    const workers: Array<{ terminated: boolean }> = [];
+
+    class FailingWorker {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      onmessageerror: ((event: MessageEvent) => void) | null = null;
+      terminated = false;
+
+      constructor() {
+        workers.push(this);
+      }
+
+      postMessage() {
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: { type: 'error', message: 'Worker parser fixture failure.' }
+          } as MessageEvent);
+        });
+      }
+
+      terminate() {
+        this.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', FailingWorker);
+    try {
+      const file = new File(
+        ['v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'],
+        'worker-error.obj'
+      );
+      await expect(loadModelFile(file)).rejects.toThrow(/Worker parser fixture failure/);
+      expect(workers[0]?.terminated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('parses OBJ quad faces as renderable triangles', async () => {
     const file = new File(
       ['v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'],
