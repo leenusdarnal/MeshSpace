@@ -97,8 +97,8 @@ Tasks:
 **Goal:** Reduce route-level coupling without changing behavior.
 
 Extract in small PRs:
-- `ViewerCanvas` / Three.js lifecycle boundary
-- `ViewerToolbar` — extracted into `src/lib/components/ViewerToolbar.svelte` in PR #23; the route retains ownership of viewer state and callbacks.
+- `ViewerCanvas` — the viewport host, drop target, fullscreen surface and canvas styling are extracted into `src/lib/components/ViewerCanvas.svelte` in the current PR. Three.js initialization, rendering, resize observation and disposal intentionally remain route-owned for this first boundary slice.
+- `ViewerToolbar` — extracted into `src/lib/components/ViewerToolbar.svelte` in merged PR #23; the route retains ownership of viewer state and callbacks.
 - `MeasurementPanel`
 - `ClippingPanel`
 - `PresetModelBrowser`
