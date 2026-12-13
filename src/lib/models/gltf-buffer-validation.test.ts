@@ -302,6 +302,56 @@ describe('glTF embedded buffer range validation', () => {
     ).toThrow(/unavailable or truncated sparse accessor index data/i);
   });
 
+  it.each([
+    ['normalized index data', { type: 'SCALAR', componentType: 5123, normalized: true }],
+    ['non-scalar index data', { type: 'VEC3', componentType: 5123 }],
+    ['signed index data', { type: 'SCALAR', componentType: 5122 }]
+  ])('rejects primitive indices with %s', (_description, indexAccessor) => {
+    const document = validDocument();
+    document.accessors = [
+      { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+      { bufferView: 0, count: 3, ...indexAccessor }
+    ];
+    document.meshes = [{
+      primitives: [{ attributes: { POSITION: 0 }, indices: 1 }]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects primitive modes outside the glTF enum', () => {
+    const document = validDocument();
+    document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, mode: 7 }] }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects triangle primitives with a draw count that is not divisible by three', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 4,
+      componentType: 5126,
+      type: 'VEC3'
+    }];
+    document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, mode: 4 }] }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects primitives whose vertex attribute accessors have different counts', () => {
+    const document = validDocument();
+    document.accessors = [
+      { bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' },
+      { bufferView: 0, count: 2, componentType: 5126, type: 'VEC3' }
+    ];
+    document.meshes = [{
+      primitives: [{ attributes: { POSITION: 0, NORMAL: 1 } }]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
   it('rejects primitive attributes that reference missing accessors', () => {
     const document = validDocument();
     document.meshes = [{ primitives: [{ attributes: { POSITION: 4 } }] }];
