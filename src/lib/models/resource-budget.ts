@@ -80,17 +80,25 @@ function estimatedAccessorBytes(accessors: GltfAccessor[]): number {
     const sparseCount = accessor.sparse?.count ?? 0;
     if (
       !Number.isSafeInteger(sparseCount) ||
-      sparseCount < 0 ||
+      (accessor.sparse !== undefined && sparseCount < 1) ||
       sparseCount > (count ?? 0)
     ) {
       throw new Error('This model contains invalid sparse geometry metadata.');
     }
-    const sparseIndexType = accessor.sparse?.indices?.componentType ?? 5123;
-    const sparseIndexBytes = COMPONENT_BYTES[sparseIndexType];
-    if (![5121, 5123, 5125].includes(sparseIndexType) || sparseIndexBytes === undefined) {
+    const sparseIndexType = accessor.sparse?.indices?.componentType;
+    const sparseIndexBytes = sparseIndexType === undefined
+      ? undefined
+      : COMPONENT_BYTES[sparseIndexType];
+    if (
+      accessor.sparse !== undefined &&
+      (sparseIndexType === undefined ||
+        ![5121, 5123, 5125].includes(sparseIndexType) ||
+        sparseIndexBytes === undefined)
+    ) {
       throw new Error('This model contains invalid sparse geometry metadata.');
     }
-    const sparseBytes = sparseCount * (sparseIndexBytes + componentBytes * components);
+    const sparseBytes =
+      sparseCount * ((sparseIndexBytes ?? 0) + componentBytes * components);
     return total + baseBytes + sparseBytes;
   }, 0);
 }
