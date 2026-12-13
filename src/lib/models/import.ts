@@ -142,7 +142,7 @@ function readEmbeddedBufferRange(
     return undefined;
   }
 
-  if (typeof buffer.uri === 'string' && buffer.uri.startsWith('data:')) {
+  if (typeof buffer.uri === 'string' && buffer.uri.toLowerCase().startsWith('data:')) {
     if (end > getDataUriByteLength(buffer.uri)) return undefined;
     return decodeDataUriRange(buffer.uri, start, end);
   }
