@@ -146,6 +146,7 @@ export async function savePresetOffline(
   const url = getRequestUrl(preset, options);
 
   try {
+    throwIfAborted(options.signal);
     const existing = await cache.match(url);
     if (existing) {
       try {
@@ -216,6 +217,7 @@ export async function getPresetBytes(
     const cacheUnavailable =
       message.includes('Offline preset storage is unavailable') ||
       message.includes('Browser storage is blocked') ||
+      message.includes('Browser storage is full') ||
       message.includes('saved offline copy was invalid and has been removed');
     if (!cacheUnavailable) throw cause;
   }
