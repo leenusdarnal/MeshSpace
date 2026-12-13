@@ -1254,60 +1254,108 @@
               <div id="mobile-tool-sheet-content" class="viewer-tool-sheet-content" class:mobile-collapsed={!mobileToolsExpanded}>
                 {#if measureMode || measurementResult}
                   <div class="measurement-panel absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
-              <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
-              <div class="mt-2 flex items-center gap-2">
-                <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
-                <select id="measure-type" value={measurementType} onchange={(event) => setMeasurementType(event.currentTarget.value as 'distance' | 'angle')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                  <option value="distance">Distance · 2 points</option>
-                  <option value="angle">Angle · 3 points</option>
-                </select>
-              </div>
-              <p class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
-              {#if measurementResult}
-                <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measurementResult}</p>
-              {/if}
-              <div class="mt-2 flex items-center gap-2">
-                {#if measurementType === 'distance' && measurementUnit !== 'source'}
-                  <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                    <option value="mm">mm</option>
-                    <option value="cm">cm</option>
-                    <option value="in">in</option>
-                  </select>
-                {:else if measurementType === 'distance'}
-                  <span class="text-[10px] text-[#aaa6b7]">Source units</span>
-                {:else}
-                  <span class="text-[10px] text-[#aaa6b7]">Degrees</span>
+                    <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
+                    <div class="mt-2 flex items-center gap-2">
+                      <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
+                      <select id="measure-type" value={measurementType} onchange={(event) => setMeasurementType(event.currentTarget.value as 'distance' | 'angle')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                        <option value="distance">Distance · 2 points</option>
+                        <option value="angle">Angle · 3 points</option>
+                      </select>
+                    </div>
+                    <p class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
+                    {#if measurementResult}
+                      <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measurementResult}</p>
+                    {/if}
+                    <div class="mt-2 flex items-center gap-2">
+                      {#if measurementType === 'distance' && measurementUnit !== 'source'}
+                        <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                          <option value="mm">mm</option>
+                          <option value="cm">cm</option>
+                          <option value="in">in</option>
+                        </select>
+                      {:else if measurementType === 'distance'}
+                        <span class="text-[10px] text-[#aaa6b7]">Source units</span>
+                      {:else}
+                        <span class="text-[10px] text-[#aaa6b7]">Degrees</span>
+                      {/if}
+                      <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
+                      <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
+                    </div>
+                  </div>
                 {/if}
-                <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
-                <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
-              </div>
-            </div>
-          {/if}
-                    {#if sectionEnabled}
-            <div class="clipping-panel absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#8abfff]">Clip plane</p>
-                <button onclick={() => setSectionEnabled(false)} aria-label="Close clip plane" class="rounded-md px-2 py-1 text-xs text-[#aaa6b7] hover:bg-white/10">✕</button>
-              </div>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <label for="section-axis" class="text-[10px] text-[#aaa6b7]">Axis</label>
-                <select id="section-axis" value={sectionAxis} onchange={(event) => setSectionAxis(event.currentTarget.value as 'x' | 'y' | 'z')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
-                  <option value="x">X axis</option>
-                  <option value="y">Y axis</option>
-                  <option value="z">Z axis</option>
-                </select>
-              </div>
-              <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
-              <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#aaa6b7]">
-                <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
-              </div>
-              <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
-              <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
-            </div>
-          {/if}
-              </div>
-            </div>
-          {/if}
+                {#if sectionEnabled}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="viewer-tool-sheet-toggle"
+                        onclick={() => (mobileToolsExpanded = !mobileToolsExpanded)}
+                        aria-expanded={mobileToolsExpanded}
+                        aria-controls="mobile-tool-sheet-content"
+                      >
+                        <span>{mobileToolsExpanded ? 'Collapse tools' : 'Expand tools'}</span>
+                        <svg viewBox="0 0 20 20" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class:rotate-180={mobileToolsExpanded}>
+                          <path d="m5 7 5 5 5-5" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div id="mobile-tool-sheet-content" class="viewer-tool-sheet-content" class:mobile-collapsed={!mobileToolsExpanded}>
+                      {#if measureMode || measurementResult}
+                        <div class="measurement-panel absolute left-3 top-[100px] z-20 max-w-[min(320px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114e8] p-3 shadow-xl backdrop-blur-md">
+                    <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#a9c7ff]">Surface measurement</p>
+                    <div class="mt-2 flex items-center gap-2">
+                      <label for="measure-type" class="text-[10px] text-[#aaa6b7]">Tool</label>
+                      <select id="measure-type" value={measurementType} onchange={(event) => setMeasurementType(event.currentTarget.value as 'distance' | 'angle')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                        <option value="distance">Distance · 2 points</option>
+                        <option value="angle">Angle · 3 points</option>
+                      </select>
+                    </div>
+                    <p class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{measurePrompt}</p>
+                    {#if measurementResult}
+                      <p class="mt-2 text-xl font-semibold tabular-nums text-white">{measurementResult}</p>
+                    {/if}
+                    <div class="mt-2 flex items-center gap-2">
+                      {#if measurementType === 'distance' && measurementUnit !== 'source'}
+                        <select aria-label="Measurement display unit" value={measurementUnit} onchange={(event) => setMeasurementUnit(event.currentTarget.value as MeasurementUnit)} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                          <option value="mm">mm</option>
+                          <option value="cm">cm</option>
+                          <option value="in">in</option>
+                        </select>
+                      {:else if measurementType === 'distance'}
+                        <span class="text-[10px] text-[#aaa6b7]">Source units</span>
+                      {:else}
+                        <span class="text-[10px] text-[#aaa6b7]">Degrees</span>
+                      {/if}
+                      <button onclick={clearMeasurement} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Clear</button>
+                      <button onclick={toggleMeasureMode} class="rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">{measureMode ? 'Done' : 'Resume'}</button>
+                    </div>
+                  </div>
+                {/if}
+                          {#if sectionEnabled}
+                  <div class="clipping-panel absolute bottom-16 left-3 z-20 w-[min(280px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-xl backdrop-blur-md">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[9px] font-semibold uppercase tracking-[.15em] text-[#8abfff]">Clip plane</p>
+                      <button onclick={() => setSectionEnabled(false)} aria-label="Close clip plane" class="rounded-md px-2 py-1 text-xs text-[#aaa6b7] hover:bg-white/10">✕</button>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                      <label for="section-axis" class="text-[10px] text-[#aaa6b7]">Axis</label>
+                      <select id="section-axis" value={sectionAxis} onchange={(event) => setSectionAxis(event.currentTarget.value as 'x' | 'y' | 'z')} class="min-h-8 rounded-lg border border-white/10 bg-[#25252d] px-2 text-[10px] text-white">
+                        <option value="x">X axis</option>
+                        <option value="y">Y axis</option>
+                        <option value="z">Z axis</option>
+                      </select>
+                    </div>
+                    <input aria-label="Clip plane offset" class="mt-3 w-full accent-[#8abfff]" type="range" min={sectionMin} max={sectionMax} step={(sectionMax - sectionMin) / 200} value={sectionOffset} oninput={(event) => setSectionOffset(Number(event.currentTarget.value))} />
+                    <div class="mt-1 flex justify-between text-[9px] tabular-nums text-[#aaa6b7]">
+                      <span>{sectionMin.toFixed(1)}</span><strong class="text-[#e3e0e8]">{sectionOffset.toFixed(2)} {measurementUnit === 'source' ? 'source units' : 'mm model units'}</strong><span>{sectionMax.toFixed(1)}</span>
+                    </div>
+                    <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Hides geometry on the negative side of the plane. This preview does not generate a solid cut cap.</p>
+                    <button onclick={() => setSectionOffset(0)} class="mt-2 rounded-lg border border-white/10 px-2 py-1.5 text-[10px] text-[#c9c5d2] hover:bg-white/10">Centre plane</button>
+                  </div>
+                {/if}
+                    </div>
+                  </div>
+                {/if}
           {#if technicalView}
             <div class="absolute left-3 top-[100px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
               {#if selectedDesign === 'plain-bangle'}
@@ -1594,7 +1642,7 @@
   }
   .viewer:fullscreen::backdrop { background: #101114; }
   .viewer.dragging { outline: 2px solid #b6a4ff; outline-offset: -5px; }
-  .viewer-tool-sheet,
+  .viewer-tool-sheet { display: block; }
   .viewer-tool-sheet-content { display: contents; }
   .viewer-tool-sheet-header { display: none; }
   @media (max-width: 639px) {
