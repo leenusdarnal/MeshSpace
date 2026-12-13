@@ -133,6 +133,9 @@ function parseGltfDocument(text: string): GltfDocument {
 function ensureSelfContainedGltf(text: string): GltfDocument {
   const document = parseGltfDocument(text);
   ensureSelfContainedGltfDocument(document, true);
+  validateEmbeddedBufferLengths(document, (_index, buffer) =>
+    typeof buffer.uri === 'string' ? getDataUriByteLength(buffer.uri) : undefined
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document);
   return document;
@@ -205,6 +208,12 @@ function ensureValidGlb(buffer: ArrayBuffer): GltfDocument {
   }
 
   ensureSelfContainedGltfDocument(document, false);
+  validateEmbeddedBufferLengths(
+    document,
+    (index, buffer) =>
+      buffer.uri === undefined && index === 0 ? binaryChunk?.byteLength : undefined,
+    true
+  );
   estimateGltfGeometryBudget(document);
   estimateTextureBudget(document, binaryChunk);
   return document;
