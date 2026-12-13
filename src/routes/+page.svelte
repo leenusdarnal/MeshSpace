@@ -104,8 +104,15 @@
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
   let workspacePanel = $state<'explore' | 'library' | 'inspect'>('explore');
+  let theme = $state<'dark' | 'light'>('dark');
 
   onMount(() => {
+    try {
+      const savedTheme = localStorage.getItem('meshspace-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
+    } catch {
+      // Keep the workspace usable when browser storage is unavailable.
+    }
     void refreshLibrary();
     void refreshPresets();
     let destroyed = false;
@@ -1162,6 +1169,11 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  function toggleTheme() {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('meshspace-theme', theme); } catch { /* Session-only preference. */ }
+  }
+
   function resetView() {
     if (!activeObject) return;
     frameObject(activeObject);
@@ -1185,16 +1197,23 @@
   <title>MeshSpace — 3D model workspace</title>
 </svelte:head>
 
-<div class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]">
+<div class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]" data-theme={theme}>
   <header class="meshspace-header flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
       <span class="meshspace-brand-icon grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
       <span class="meshspace-brand-word text-[17px] font-semibold tracking-[-0.04em]">meshspace</span>
       <span class="hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
     </a>
-    <div class="flex items-center gap-2">
+    <div class="meshspace-header-actions flex items-center gap-2">
       <OfflineStatus />
-      <button type="button" aria-label="Import a model" onclick={() => { workspacePanel = 'library'; fileInput.click(); }} disabled={!isReady} class="meshspace-import-button">Import model</button>
+      <button type="button" class="meshspace-theme-toggle" onclick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+        {#if theme === 'dark'}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        {:else}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+        {/if}
+      </button>
+      <button type="button" aria-label="Import a model" onclick={() => { workspacePanel = 'library'; fileInput.click(); }} disabled={!isReady} class="meshspace-import-button"><span class="meshspace-import-full">Import model</span><span class="meshspace-import-short">Import</span></button>
     </div>
   </header>
 
