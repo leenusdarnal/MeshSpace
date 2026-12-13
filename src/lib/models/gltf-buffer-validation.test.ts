@@ -51,6 +51,51 @@ function encodeSparseIndices(values: number[], componentType: number): Uint8Arra
 }
 
 describe('glTF embedded buffer range validation', () => {
+  it('accepts finite accessor min/max arrays with the correct component count', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5126,
+      type: 'VEC3',
+      min: [-1, 0, 0],
+      max: [1, 2, 3]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).not.toThrow();
+  });
+
+  it.each([
+    ['wrong component count', { min: [0, 0], max: [1, 1] }],
+    ['non-finite values', { min: [0, 0, 0], max: [1, Number.POSITIVE_INFINITY, 1] }],
+    ['inverted component bounds', { min: [0, 2, 0], max: [1, 1, 1] }]
+  ])('rejects accessor bounds with %s', (_description, bounds) => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5126,
+      type: 'VEC3',
+      ...bounds
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
+  it('rejects integer accessor bounds outside the component representation', () => {
+    const document = validDocument();
+    document.accessors = [{
+      bufferView: 0,
+      count: 3,
+      componentType: 5123,
+      type: 'SCALAR',
+      min: [0],
+      max: [65536]
+    }];
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/accessor min\/max/i);
+  });
+
   it('accepts an accessor stored in a valid interleaved buffer view', () => {
     const document = validDocument();
     document.bufferViews = [{ buffer: 0, byteLength: 44, byteStride: 16 }];
