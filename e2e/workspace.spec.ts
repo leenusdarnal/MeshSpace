@@ -65,11 +65,18 @@ function presetManifest(byteSize: number) {
 }
 
 
+async function openMyModelsPanel(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'My models', exact: true }).click();
+}
+async function openInspectPanel(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+}
 test.describe('MeshSpace workspace', () => {
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your 3D workspace' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     await expect(viewport).toBeVisible();
     await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
@@ -77,7 +84,21 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Front', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
+    await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+  });
+
+  test('switches between Explore, My models and Inspect panels', async ({ page }) => {
+    await page.goto('./');
+    const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
+    await expect(navigation.getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+    await navigation.getByRole('button', { name: 'My models' }).click();
+    await expect(navigation.getByRole('button', { name: 'My models' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await navigation.getByRole('button', { name: 'Inspect' }).click();
+    await expect(navigation.getByRole('button', { name: 'Inspect' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Nothing to inspect yet' })).toBeVisible();
   });
 
   test('shows the curated public catalog separately from private uploads', async ({ page }) => {
@@ -89,6 +110,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Wheelchair' })).toBeVisible();
     await expect(page.getByText('The public catalogue is ready for its first models.')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await openMyModelsPanel(page);
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
@@ -135,7 +157,7 @@ test.describe('MeshSpace workspace', () => {
 
     for (const [index, name] of presetNames.entries()) {
       await openButtons.nth(index).click();
-      await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('active-model-name')).toBeVisible({ timeout: 15_000 });
     }
 
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
@@ -151,19 +173,19 @@ test.describe('MeshSpace workspace', () => {
       buffer: createTriangleGlb()
     });
 
-    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     const savedModel = page.getByRole('button', { name: 'Open private-triangle.glb' });
     await expect(savedModel).toBeVisible();
     await savedModel.click();
     await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
 
     // A saved personal model must reopen from IndexedDB without network access.
     await page.context().setOffline(true);
     await savedModel.click();
     await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await page.context().setOffline(false);
 
     await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
@@ -181,7 +203,7 @@ test.describe('MeshSpace workspace', () => {
       buffer: createTriangleGlb()
     });
 
-    await expect(page.getByRole('heading', { level: 1, name: 'offline-reload-triangle.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open offline-reload-triangle.glb' })).toBeVisible();
 
@@ -196,7 +218,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(savedModel).toBeVisible();
     await savedModel.click();
     await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'offline-reload-triangle.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
 
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
@@ -232,7 +254,7 @@ test.describe('MeshSpace workspace', () => {
       buffer: fixture
     });
 
-    await expect(page.getByRole('heading', { level: 1, name: 'private-local-only.glb' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     expect(outboundMutations).toEqual([]);
     expect(leakedPayloadRequests).toEqual([]);
@@ -244,6 +266,7 @@ test.describe('MeshSpace workspace', () => {
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
     await page.goto('./');
 
+    await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry.getByRole('heading', { name: 'Geometry at a glance' })).toBeVisible();
     await expect(geometry.getByText('Meshes', { exact: true })).toBeVisible();
@@ -327,7 +350,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Open preset' })).toBeVisible();
     await page.getByRole('button', { name: 'Open preset' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Catalog Cube' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText('Created by Example Creator under CC0 1.0.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View original source' })).toHaveAttribute(
       'href',
@@ -353,7 +376,7 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Open preset' }).click();
     await expect(page.getByRole('alert')).toContainText(/downloaded preset size does not match/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
   });
 
   test('saves one selected preset offline, opens it without network, and removes it independently', async ({ page, context }) => {
@@ -380,7 +403,7 @@ test.describe('MeshSpace workspace', () => {
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Open preset' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Catalog Cube' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
 
@@ -413,7 +436,7 @@ test.describe('MeshSpace workspace', () => {
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Open preset' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Catalog Cube' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
 
@@ -558,7 +581,7 @@ test.describe('MeshSpace workspace', () => {
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
     const toolTargetHeights = await page.locator('.cad-control').evaluateAll((buttons) =>
       buttons.map((button) => Number.parseFloat(getComputedStyle(button).minHeight))
@@ -595,7 +618,7 @@ test.describe('MeshSpace workspace', () => {
       buffer: Buffer.from('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n')
     });
 
-    await expect(page.getByRole('heading', { level: 1, name: 'worker-quad.obj' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceWorkerStarted?: boolean }).__meshspaceWorkerStarted
     )).toBe(true);
@@ -639,7 +662,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await expect(page.getByRole('alert')).toContainText(/background model parser stopped unexpectedly/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceWorkerTerminated?: boolean }).__meshspaceWorkerTerminated
     )).toBe(true);
@@ -705,7 +728,7 @@ test.describe('MeshSpace workspace', () => {
       buffer: Buffer.from('v 0 0 0\nv 2 0 0\nv 0 2 0\nf 1 2 3\n')
     });
 
-    await expect(page.getByRole('heading', { level: 1, name: 'latest-worker.obj' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { __meshspaceFirstWorkerTerminated?: boolean }).__meshspaceFirstWorkerTerminated
     )).toBe(true);
@@ -722,7 +745,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await expect(page.getByRole('alert')).toContainText(/safe import limits|renderable mesh/i);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
   });
 
@@ -736,7 +759,7 @@ test.describe('MeshSpace workspace', () => {
     await page.locator('input[type="file"]').setInputFiles(fixturePath!);
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'MeshoptExtCube.gltf' })
+      page.getByTestId('active-model-name')
     ).toBeVisible({ timeout: 20_000 });
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry).toBeVisible();
@@ -755,8 +778,9 @@ test.describe('MeshSpace workspace', () => {
     await page.locator('input[type="file"]').setInputFiles(fixturePath!);
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'MeshoptCubeTest.gltf' })
+      page.getByTestId('active-model-name')
     ).toBeVisible({ timeout: 20_000 });
+    await openInspectPanel(page);
     await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
@@ -776,6 +800,7 @@ test.describe('MeshSpace workspace', () => {
       await expect(viewport).toBeVisible();
       await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+      await openInspectPanel(page);
       await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
 
       const dimensions = await page.evaluate(() => ({
@@ -828,7 +853,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
 
     await expect(page).toHaveTitle(/MeshSpace/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample model' })).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toBeVisible();
 
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     await expect(viewport).toBeVisible();

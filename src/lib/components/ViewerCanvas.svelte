@@ -31,7 +31,7 @@
   ondragover={onDragOver}
   ondragleave={onDragLeave}
   ondrop={onDrop}
-  class="viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]"
+  class="meshspace-canvas viewer relative h-[52vh] min-h-[340px] max-h-[680px] sm:h-[62vh]"
 >
   {@render children()}
 </div>
