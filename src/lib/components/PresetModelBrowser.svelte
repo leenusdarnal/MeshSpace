@@ -55,6 +55,7 @@
   </div>
   <h2 id="preset-models-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Preset models</h2>
   <p class="mt-1 text-xs leading-5 text-[#92909b]">Reviewed public models maintained in this repository. They stay separate from your private uploads.</p>
+  <a href="https://github.com/leenusdarnal/MeshSpace/blob/main/docs/MODEL-SOURCE-DIRECTORY.md" target="_blank" rel="noreferrer" class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#b6a4ff33] bg-[#b6a4ff0b] px-3 text-[11px] font-semibold text-[#d2c8ff] transition hover:border-[#b6a4ff77] hover:bg-[#b6a4ff16]">Explore 50+ free model sources <span aria-hidden="true">↗</span></a>
   {#if presets.length > 0}
     <label class="mt-4 block">
       <span class="sr-only">Search preset models</span>
