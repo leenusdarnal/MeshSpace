@@ -8,7 +8,7 @@ import {
   estimateObjGeometryBudget,
   estimateStlGeometryBudget
 } from './resource-budget';
-import { decodeDataUriBytes, estimateGltfTextureBudget } from './texture-budget';
+import { decodeDataUriRange, decodeDataUriPrefix, estimateGltfTextureBudget } from './texture-budget';
 
 const SUPPORTED_FORMATS = new Set(['glb', 'gltf', 'obj', 'stl']);
 const GLTF_METERS_TO_MILLIMETERS = 1000;
@@ -69,21 +69,15 @@ function ensureSelfContainedGltfDocument(
 }
 
 function estimateTextureBudget(document: GltfDocument, binaryChunk?: Uint8Array): void {
-  estimateGltfTextureBudget(document, (index) => {
+  estimateGltfTextureBudget(document, (index, start, end) => {
     const buffer = document.buffers?.[index];
     if (!buffer) return undefined;
     if (typeof buffer.uri === 'string' && buffer.uri.startsWith('data:')) {
-      const bytes = decodeDataUriBytes(buffer.uri);
-      if (buffer.byteLength !== undefined && bytes.byteLength < buffer.byteLength) {
-        throw new Error('This model contains a truncated embedded buffer.');
-      }
-      return bytes;
+      return decodeDataUriRange(buffer.uri, start, end);
     }
     if (buffer.uri === undefined && index === 0 && binaryChunk) {
-      if (buffer.byteLength !== undefined && binaryChunk.byteLength < buffer.byteLength) {
-        throw new Error('This GLB file contains a truncated binary buffer.');
-      }
-      return binaryChunk;
+      if (end > binaryChunk.byteLength) return undefined;
+      return binaryChunk.subarray(start, end);
     }
     return undefined;
   });
