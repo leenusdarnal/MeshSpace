@@ -259,16 +259,18 @@ test.describe('MeshSpace workspace', () => {
 
     const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
     await expect(toolSheet).toBeVisible();
-    const collapse = toolSheet.getByRole('button', { name: 'Collapse tools' });
-    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
-    await collapse.focus();
+    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAccessibleName('Collapse tools');
+    await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(collapse).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAccessibleName('Expand tools');
     await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
 
-    const expand = toolSheet.getByRole('button', { name: 'Expand tools' });
-    await expand.focus();
+    await toggle.focus();
     await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toolSheet.getByText('Surface measurement')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
