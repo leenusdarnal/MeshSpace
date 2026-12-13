@@ -28,13 +28,15 @@ function requiredString(value: unknown, field: string, id: string): string {
   return value.trim();
 }
 
-function staticAssetUrl(assetPath: string, basePath: string): string {
-  const relativePath = assetPath.slice('static/'.length);
-  const base = basePath === '/' ? '' : basePath.replace(/\/$/, '');
-  return `${base}/${relativePath}`;
+export type PresetAssetResolver = (path: string) => string;
+
+const defaultAssetResolver: PresetAssetResolver = (path) => `/${path.replace(/^\\/+/, '')}`;
+
+function staticAssetUrl(assetPath: string, resolveAsset: PresetAssetResolver): string {
+  return resolveAsset(assetPath.slice('static/'.length));
 }
 
-function parsePreset(value: unknown, basePath: string): PresetModel {
+function parsePreset(value: unknown, resolveAsset: PresetAssetResolver): PresetModel {
   if (!isRecord(value)) throw new Error('The preset catalog contains an invalid model entry.');
   const id = requiredString(value.id, 'id', 'unknown');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
@@ -87,19 +89,19 @@ function parsePreset(value: unknown, basePath: string): PresetModel {
     creator,
     license,
     attribution,
-    assetUrl: staticAssetUrl(expectedAssetPath, basePath),
-    ...(previewPath ? { previewUrl: staticAssetUrl(previewPath, basePath) } : {})
+    assetUrl: staticAssetUrl(expectedAssetPath, resolveAsset),
+    ...(previewPath ? { previewUrl: staticAssetUrl(previewPath, resolveAsset) } : {})
   };
 }
 
-export function parsePresetCatalog(value: unknown, basePath = ''): PresetModel[] {
+export function parsePresetCatalog(value: unknown, resolveAsset: PresetAssetResolver = defaultAssetResolver): PresetModel[] {
   if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.models)) {
     throw new Error('The preset catalog has an unsupported or invalid schema.');
   }
 
   const seen = new Set<string>();
   return (value.models as unknown[]).map((entry) => {
-    const preset = parsePreset(entry, basePath);
+    const preset = parsePreset(entry, resolveAsset);
     if (seen.has(preset.id)) throw new Error(`The preset catalog contains duplicate id "${preset.id}".`);
     seen.add(preset.id);
     return preset;
@@ -108,10 +110,9 @@ export function parsePresetCatalog(value: unknown, basePath = ''): PresetModel[]
 
 export async function loadPresetCatalog(
   fetcher: typeof fetch = fetch,
-  basePath = ''
+  resolveAsset: PresetAssetResolver = defaultAssetResolver
 ): Promise<PresetModel[]> {
-  const base = basePath === '/' ? '' : basePath.replace(/\/$/, '');
-  const response = await fetcher(`${base}/models/catalog.json`, {
+  const response = await fetcher(resolveAsset('models/catalog.json'), {
     headers: { Accept: 'application/json' },
     cache: 'no-cache'
   });
@@ -124,5 +125,5 @@ export async function loadPresetCatalog(
   } catch {
     throw new Error('The preset catalog returned invalid JSON.');
   }
-  return parsePresetCatalog(document, basePath);
+  return parsePresetCatalog(document, resolveAsset);
 }
