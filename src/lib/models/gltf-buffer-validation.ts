@@ -92,7 +92,9 @@ function validateAccessorBounds(
         typeof value !== 'number' ||
         !Number.isFinite(value) ||
         (declaredRange !== undefined &&
-          (value < declaredRange.min || value > declaredRange.max))
+          (!Number.isInteger(value) ||
+            value < declaredRange.min ||
+            value > declaredRange.max))
       )
     ) {
       throw new Error('This model contains invalid glTF accessor min/max metadata.');
