@@ -155,12 +155,27 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
   const bufferViews = document.bufferViews ?? [];
   const accessors = document.accessors ?? [];
 
-  for (const buffer of buffers) {
-    if (
-      buffer.extensions?.KHR_meshopt_compression &&
-      buffer.extensions?.EXT_meshopt_compression
-    ) {
-      throw invalidRange();
+  const fallbackBufferExtensions = new Map<
+    number,
+    'KHR_meshopt_compression' | 'EXT_meshopt_compression'
+  >();
+
+  for (const [index, buffer] of buffers.entries()) {
+    const khr = buffer.extensions?.KHR_meshopt_compression;
+    const ext = buffer.extensions?.EXT_meshopt_compression;
+    if (khr && ext) throw invalidRange();
+
+    const extensions = [
+      ['KHR_meshopt_compression', khr],
+      ['EXT_meshopt_compression', ext]
+    ] as const;
+
+    for (const [name, extension] of extensions) {
+      if (!extension) continue;
+      if (extension.fallback !== undefined && typeof extension.fallback !== 'boolean') {
+        throw invalidRange();
+      }
+      if (extension.fallback === true) fallbackBufferExtensions.set(index, name);
     }
   }
 
@@ -244,6 +259,24 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
       ) {
         throw invalidRange();
       }
+    }
+  }
+
+  // The EXT/KHR specifications reserve a tagged fallback buffer for the
+  // uncompressed data referenced by bufferViews using that same extension.
+  // It must never be consumed as a compressed source buffer.
+  for (const [fallbackIndex, extensionName] of fallbackBufferExtensions) {
+    const referencedByUncompressedOrOtherView = bufferViews.some(
+      (view) => view.buffer === fallbackIndex && view.extensions?.[extensionName] === undefined
+    );
+    const referencedAsCompressedSource = bufferViews.some(
+      (view) =>
+        view.extensions?.KHR_meshopt_compression?.buffer === fallbackIndex ||
+        view.extensions?.EXT_meshopt_compression?.buffer === fallbackIndex
+    );
+
+    if (referencedByUncompressedOrOtherView || referencedAsCompressedSource) {
+      throw invalidRange();
     }
   }
 

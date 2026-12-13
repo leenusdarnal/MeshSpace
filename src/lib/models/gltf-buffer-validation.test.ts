@@ -600,3 +600,128 @@ describe('glTF primitive index value validation', () => {
   });
 
 });
+
+
+
+describe('Meshopt fallback buffer ownership', () => {
+  const makeFallbackDocument = (
+    extensionName: 'KHR_meshopt_compression' | 'EXT_meshopt_compression'
+  ): GltfBufferRangeDocument => ({
+    buffers: [
+      { byteLength: 64 },
+      {
+        byteLength: 96,
+        extensions: { [extensionName]: { fallback: true } }
+      }
+    ],
+    bufferViews: [{
+      buffer: 1,
+      byteLength: 96,
+      byteStride: 4,
+      extensions: {
+        [extensionName]: {
+          buffer: 0,
+          byteLength: 64,
+          byteStride: 4,
+          count: 24,
+          mode: 'ATTRIBUTES'
+        }
+      }
+    }]
+  });
+
+  it.each(['KHR_meshopt_compression', 'EXT_meshopt_compression'] as const)(
+    'accepts a fallback buffer referenced only by matching %s buffer views',
+    (extensionName) => {
+      expect(() => validateGltfBufferRanges(makeFallbackDocument(extensionName))).not.toThrow();
+    }
+  );
+
+  it.each(['KHR_meshopt_compression', 'EXT_meshopt_compression'] as const)(
+    'rejects a %s fallback buffer referenced by an uncompressed buffer view',
+    (extensionName) => {
+      const document: GltfBufferRangeDocument = {
+        buffers: [{
+          byteLength: 96,
+          extensions: { [extensionName]: { fallback: true } }
+        }],
+        bufferViews: [{ buffer: 0, byteLength: 96 }]
+      };
+
+      expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+    }
+  );
+
+  it.each(['KHR_meshopt_compression', 'EXT_meshopt_compression'] as const)(
+    'rejects a %s fallback buffer used as a compressed source',
+    (extensionName) => {
+      const document: GltfBufferRangeDocument = {
+        buffers: [
+          {
+            byteLength: 64,
+            extensions: { [extensionName]: { fallback: true } }
+          },
+          { byteLength: 96 }
+        ],
+        bufferViews: [{
+          buffer: 1,
+          byteLength: 96,
+          byteStride: 4,
+          extensions: {
+            [extensionName]: {
+              buffer: 0,
+              byteLength: 64,
+              byteStride: 4,
+              count: 24,
+              mode: 'ATTRIBUTES'
+            }
+          }
+        }]
+      };
+
+      expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+    }
+  );
+
+
+  it('rejects non-boolean fallback markers from untrusted JSON', () => {
+    const document = {
+      buffers: [{
+        byteLength: 96,
+        extensions: {
+          EXT_meshopt_compression: { fallback: 'true' }
+        }
+      }]
+    } as unknown as GltfBufferRangeDocument;
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+
+  it('rejects a fallback buffer referenced through the other Meshopt extension', () => {
+    const document: GltfBufferRangeDocument = {
+      buffers: [
+        { byteLength: 64 },
+        {
+          byteLength: 96,
+          extensions: { EXT_meshopt_compression: { fallback: true } }
+        }
+      ],
+      bufferViews: [{
+        buffer: 1,
+        byteLength: 96,
+        byteStride: 4,
+        extensions: {
+          KHR_meshopt_compression: {
+            buffer: 0,
+            byteLength: 64,
+            byteStride: 4,
+            count: 24,
+            mode: 'ATTRIBUTES'
+          }
+        }
+      }]
+    };
+
+    expect(() => validateGltfBufferRanges(document)).toThrow(/invalid or out-of-bounds/i);
+  });
+});
