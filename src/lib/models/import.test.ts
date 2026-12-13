@@ -173,7 +173,7 @@ describe('model file importer', () => {
     try {
       const controller = new AbortController();
       const pending = loadModelFile(
-        new File(['v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'], 'cancel.obj'),
+        new File(['v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'], 'cancel.obj'),
         { signal: controller.signal }
       );
       await vi.waitFor(() => expect(workers).toHaveLength(1));
