@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   validateGltfBufferRanges,
+  validateGltfSparseIndexValues,
   type GltfBufferRangeDocument
 } from './gltf-buffer-validation';
 
@@ -11,6 +12,42 @@ function validDocument(): GltfBufferRangeDocument {
     accessors: [{ bufferView: 0, count: 3, componentType: 5126, type: 'VEC3' }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }]
   };
+}
+
+
+function sparseIndexDocument(componentType: number, bytes: Uint8Array): GltfBufferRangeDocument {
+  const componentBytes = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4;
+  const count = bytes.byteLength / componentBytes;
+  return {
+    buffers: [{ byteLength: bytes.byteLength + count * 12 + 4 }],
+    bufferViews: [
+      { buffer: 0, byteLength: bytes.byteLength },
+      { buffer: 0, byteOffset: bytes.byteLength + 4, byteLength: count * 12 }
+    ],
+    accessors: [{
+      count: 4,
+      componentType: 5126,
+      type: 'VEC3',
+      sparse: {
+        count,
+        indices: { bufferView: 0, componentType },
+        values: { bufferView: 1 }
+      }
+    }]
+  };
+}
+
+function encodeSparseIndices(values: number[], componentType: number): Uint8Array {
+  const bytesPerIndex = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4;
+  const bytes = new Uint8Array(values.length * bytesPerIndex);
+  const view = new DataView(bytes.buffer);
+  values.forEach((value, index) => {
+    const offset = index * bytesPerIndex;
+    if (componentType === 5121) view.setUint8(offset, value);
+    else if (componentType === 5123) view.setUint16(offset, value, true);
+    else view.setUint32(offset, value, true);
+  });
+  return bytes;
 }
 
 describe('glTF embedded buffer range validation', () => {
@@ -164,6 +201,46 @@ describe('glTF embedded buffer range validation', () => {
     document.meshes = [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }];
 
     expect(() => validateGltfBufferRanges(document)).toThrow(/out-of-bounds/i);
+  });
+
+  it('accepts strictly increasing sparse indices for all supported unsigned widths', () => {
+    for (const componentType of [5121, 5123, 5125]) {
+      const bytes = encodeSparseIndices([0, 2, 3], componentType);
+      const document = sparseIndexDocument(componentType, bytes);
+      validateGltfBufferRanges(document);
+
+      expect(() =>
+        validateGltfSparseIndexValues(document, (_bufferIndex, start, end) =>
+          bytes.slice(start, end)
+        )
+      ).not.toThrow();
+    }
+  });
+
+  it.each([
+    ['duplicate', [0, 2, 2]],
+    ['descending', [2, 1, 3]],
+    ['equal to accessor count', [0, 4, 2]]
+  ])('rejects sparse index values that are %s', (_description, values) => {
+    const bytes = encodeSparseIndices(values as number[], 5121);
+    const document = sparseIndexDocument(5121, bytes);
+    validateGltfBufferRanges(document);
+
+    expect(() =>
+      validateGltfSparseIndexValues(document, (_bufferIndex, start, end) =>
+        bytes.slice(start, end)
+      )
+    ).toThrow(/sparse accessor indices.*out of range or not strictly increasing/i);
+  });
+
+  it('rejects sparse index data that cannot be read completely from its embedded buffer', () => {
+    const bytes = encodeSparseIndices([0, 1, 2], 5121);
+    const document = sparseIndexDocument(5121, bytes);
+    validateGltfBufferRanges(document);
+
+    expect(() =>
+      validateGltfSparseIndexValues(document, () => new Uint8Array(1))
+    ).toThrow(/unavailable or truncated sparse accessor index data/i);
   });
 
   it('rejects primitive attributes that reference missing accessors', () => {
