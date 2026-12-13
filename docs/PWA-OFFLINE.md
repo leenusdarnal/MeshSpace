@@ -49,7 +49,7 @@ The user manually verified the deployed app on a physical device and confirmed a
 - [x] Confirmed the installed app launches independently in standalone display mode.
 - [x] Confirmed the installed app opens and is usable offline after installation (app-shell/offline navigation check).
 
-This is user-reported device evidence, recorded as such; it is not independently captured by hosted CI. The checks below are not implied by this smoke test and remain open: saved personal-model reopen after force-close, airplane-mode model-library round-trip, selected preset offline behavior/removal, touch interaction coverage, low-memory recovery and performance.
+This is user-reported device evidence, recorded as such; it is not independently captured by hosted CI. The checks below are not implied by this smoke test and remain open: saved personal-model reopen after force-close, airplane-mode app startup and model-library round-trip, selected preset offline behavior/removal, touch interaction coverage, low-memory recovery and performance. PR #62 separately adds an automated browser check that reopens a saved personal model with network access disabled while the app remains loaded; this does not close the physical-device checks.
 
 ## Manual acceptance checks
 
@@ -69,3 +69,12 @@ The three basic physical Android checks above are complete. The extended device 
 The post-merge GitHub Pages deployment for commit `0c9f350922c2a81b7e7501656312916b75550062` completed successfully in workflow [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004). The matching main verification workflow [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) passed formatting, production dependency audit, catalog validation, unit/type checks, production build and the desktop/mobile/accessibility browser suite.
 
 Hosted checks do not replace extended physical-device testing, including saved-model and preset offline behavior, low-memory recovery, touch interaction and performance measurements.
+
+
+## Automated personal-library offline regression — 13 December 2026
+
+Merged PR #62 extends the Playwright personal-library test to disable network access after a private GLB has been saved and opened once, then reopen the same model through the library UI. The test verifies the local-library success message and selected model heading before restoring connectivity and removing the fixture.
+
+PR verification [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed the complete workflow. The change merged to `main` as `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
+
+This proves the already-loaded app can read the saved model from IndexedDB without network access. It does not prove offline force-close/relaunch, airplane-mode startup, or physical Android saved-model behavior.
