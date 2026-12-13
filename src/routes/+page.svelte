@@ -1408,7 +1408,6 @@
         <PersonalModelLibrary
           savedModels={savedModels}
           ready={isReady}
-          importStatus={importStatus}
           storageAvailable={storageAvailable}
           fileName={fileName}
           formatBytes={formatBytes}
