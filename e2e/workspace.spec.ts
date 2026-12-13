@@ -68,6 +68,53 @@ test.describe('MeshSpace workspace', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });
 
+  test('imports OBJ geometry through the background worker', async ({ page }) => {
+    await page.addInitScript(() => {
+      const NativeWorker = window.Worker;
+      Object.defineProperty(window, '__meshspaceWorkerStarted', {
+        configurable: true,
+        value: false,
+        writable: true
+      });
+      Object.defineProperty(window, 'Worker', {
+        configurable: true,
+        value: class extends NativeWorker {
+          constructor(url: string | URL, options?: WorkerOptions) {
+            (window as Window & { __meshspaceWorkerStarted: boolean }).__meshspaceWorkerStarted = true;
+            super(url, options);
+          }
+        }
+      });
+    });
+
+    await page.goto('./');
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'worker-quad.obj',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('v 0 0 0\\nv 1 0 0\\nv 1 1 0\\nv 0 1 0\\nf 1 2 3 4\\n')
+    });
+
+    await expect(page.getByText('worker-quad.obj', { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { __meshspaceWorkerStarted?: boolean }).__meshspaceWorkerStarted
+    )).toBe(true);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByText('2', { exact: true }).first()).toBeVisible();
+  });
+
+  test('keeps the active model when an imported file fails validation', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'invalid.obj',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a valid mesh')
+    });
+
+    await expect(page.getByRole('alert')).toContainText(/safe import limits|renderable mesh/i);
+    await expect(page.getByRole('heading', { level: 1, name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+  });
+
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
