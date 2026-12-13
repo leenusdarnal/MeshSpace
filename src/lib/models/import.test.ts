@@ -135,6 +135,14 @@ describe('model file importer', () => {
     await expect(loadModelFile(file)).rejects.toThrow(/invalid or truncated header/i);
   });
 
+  it('honours an already-aborted import signal before reading the file', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      loadModelFile(new File(['v 0 0 0'], 'cancelled.obj'), { signal: controller.signal })
+    ).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('parses OBJ quad faces as renderable triangles', async () => {
     const file = new File(
       ['v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n'],
