@@ -8,7 +8,7 @@ MeshSpace is a static SvelteKit application. Svelte renders the interface; Three
 
 - UI: route components and responsive Tailwind styles.
 - 3D runtime: client-side Three.js scene and controls.
-- Import boundary: `src/lib/models/import.ts` validates size, extension and GLB structure, blocks external GLTF resource URLs, and parses supported formats before the active scene is replaced.
+- Import boundary: `src/lib/models/import.ts` validates size, extension and GLB structure, blocks external GLTF resource URLs, applies geometry budgets in `resource-budget.ts`, and applies embedded PNG/JPEG texture-header and decoded-memory budgets in `texture-budget.ts` before invoking Three.js loaders. Supported formats are parsed before the active scene is replaced.
 - Model inspection: `src/lib/models/inspect.ts` derives world-space bounds and geometry counts; dimensions remain in scene units.
 - Local data: `src/lib/models/library.ts` stores source files in IndexedDB and exposes metadata-only list results. Model bytes remain on the current browser origin/device profile.
 - Preset catalog (accepted design; implementation pending): curated shared assets belong in `static/models/`, indexed by `static/models/catalog.json`. A preset catalog entry is public repository content; a personal upload is not.
