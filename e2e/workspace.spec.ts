@@ -75,6 +75,31 @@ async function openExplorePanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
 }
 test.describe('MeshSpace workspace', () => {
+  test('switches appearance and remembers the selected theme', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    await expect(themeToggle).toBeVisible();
+    await themeToggle.click();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('meshspace-theme'))).toBe('light');
+
+    await page.reload();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('meshspace-theme'))).toBe('dark');
+
+    const headerWidth = await page.locator('.meshspace-header').evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth
+    }));
+    expect(headerWidth.scrollWidth).toBeLessThanOrEqual(headerWidth.clientWidth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  });
+
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');

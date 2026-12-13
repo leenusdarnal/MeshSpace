@@ -111,3 +111,64 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
   .meshspace-footer { gap: .45rem; font-size: .62rem; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Appearance control and light workspace theme. The 3D viewport intentionally
+   retains its dark studio backdrop so model lighting stays consistent. */
+.meshspace-header-actions { flex: 0 0 auto; }
+.meshspace-theme-toggle {
+  display: inline-grid; width: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
+  place-items: center; border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+  background: rgba(255,255,255,.045); color: #e9e4f6;
+  transition: background 160ms ease,border-color 160ms ease,transform 160ms ease;
+}
+.meshspace-theme-toggle:hover { transform: translateY(-1px); border-color: rgba(196,181,253,.5); background: rgba(196,181,253,.12); }
+.meshspace-theme-toggle svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.meshspace-import-short { display: none; }
+.meshspace-app[data-theme="light"] { color: #242331; background: #f4f3f8 !important; }
+.meshspace-app[data-theme="light"] .meshspace-header { background: rgba(250,249,253,.92); border-color: rgba(37,33,54,.1); }
+.meshspace-app[data-theme="light"] .meshspace-brand-word { color: #282438; }
+.meshspace-app[data-theme="light"] .meshspace-theme-toggle { border-color: rgba(45,40,64,.16); background: #fff; color: #55427f; }
+.meshspace-app[data-theme="light"] .meshspace-main { color: #292638; }
+.meshspace-app[data-theme="light"] .meshspace-page-title,
+.meshspace-app[data-theme="light"] .meshspace-active-model { color: #292638; }
+.meshspace-app[data-theme="light"] .meshspace-local-badge { border-color: rgba(33,130,117,.2); background: #e8f5f1; }
+.meshspace-app[data-theme="light"] .meshspace-local-badge strong { color: #245d55; }
+.meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #527e76; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar section { border-color: #dedbe8; background: #fff; box-shadow: 0 8px 28px rgba(42,35,68,.06); }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav { border-color: #dfdce8; background: #ebe9f1; box-shadow: none; }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav button { color: #696579; }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav button:hover { color: #322c46; background: rgba(75,61,111,.06); }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #d4c9f5; background: #ded5fb; color: #382b60; box-shadow: none; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"] { border-color: #dedbe8; background: #f7f6fa; color: #282438; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"]::placeholder { color: #888398; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector { border-color: #d8d1eb; background: #f8f6ff; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector h2 { color: #302a43; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
+.meshspace-app[data-theme="light"] .meshspace-footer { border-color: #e0deea; color: #777286; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-white,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#e8e5ef\] { color: #302a43; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#aaa6b7\],
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#92909b\] { color: #777286; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .border-white\/\[\.07\],
+.meshspace-app[data-theme="light"] .meshspace-sidebar .border-white\/10 { border-color: #e3e0eb; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .bg-white\/\[\.025\],
+.meshspace-app[data-theme="light"] .meshspace-sidebar .bg-white\/\[\.035\] { background: #f7f6fa; }
+@media (max-width: 640px) {
+  .meshspace-header { padding-inline: .75rem; }
+  .meshspace-header-actions { gap: .4rem; }
+  .meshspace-theme-toggle { width: 2.6rem; min-width: 2.6rem; min-height: 2.6rem; }
+  .meshspace-import-button { padding-inline: .8rem; }
+}
+@media (max-width: 380px) {
+  .meshspace-brand-word { font-size: .92rem; }
+  .meshspace-import-full { display: none; }
+  .meshspace-import-short { display: inline; }
+  .meshspace-header-actions { gap: .3rem; }
+}
+
+
+/* Keep the header status accessible without letting its changing label force
+   the primary actions beyond the viewport on compact phones. */
+@media (max-width: 420px) {
+  .meshspace-header-actions > div[aria-label] > span:nth-child(2) { display: none; }
+}
