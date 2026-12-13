@@ -4,6 +4,7 @@
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
+  import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
@@ -57,6 +58,11 @@
   let isDragging = $state(false);
   let error = $state('');
   let isReady = $state(false);
+  let isImporting = $state(false);
+  let importStatus = $state('');
+  let activeImportController: AbortController | undefined;
+  let importSequence = 0;
+  let workspaceDestroyed = false;
   let modelStats = $state<ModelStats | null>(null);
   let modelParts = $state<Array<{ id: number; name: string; visible: boolean }>>([]);
   let modelPartObjects = new Map<number, THREE.Mesh>();
@@ -234,6 +240,8 @@
     void initializeViewer();
     return () => {
       destroyed = true;
+      workspaceDestroyed = true;
+      activeImportController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
       if (document.fullscreenElement === viewport) {
@@ -748,20 +756,69 @@
   }
 
   async function loadFile(file: File, saveToLibrary = true) {
+    if (workspaceDestroyed) return;
     error = '';
     notice = '';
     if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
       error = 'The 3D viewer is still preparing. Try importing again in a moment.';
       return;
     }
+
+    activeImportController?.abort();
+    const controller = new AbortController();
+    activeImportController = controller;
+    const importId = ++importSequence;
+    isImporting = true;
+    importStatus = 'Preparing import…';
+
     try {
-      const object = await loadModelFileFn(file);
+      const object = await loadModelFileFn(file, {
+        signal: controller.signal,
+        onProgress: (progress: ImportProgress) => {
+          if (!workspaceDestroyed && importId === importSequence) importStatus = progress.message;
+        }
+      });
+
+      if (workspaceDestroyed || controller.signal.aborted || importId !== importSequence) {
+        disposeModelFn(object);
+        return;
+      }
+
+      const previousObject = activeObject;
+      const previousParts = modelParts;
+      const previousPartObjects = new Map(modelPartObjects);
+      const previousPartSearch = partSearch;
+      try {
+        // Stage the new model before removing the previous one. A failure here
+        // leaves the existing scene and its inspector state intact.
+        scene.add(object);
+        frameObject(object);
+        const nextStats = inspectModelFn(object);
+        refreshModelParts(object);
+        activeObject = object;
+        modelStats = nextStats;
+      } catch (cause) {
+        scene.remove(object);
+        disposeModelFn(object);
+        if (previousObject) frameObject(previousObject);
+        modelParts = previousParts;
+        modelPartObjects.clear();
+        for (const [id, mesh] of previousPartObjects) modelPartObjects.set(id, mesh);
+        partSearch = previousPartSearch;
+        throw cause;
+      }
+
+      if (previousObject) {
+        scene.remove(previousObject);
+        try {
+          disposeModelFn(previousObject);
+        } catch {
+          notice = 'New model opened, but the previous model resources could not all be released.';
+        }
+      }
+
       clearMeasurement();
       setSectionEnabled(false);
-      if (activeObject) {
-        scene.remove(activeObject);
-        disposeModelFn(activeObject);
-      }
       if (cadAnnotations) {
         scene.remove(cadAnnotations);
         disposeModelFn(cadAnnotations);
@@ -771,11 +828,7 @@
       technicalView = false;
       hasCadTools = false;
       selectedDesign = 'custom';
-      activeObject = object;
-      scene.add(object);
-      frameObject(object);
-      modelStats = inspectModelFn(object);
-      refreshModelParts(object);
+
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
         measurementUnit = 'mm';
@@ -788,24 +841,50 @@
       }
       selectedName = file.name;
       fileName = file.name;
+
       if (saveToLibrary) {
         try {
           modelLibrary ??= createModelLibrary();
           await modelLibrary.save(file);
-          savedModels = await modelLibrary.list();
+          if (workspaceDestroyed || importId !== importSequence) return;
+          const nextSavedModels = await modelLibrary.list();
+          if (workspaceDestroyed || importId !== importSequence) return;
+          savedModels = nextSavedModels;
           storageAvailable = true;
-          notice = 'Saved to this device. Your model is not uploaded.';
+          if (importId === importSequence) {
+            notice = 'Saved to this device. Your model is not uploaded.';
+          }
         } catch (cause) {
-          notice = cause instanceof Error
-            ? `Model opened, but could not be saved locally: ${cause.message}`
-            : 'Model opened, but could not be saved in this browser.';
+          if (!workspaceDestroyed && importId === importSequence) {
+            notice = cause instanceof Error
+              ? 'Model opened, but could not be saved locally: ' + cause.message
+              : 'Model opened, but could not be saved in this browser.';
+          }
         }
-      } else {
+      } else if (!workspaceDestroyed && importId === importSequence) {
         notice = 'Opened from your device-local library.';
       }
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'The model could not be loaded.';
+      if (!workspaceDestroyed && importId === importSequence) {
+        if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
+          notice = 'Import cancelled. Your previous model was kept.';
+        } else {
+          error = cause instanceof Error ? cause.message : 'The model could not be loaded.';
+        }
+      }
+    } finally {
+      if (!workspaceDestroyed && importId === importSequence) {
+        isImporting = false;
+        importStatus = '';
+        activeImportController = undefined;
+      }
     }
+  }
+
+  function cancelImport() {
+    if (!activeImportController) return;
+    importStatus = 'Cancellation requested…';
+    activeImportController.abort();
   }
 
   async function openSavedModel(id: string) {
@@ -1055,6 +1134,18 @@
           <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved in this browser on this device. Nothing is uploaded. Browser data can be cleared, so keep your original files too.</p>
           <button onclick={() => fileInput.click()} disabled={!isReady} class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c0b1ff] px-4 py-3 text-xs font-semibold text-[#211d2d] transition hover:bg-[#d2c8ff]">＋ Import a model</button>
           <input bind:this={fileInput} class="hidden" type="file" accept=".glb,.gltf,.obj,.stl,.step,.stp" onchange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void loadFile(file); event.currentTarget.value = ''; }} />
+          {#if isImporting}
+            <div class="mt-4 rounded-xl border border-[#b6a4ff35] bg-[#b6a4ff0c] p-3" role="status" aria-live="polite" aria-busy="true">
+              <div class="flex items-center justify-between gap-3">
+                <span class="min-w-0 text-xs text-[#d8d0f4]">{importStatus}</span>
+                <button type="button" onclick={cancelImport} class="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-[10px] font-semibold text-[#e8e5ef] transition hover:bg-white/10">Cancel</button>
+              </div>
+              <div class="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
+                <div class="h-full w-1/3 animate-pulse rounded-full bg-[#c0b1ff]"></div>
+              </div>
+              <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Import stages are shown without inventing a percentage. Your current model stays open until the new one is ready.</p>
+            </div>
+          {/if}
           {#if error}<p role="alert" class="mt-3 break-words text-xs leading-5 text-[#ff9e9e]">{error}</p>{/if}
           {#if notice}<p aria-live="polite" class="mt-3 break-words text-xs leading-5 text-[#c1b7e8]">{notice}</p>{/if}
           {#if !storageAvailable}<p class="mt-3 text-xs leading-5 text-[#f2c58b]">Local library is unavailable. You can still open a model for this session.</p>{/if}

@@ -43,6 +43,25 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   });
 }
 
+function normalizeStorageError(cause: unknown): Error {
+  if (cause instanceof Error && cause.name === 'QuotaExceededError') {
+    return new Error(
+      'Browser storage is full. Remove saved models or free device storage, then try again.'
+    );
+  }
+  if (
+    cause instanceof Error &&
+    (cause.name === 'NotAllowedError' || cause.name === 'SecurityError')
+  ) {
+    return new Error(
+      'Browser storage is blocked or unavailable. Check this site’s storage permissions and retry.'
+    );
+  }
+  return cause instanceof Error
+    ? cause
+    : new Error('Could not save this model in browser storage.');
+}
+
 function toSummary(record: StoredModel): ModelSummary {
   const { data: _data, ...summary } = record;
   return summary;
@@ -118,9 +137,30 @@ export function createModelLibrary(
     const database = await openDatabase();
     const transaction = database.transaction(STORE_NAME, 'readwrite');
     const completed = transactionDone(transaction);
-    const request = transaction.objectStore(STORE_NAME).put(record);
-    await Promise.all([requestResult(request), completed]);
-    return toSummary(record);
+    try {
+      const request = transaction.objectStore(STORE_NAME).put(record);
+      await Promise.all([requestResult(request), completed]);
+      return toSummary(record);
+    } catch (cause) {
+      try {
+        transaction.abort();
+      } catch {
+        // The transaction may already have aborted or completed.
+      }
+
+      let failure = cause;
+      try {
+        await completed;
+      } catch (transactionCause) {
+        if (
+          transactionCause instanceof Error &&
+          transactionCause.name === 'QuotaExceededError'
+        ) {
+          failure = transactionCause;
+        }
+      }
+      throw normalizeStorageError(failure);
+    }
   }
 
   async function list(): Promise<ModelSummary[]> {
@@ -128,8 +168,7 @@ export function createModelLibrary(
     const transaction = database.transaction(STORE_NAME, 'readonly');
     const completed = transactionDone(transaction);
     const request = transaction.objectStore(STORE_NAME).getAll() as IDBRequest<StoredModel[]>;
-    const records = await requestResult(request);
-    await completed;
+    const [records] = await Promise.all([requestResult(request), completed]);
     return records
       .map(toSummary)
       .sort((first, second) => second.savedAt - first.savedAt || first.name.localeCompare(second.name));
@@ -140,8 +179,7 @@ export function createModelLibrary(
     const transaction = database.transaction(STORE_NAME, 'readonly');
     const completed = transactionDone(transaction);
     const request = transaction.objectStore(STORE_NAME).get(id) as IDBRequest<StoredModel | undefined>;
-    const record = await requestResult(request);
-    await completed;
+    const [record] = await Promise.all([requestResult(request), completed]);
     return record;
   }
 

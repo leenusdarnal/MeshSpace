@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { inspectModel } from './inspect';
 import { loadModelFile } from './import';
 import { MAX_MODEL_FILE_SIZE } from './library';
@@ -133,6 +133,104 @@ describe('model file importer', () => {
       { type: 'model/gltf+json' }
     );
     await expect(loadModelFile(file)).rejects.toThrow(/invalid or truncated header/i);
+  });
+
+  it('honours an already-aborted import signal before reading the file', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      loadModelFile(new File(['v 0 0 0'], 'cancelled.obj'), { signal: controller.signal })
+    ).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('terminates an active OBJ worker when the import is cancelled', async () => {
+    const workers: Array<{
+      onmessage: ((event: MessageEvent) => void) | null;
+      onerror: ((event: ErrorEvent) => void) | null;
+      onmessageerror: ((event: MessageEvent) => void) | null;
+      terminated: boolean;
+      postMessage: () => void;
+      terminate: () => void;
+    }> = [];
+
+    class FakeWorker {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      onmessageerror: ((event: MessageEvent) => void) | null = null;
+      terminated = false;
+
+      constructor() {
+        workers.push(this);
+      }
+
+      postMessage() {}
+      terminate() {
+        this.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker);
+    try {
+      const controller = new AbortController();
+      const pending = loadModelFile(
+        new File(['v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'], 'cancel.obj'),
+        { signal: controller.signal }
+      );
+      await vi.waitFor(() => expect(workers).toHaveLength(1));
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      expect(workers[0]?.terminated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('rejects non-finite OBJ geometry in the main-thread fallback', async () => {
+    const file = new File(
+      ['v 0 0 0\nf 1 2 3\n'],
+      'invalid-coordinates.obj',
+      { type: 'text/plain' }
+    );
+    await expect(loadModelFile(file)).rejects.toThrow(/non-finite geometry|renderable mesh/i);
+  });
+
+  it('releases a failed worker and surfaces its parser error', async () => {
+    const workers: Array<{ terminated: boolean }> = [];
+
+    class FailingWorker {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      onmessageerror: ((event: MessageEvent) => void) | null = null;
+      terminated = false;
+
+      constructor() {
+        workers.push(this);
+      }
+
+      postMessage() {
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: { type: 'error', message: 'Worker parser fixture failure.' }
+          } as MessageEvent);
+        });
+      }
+
+      terminate() {
+        this.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', FailingWorker);
+    try {
+      const file = new File(
+        ['v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],
+        'worker-error.obj'
+      );
+      await expect(loadModelFile(file)).rejects.toThrow(/Worker parser fixture failure/);
+      expect(workers[0]?.terminated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('parses OBJ quad faces as renderable triangles', async () => {
