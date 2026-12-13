@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseModelInWorker } from './model-import-worker-core';
+import { getWorkerTransferables, parseModelInWorker } from './model-import-worker-core';
 
 function createBinaryStl(): ArrayBuffer {
   const buffer = new ArrayBuffer(134);
@@ -24,6 +24,16 @@ describe('background model parser', () => {
     expect(result.meshes).toHaveLength(1);
     expect(result.meshes[0]?.positions.length).toBe(18);
     expect(result.meshes[0]?.normals?.length).toBe(18);
+  });
+
+  it('returns unique transferable buffers without cloning geometry again', () => {
+    const result = parseModelInWorker(
+      'obj',
+      'v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'
+    );
+    const transferables = getWorkerTransferables(result);
+    expect(transferables).toContain(result.meshes[0]?.positions.buffer);
+    expect(new Set(transferables).size).toBe(transferables.length);
   });
 
   it('reports validation, parsing and serialization stages in order', () => {
