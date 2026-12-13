@@ -110,6 +110,13 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
 
+    // A saved personal model must reopen from IndexedDB without network access.
+    await page.context().setOffline(true);
+    await savedModel.click();
+    await expect(page.getByText('Opened from your device-local library.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'private-triangle.glb' })).toBeVisible();
+    await page.context().setOffline(false);
+
     await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
