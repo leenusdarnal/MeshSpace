@@ -68,6 +68,11 @@ function createMemoryCache() {
 }
 
 describe('curated preset offline cache', () => {
+  it('uses a cache namespace that is not removed with versioned app-shell caches', () => {
+    expect(PRESET_OFFLINE_CACHE_NAME).toBe('meshspace-preset-assets-v1');
+    expect(PRESET_OFFLINE_CACHE_NAME.startsWith('meshspace-shell-')).toBe(false);
+  });
+
   it('stores only a verified preset after an explicit save and reads it back', async () => {
     const bytes = createGlb();
     const preset = createPreset(bytes);
