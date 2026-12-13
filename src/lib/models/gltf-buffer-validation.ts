@@ -78,7 +78,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     if (!isSafeIndex(bufferIndex, buffers.length)) throw invalidRange();
 
     const bufferLength = buffers[bufferIndex]?.byteLength;
-    const viewOffset = bufferView.byteOffset ?? 0;
+    const viewOffset = bufferView.byteOffset === undefined ? 0 : bufferView.byteOffset;
     const viewLength = bufferView.byteLength;
     const viewEnd = viewOffset + (viewLength ?? 0);
 
@@ -113,7 +113,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     const view = bufferViews[viewIndex];
     if (!view) throw invalidRange();
 
-    const offset = byteOffset ?? 0;
+    const offset = byteOffset === undefined ? 0 : byteOffset;
     const viewOffset = view.byteOffset ?? 0;
     if (
       !isSafeNonNegativeInteger(offset) ||
@@ -133,7 +133,7 @@ export function validateGltfBufferRanges(document: GltfBufferRangeDocument): voi
     const elementBytes = componentBytes === undefined
       ? undefined
       : accessorElementByteLength(componentBytes, type);
-    const offset = accessor.byteOffset ?? 0;
+    const offset = accessor.byteOffset === undefined ? 0 : accessor.byteOffset;
 
     if (
       !Number.isSafeInteger(count) ||
