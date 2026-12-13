@@ -206,35 +206,40 @@ function throwIfAborted(signal?: AbortSignal): void {
 
 function createObjectFromWorkerResult(result: WorkerModelResult): THREE.Group {
   const root = new THREE.Group();
-  for (const item of result.meshes) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(item.positions, 3));
-    if (item.normals) geometry.setAttribute('normal', new THREE.BufferAttribute(item.normals, 3));
-    if (item.uvs) geometry.setAttribute('uv', new THREE.BufferAttribute(item.uvs, 2));
-    if (item.indices) geometry.setIndex(new THREE.BufferAttribute(item.indices, 1));
-    for (const group of item.groups) {
-      geometry.addGroup(group.start, group.count, group.materialIndex);
-    }
+  try {
+    for (const item of result.meshes) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(item.positions, 3));
+      if (item.normals) geometry.setAttribute('normal', new THREE.BufferAttribute(item.normals, 3));
+      if (item.uvs) geometry.setAttribute('uv', new THREE.BufferAttribute(item.uvs, 2));
+      if (item.indices) geometry.setIndex(new THREE.BufferAttribute(item.indices, 1));
+      for (const group of item.groups) {
+        geometry.addGroup(group.start, group.count, group.materialIndex);
+      }
 
-    const materials = item.materials.map((material) => new THREE.MeshStandardMaterial({
-      color: material.color,
-      opacity: material.opacity,
-      transparent: material.transparent,
-      metalness: material.metalness,
-      roughness: material.roughness,
-      side: material.side,
-      vertexColors: material.vertexColors,
-      flatShading: material.flatShading,
-      wireframe: material.wireframe
-    }));
-    const mesh = new THREE.Mesh(
-      geometry,
-      materials.length > 1 ? materials : materials[0] ?? new THREE.MeshStandardMaterial()
-    );
-    mesh.name = item.name;
-    root.add(mesh);
+      const materials = item.materials.map((material) => new THREE.MeshStandardMaterial({
+        color: material.color,
+        opacity: material.opacity,
+        transparent: material.transparent,
+        metalness: material.metalness,
+        roughness: material.roughness,
+        side: material.side,
+        vertexColors: material.vertexColors,
+        flatShading: material.flatShading,
+        wireframe: material.wireframe
+      }));
+      const mesh = new THREE.Mesh(
+        geometry,
+        materials.length > 1 ? materials : materials[0] ?? new THREE.MeshStandardMaterial()
+      );
+      mesh.name = item.name;
+      root.add(mesh);
+    }
+    return root;
+  } catch (cause) {
+    disposeModel(root);
+    throw cause;
   }
-  return root;
 }
 
 function parseObjOrStlOnMainThread(
@@ -275,7 +280,10 @@ async function parseObjOrStlInWorker(
   if (typeof Worker === 'undefined') {
     reportProgress(options, 'parsing', 'Background workers are unavailable; parsing on the main thread…');
     const fallback = parseObjOrStlOnMainThread(format, source);
-    throwIfAborted(options.signal);
+    if (options.signal?.aborted) {
+      disposeModel(fallback);
+      throwIfAborted(options.signal);
+    }
     return fallback;
   }
 
