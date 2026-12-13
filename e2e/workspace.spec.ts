@@ -210,6 +210,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-quad.obj',
       mimeType: 'text/plain',
@@ -252,6 +253,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'worker-crash.obj',
       mimeType: 'text/plain',
@@ -304,6 +306,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles({
       name: 'superseded.obj',
@@ -330,6 +333,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('keeps the active model when an imported file fails validation', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByRole('button', { name: /Import a model/ })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'invalid.obj',
       mimeType: 'text/plain',
