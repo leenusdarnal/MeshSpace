@@ -38,12 +38,17 @@ jobs:
 
       - name: Commit generated model when changed
         run: |
-          if git diff --quiet -- static/models/oval-diamond-stack-ring/model.glb; then
+          model_path="static/models/oval-diamond-stack-ring/model.glb"
+          if git ls-files --error-unmatch "$model_path" >/dev/null 2>&1 && git diff --quiet -- "$model_path"; then
             echo "Generated ring model is already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/models/oval-diamond-stack-ring/model.glb
+          git add "$model_path"
+          if git diff --cached --quiet; then
+            echo "No generated model changes to commit."
+            exit 0
+          fi
           git commit -m "Generate oval diamond stack ring GLB [skip ci]"
           git push
