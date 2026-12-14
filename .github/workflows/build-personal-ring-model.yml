@@ -28,18 +28,13 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install model-generation dependencies
         run: python -m pip install --disable-pip-version-check numpy==2.2.6 trimesh==4.6.13
 
       - name: Generate GLB asset
         run: python scripts/generate-oval-diamond-stack-ring.py
-
-      - name: Format the self-maintained workflow
-        run: |
-          npx --yes prettier@3.10.1 --write .github/workflows/build-personal-ring-model.yml
-          cat .github/workflows/build-personal-ring-model.yml
 
       - name: Commit generated model when changed
         run: |
@@ -48,7 +43,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$model_path"
           if git diff --cached --quiet; then
-            echo "Generated model and workflow are already up to date."
+            echo "Generated model is already up to date."
             exit 0
           fi
           git commit -m "Generate oval diamond stack ring GLB [skip ci]"
