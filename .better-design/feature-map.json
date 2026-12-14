@@ -22,10 +22,7 @@
             "source-no-results",
             "sample-designs"
           ],
-          "components": [
-            "PresetModelBrowser.svelte",
-            "ModelSourceBrowser.svelte"
-          ]
+          "components": ["PresetModelBrowser.svelte", "ModelSourceBrowser.svelte"]
         },
         {
           "id": "library",
@@ -40,10 +37,7 @@
             "import-success",
             "import-error"
           ],
-          "components": [
-            "PersonalModelLibrary.svelte",
-            "ImportFeedback.svelte"
-          ]
+          "components": ["PersonalModelLibrary.svelte", "ImportFeedback.svelte"]
         },
         {
           "id": "inspect",
@@ -55,9 +49,7 @@
             "mesh-visible",
             "mesh-hidden"
           ],
-          "components": [
-            "ModelInspector.svelte"
-          ]
+          "components": ["ModelInspector.svelte"]
         },
         {
           "id": "viewer",
@@ -76,10 +68,7 @@
             "fullscreen",
             "drag-drop"
           ],
-          "components": [
-            "ViewerCanvas.svelte",
-            "ViewerToolbar.svelte"
-          ]
+          "components": ["ViewerCanvas.svelte", "ViewerToolbar.svelte"]
         },
         {
           "id": "measure",
@@ -93,9 +82,7 @@
             "measurement-paused",
             "measurement-cleared"
           ],
-          "components": [
-            "MeasurementPanel.svelte"
-          ]
+          "components": ["MeasurementPanel.svelte"]
         },
         {
           "id": "clip",
@@ -107,9 +94,7 @@
             "clip-centred",
             "clip-closed"
           ],
-          "components": [
-            "ClippingPanel.svelte"
-          ]
+          "components": ["ClippingPanel.svelte"]
         },
         {
           "id": "offline",
@@ -122,9 +107,7 @@
             "offline-removed",
             "install-available"
           ],
-          "components": [
-            "OfflineStatus.svelte"
-          ]
+          "components": ["OfflineStatus.svelte"]
         }
       ]
     }
