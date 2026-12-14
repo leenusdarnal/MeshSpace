@@ -252,6 +252,11 @@ for index, t in enumerate(np.linspace(-0.77, 0.77, 9), 1):
         set_mat(bead, gold)
         meshes.append((f"Stack pavé bead {index} {sign}", bead))
 
+# GLB/glTF linear units are metres. Geometry is authored in millimetres for readability;
+# convert each part before export because MeshSpace converts imported GLB metres to millimetres.
+for _, mesh in meshes:
+    mesh.apply_scale(0.001)
+
 scene = trimesh.Scene()
 for index, (name, mesh) in enumerate(meshes):
     scene.add_geometry(mesh, geom_name=f"part_{index:02d}", node_name=name)
