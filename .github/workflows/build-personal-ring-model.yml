@@ -36,18 +36,17 @@ jobs:
       - name: Generate GLB asset
         run: python scripts/generate-oval-diamond-stack-ring.py
 
+      - name: Format the self-maintained workflow
+        run: npx --yes prettier@3.10.1 --write .github/workflows/build-personal-ring-model.yml
+
       - name: Commit generated model when changed
         run: |
           model_path="static/models/oval-diamond-stack-ring/model.glb"
-          if git ls-files --error-unmatch "$model_path" >/dev/null 2>&1 && git diff --quiet -- "$model_path"; then
-            echo "Generated ring model is already up to date."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$model_path"
+          git add "$model_path" .github/workflows/build-personal-ring-model.yml
           if git diff --cached --quiet; then
-            echo "No generated model changes to commit."
+            echo "Generated model and workflow are already up to date."
             exit 0
           fi
           git commit -m "Generate oval diamond stack ring GLB [skip ci]"
