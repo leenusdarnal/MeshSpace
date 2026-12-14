@@ -329,7 +329,7 @@ test.describe('MeshSpace workspace', () => {
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.every((height) => height >= 44)).toBe(true);
 
-    const visibilitySummary = browser.getByText(/^\\d+\\/\\d+ visible$/);
+    const visibilitySummary = browser.locator('span').filter({ hasText: ' visible' }).first();
     await expect(visibilitySummary).toBeVisible();
     const totalParts = Number((await visibilitySummary.textContent())?.split('/')[1]?.split(' ')[0]);
     expect(totalParts).toBeGreaterThan(1);
