@@ -4,7 +4,7 @@
 **Live site:** https://leenusdarnal.github.io/MeshSpace/  
 **Reference:** ForgeKit Design System and Interface Quality Guide; Interface Design and Data Visualization Guide; Quality Gates; Better Design app review rules and Three.js guide.
 
-**Coverage:** 1 SvelteKit route source-reviewed; 3 primary workspace panels; 10 reusable UI components; key viewer/import/measure/clip/offline/theme states inventoried. Supplied mobile and zoomed-out desktop screenshots reviewed. **Findings: 0 critical, 4 serious, 7 moderate, 3 minor.** No application code was changed.
+**Coverage:** 1 SvelteKit route source-reviewed; 3 primary workspace panels; 10 reusable UI components; key viewer/import/measure/clip/offline/theme states inventoried. Supplied mobile and zoomed-out desktop screenshots reviewed. **Findings: 0 critical, 4 serious, 10 moderate, 3 minor.** No application code was changed.
 
 ## Executive assessment
 
