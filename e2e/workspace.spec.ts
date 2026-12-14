@@ -116,6 +116,15 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
+  test('opens the oval diamond and matching stack ring as the default model', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText(
+      'Oval Diamond & Matching Stack Ring',
+      { timeout: 20_000 }
+    );
+    await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+  });
+
   test('switches between Explore, My models and Inspect panels', async ({ page }) => {
     await page.goto('./');
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
