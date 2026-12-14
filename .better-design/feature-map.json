@@ -22,7 +22,10 @@
             "source-no-results",
             "sample-designs"
           ],
-          "components": ["PresetModelBrowser.svelte", "ModelSourceBrowser.svelte"]
+          "components": [
+            "PresetModelBrowser.svelte",
+            "ModelSourceBrowser.svelte"
+          ]
         },
         {
           "id": "library",
