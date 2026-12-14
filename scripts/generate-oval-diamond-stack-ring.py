@@ -179,20 +179,20 @@ def oval_brilliant(rx=4.25, ry=3.15, crown_h=1.0, pavilion_h=1.45, n=32):
 
 
 inner_radius = 17.3 / 2
-radial_thickness = 1.30
+radial_thickness = 1.05
 radius = inner_radius + radial_thickness
-main_y, stack_y = -0.90, 0.90
+main_y, stack_y = -0.62, 0.62
 
-main = band_mesh(radius, main_y, radial_thickness, 1.02, name="Engagement shank")
+main = band_mesh(radius, main_y, radial_thickness, 0.78, name="Engagement shank")
 set_mat(main, gold)
 meshes.append(("Engagement shank", main))
-stack = band_mesh(radius, stack_y, 1.10, 0.82, name="Matching stack band")
+stack = band_mesh(radius, stack_y, 0.88, 0.68, name="Matching stack band")
 set_mat(stack, gold)
 meshes.append(("Matching stack band", stack))
 
 for name, mesh in [
-    ("Upper oval gallery rail", oval_wire(4.02, 2.94, 12.05, 0.20)),
-    ("Lower oval gallery rail", oval_wire(3.78, 2.72, 11.68, 0.17)),
+    ("Upper oval gallery rail", oval_wire(4.25, 3.05, 12.05, 0.16)),
+    ("Lower oval gallery rail", oval_wire(4.00, 2.85, 11.68, 0.14)),
 ]:
     set_mat(mesh, gold)
     meshes.append((name, mesh))
@@ -208,13 +208,13 @@ for x in [-2.7, 2.7]:
         set_mat(mesh, gold)
         meshes.append((f"Basket support {x} {yy}", mesh))
 
-stone_center_z = 13.02
-center = oval_brilliant(4.25, 3.15, 1.02, 1.48, 32)
+stone_center_z = 13.10
+center = oval_brilliant(4.50, 3.50, 1.05, 1.55, 48)
 center.apply_translation([0, main_y, stone_center_z])
 set_mat(center, diamond)
 meshes.append(("Oval brilliant centre diamond 8.5 x 6.3 mm", center))
 
-prong_positions = [(-3.82, 0.0), (3.82, 0.0), (-1.65, -2.56), (1.65, -2.56), (-1.65, 2.56), (1.65, 2.56)]
+prong_positions = [(-3.95, 0.0), (3.95, 0.0), (0.0, -3.12), (0.0, 3.12)]
 for i, (x, y_relative) in enumerate(prong_positions, 1):
     y = main_y + y_relative
     start = np.array([x * 0.94, y * 0.92, 12.18])
@@ -237,17 +237,17 @@ for side in [-1, 1]:
         set_mat(gem, diamond)
         meshes.append((f"Engagement shoulder accent {side} {index}", gem))
 
-for index, t in enumerate(np.linspace(-0.77, 0.77, 9), 1):
+for index, t in enumerate(np.linspace(-1.08, 1.08, 17), 1):
     radial = np.array([math.sin(t), 0, math.cos(t)])
     position = np.array([radius * math.sin(t), stack_y, radius * math.cos(t)]) + radial * 1.015
-    gem = round_brilliant(0.40, 0.52, 16)
+    gem = round_brilliant(0.34, 0.46, 16)
     rotate_z_axis_to(gem, radial)
     gem.apply_translation(position)
     set_mat(gem, diamond)
     meshes.append((f"Stack band pavé diamond {index}", gem))
     for sign in [-1, 1]:
         tangent = np.array([math.cos(t), 0, -math.sin(t)])
-        bead_position = position + tangent * (0.47 * sign) - radial * 0.12
+        bead_position = position + tangent * (0.39 * sign) - radial * 0.12
         bead = sphere(bead_position, 0.095, 1)
         set_mat(bead, gold)
         meshes.append((f"Stack pavé bead {index} {sign}", bead))
