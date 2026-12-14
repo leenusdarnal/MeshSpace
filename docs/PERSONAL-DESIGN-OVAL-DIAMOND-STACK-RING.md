@@ -16,7 +16,7 @@ The concept uses an approximately 17.3 mm inner diameter (about Indian ring size
 
 ## Asset and regeneration
 
-The viewer loads `static/models/oval-diamond-stack-ring/model.glb` as its landing model. The named mesh nodes keep the shanks, setting, prongs and stones separately identifiable in GLB-capable tools.
+The viewer loads `static/models/oval-diamond-stack-ring/model.glb` as its landing model. The named mesh nodes keep the shanks, setting, prongs and stones separately identifiable in GLB-capable tools. Geometry is exported in glTF metres so MeshSpace's GLB importer displays the intended millimetre-scale dimensions.
 
 Regenerate the binary using:
 
