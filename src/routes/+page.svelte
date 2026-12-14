@@ -80,6 +80,7 @@
   let isImporting = $state(false);
   let importStatus = $state('');
   let activeImportController: AbortController | undefined;
+  let defaultRingFetchController: AbortController | undefined;
   let importSequence = 0;
   let workspaceDestroyed = false;
   let modelStats = $state<ModelStats | null>(null);
@@ -240,6 +241,7 @@
           renderer?.render(scene, camera);
         });
         isReady = true;
+        void openDefaultRing();
 
         teardown = () => {
           renderer?.setAnimationLoop(null);
@@ -280,6 +282,7 @@
       destroyed = true;
       workspaceDestroyed = true;
       activeImportController?.abort();
+      defaultRingFetchController?.abort();
       presetFetchController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
@@ -290,6 +293,49 @@
       teardown?.();
     };
   });
+
+  async function openDefaultRing() {
+    if (!isReady || !loadModelFileFn || workspaceDestroyed) return;
+
+    defaultRingFetchController?.abort();
+    const controller = new AbortController();
+    defaultRingFetchController = controller;
+    const requestId = ++importSequence;
+
+    try {
+      const response = await fetch(
+        asset('models/oval-diamond-stack-ring/model.glb' as AssetPath),
+        {
+          headers: { Accept: 'model/gltf-binary' },
+          cache: 'force-cache',
+          signal: controller.signal
+        }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const bytes = await response.arrayBuffer();
+      if (workspaceDestroyed || controller.signal.aborted || requestId !== importSequence) return;
+
+      const file = new File([bytes], 'oval-diamond-stack-ring.glb', {
+        type: 'model/gltf-binary'
+      });
+      await loadFile(file, false, 'preset', 'Oval Diamond & Matching Stack Ring');
+
+      if (!workspaceDestroyed && !error) {
+        notice = 'Personal design · Oval brilliant centre stone, six-prong setting and matching pavé stack band.';
+      }
+    } catch (cause) {
+      if (
+        !workspaceDestroyed &&
+        requestId === importSequence &&
+        !(cause instanceof Error && cause.name === 'AbortError')
+      ) {
+        notice = 'The default ring could not be loaded. The sample model remains available; you can import the ring GLB manually.';
+      }
+    } finally {
+      if (defaultRingFetchController === controller) defaultRingFetchController = undefined;
+    }
+  }
 
   async function toggleFullscreen() {
     if (!viewport) return;

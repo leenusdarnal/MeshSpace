@@ -116,6 +116,15 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
+  test('opens the oval diamond and matching stack ring as the default model', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText(
+      'Oval Diamond & Matching Stack Ring',
+      { timeout: 20_000 }
+    );
+    await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+  });
+
   test('switches between Explore, My models and Inspect panels', async ({ page }) => {
     await page.goto('./');
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
@@ -320,13 +329,18 @@ test.describe('MeshSpace workspace', () => {
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.every((height) => height >= 44)).toBe(true);
 
+    const visibilitySummary = browser.locator('span').filter({ hasText: ' visible' }).first();
+    await expect(visibilitySummary).toBeVisible();
+    const totalParts = Number((await visibilitySummary.textContent())?.split('/')[1]?.split(' ')[0]);
+    expect(totalParts).toBeGreaterThan(1);
+
     await browser.getByRole('button', { name: 'Hide all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(browser.getByText('0/1 visible')).toBeVisible();
+    await expect(visibilitySummary).toHaveText(`0/${totalParts} visible`);
 
     await browser.getByRole('button', { name: 'Show all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(browser.getByText('1/1 visible')).toBeVisible();
+    await expect(visibilitySummary).toHaveText(`${totalParts}/${totalParts} visible`);
   });
 
   test('filters public presets by name, description and category', async ({ page }) => {
@@ -527,7 +541,9 @@ test.describe('MeshSpace workspace', () => {
       range.value = range.max;
       range.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await expect(offset).toHaveValue(maxOffset!);
+    await expect
+      .poll(async () => Number(await offset.inputValue()))
+      .toBeCloseTo(Number(maxOffset), 10);
     await page.getByRole('button', { name: 'Centre plane' }).click();
     await expect(offset).toHaveValue('0');
     await page.getByRole('button', { name: 'Close clip plane' }).click();
