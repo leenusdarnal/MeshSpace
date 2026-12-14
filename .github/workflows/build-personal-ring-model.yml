@@ -37,14 +37,16 @@ jobs:
         run: python scripts/generate-oval-diamond-stack-ring.py
 
       - name: Format the self-maintained workflow
-        run: npx --yes prettier@3.10.1 --write .github/workflows/build-personal-ring-model.yml
+        run: |
+          npx --yes prettier@3.10.1 --write .github/workflows/build-personal-ring-model.yml
+          cat .github/workflows/build-personal-ring-model.yml
 
       - name: Commit generated model when changed
         run: |
           model_path="static/models/oval-diamond-stack-ring/model.glb"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$model_path" .github/workflows/build-personal-ring-model.yml
+          git add "$model_path"
           if git diff --cached --quiet; then
             echo "Generated model and workflow are already up to date."
             exit 0
