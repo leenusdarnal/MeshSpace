@@ -1,148 +1,241 @@
-# MeshSpace — Better Design whole-app audit
+# MeshSpace — Whole-app UI audit and ForgeKit-aligned improvement plan
 
-**Coverage:** 1 route found (`/`), 1 route source-reviewed; 0 rendered screens measured. Source-derived findings: 0 critical, 4 serious, 6 moderate, 3 minor. One rendered-copy tool check returned 3 serious and 2 minor findings; its “fields” finding over-counts controls that are not simultaneously present, so it is recorded as a usability concern rather than a confirmed defect. No production changes were made.
+**Date:** 14 December 2026  
+**Live site:** https://leenusdarnal.github.io/MeshSpace/  
+**Reference:** ForgeKit Design System and Interface Quality Guide; Interface Design and Data Visualization Guide; Quality Gates; Better Design app review rules and Three.js guide.
+
+**Coverage:** 1 SvelteKit route source-reviewed; 3 primary workspace panels; 10 reusable UI components; key viewer/import/measure/clip/offline/theme states inventoried. Supplied mobile and zoomed-out desktop screenshots reviewed. **Findings: 0 critical, 4 serious, 7 moderate, 3 minor.** No application code was changed.
 
 ## Executive assessment
 
-MeshSpace already has a distinctive dark 3D workbench, a real Three.js viewport, local model persistence, measurement/clipping tools, PWA status and a useful set of browser controls. The strongest opportunity is to make the product feel like a **general-purpose 3D inspection tool**, not a jewellery-specific demo, and to reduce the UI density around the canvas.
+MeshSpace has a strong functional base and a distinctive dark studio identity with purple/cyan accents. Keep the 3D viewport central, preserve the three workspace panels (Explore, My models, Inspect), and retain import, local library, presets, model sources, measurement, clipping, export, fullscreen, offline and PWA functionality.
 
-The audit reviewed the only route, `src/routes/+page.svelte`, including its conditional model states and the separate `OfflineStatus.svelte` component. There are no additional Svelte routes in `src/routes`. The feature map generated during the audit currently contains only a home route and does not map the offline/install component or the detailed interaction states.
+This is a focused refinement, not a wholesale redesign and not a copy of ForgeKit's documentation-site layout.
 
-## Serious findings
+**Important screenshot clarification:** the zoomed-out screenshots supplied by the owner are **desktop mode**, not mobile. Their two-column source/catalogue layout is intentional and must not be removed because the screenshot is scaled down. Test desktop at its actual CSS viewport and browser zoom separately from mobile at 390 CSS px.
 
-### 1. Product identity and first-run content are too jewellery-specific
-**Type:** Derived  
-**Evidence:** `src/routes/+page.svelte` lines 53–74, 180–190 and 1018–1140; `docs/PROJECT-BRIEF.md`; `AGENTS.md`.  
-**Principle:** Product brief/architecture constraint: MeshSpace is general-purpose and model-agnostic.  
-**Finding:** The page initializes with the Wrapped Gold Bangle and exposes bangle-only starter design cards, CAD guides and fixed jewellery details as prominent content.  
-**Recommendation:** Make the first-run view a neutral workspace with an obvious import action and a neutral sample model; move jewellery examples to a clearly named sample gallery and show their special details only when that sample is selected.
+## Product task and constraints
 
-### 2. Measurement, clipping and model controls are crowded over the viewport
-**Type:** Derived  
-**Evidence:** `src/routes/+page.svelte` lines 920–1008.  
-**Principle:** `rule/one-primary-task-per-view`; Better Design comprehension check, focus-test serious finding.  
-**Finding:** Camera presets, CAD, Measure, Clip and fullscreen controls share the top edges of the canvas; measurement and clipping panels can open over the same viewport region and compete for space.  
-**Recommendation:** Keep camera and one primary tool action visible, place secondary tools in a compact toolbar/popover, and ensure measurement/clipping panels occupy distinct, predictable positions on narrow screens.
+**Primary task:** open or import a 3D model, orient and inspect it in a clear viewport, and optionally measure, clip, export or keep it available offline.
 
-### 3. Mobile layout has not been visually measured across target widths
-**Type:** Derived / not measured  
-**Evidence:** The source uses a 260px side column at `lg`, a viewport height of 52vh/62vh with a 340px minimum, and multiple absolute-positioned overlays; `src/routes/+page.svelte` lines 916–928 and 928–1010. The PR #12 CI tests a 390px viewport for overflow, but does not replace a visual geometry review.  
-**Principle:** spacing and responsive review requirements; 3D-scene rules list visual scene/responsive behavior as a coverage gap.  
-**Finding:** At small viewports, several overlays have fixed top/bottom offsets and can overlap as the measurement and clipping panels appear. This is a credible risk, not a measured defect.  
-**Recommendation:** Review 390px, 768px, 1440px and 1728px screenshots with each open state; on phones, turn the tool panels into a single bottom sheet or compact collapsible tool tray.
+Preserve local-only import/library privacy, public/private model separation, creator attribution and licensing, supported formats, the wrapped bangle sample (including four triple-wrap clusters), all existing viewer tools, offline caching and PWA behavior.
 
-### 4. Source-file limit does not protect decoded geometry and GPU memory
-**Type:** Derived  
-**Evidence:** `src/lib/models/import.ts` validates empty files, supported extension and an 80 MB source-file limit before parsing; `src/lib/models/inspect.ts` counts vertices and triangles only after parsing. `docs/THREAT-MODEL.md` already identifies this residual risk.  
-**Principle:** Product security/robustness finding; not a Better Design visual rule.  
-**Finding:** A compressed file below 80 MB can expand into excessive geometry or texture memory before the application can inspect it.  
-**Recommendation:** Implement format-level decoded-resource budgets, maximum geometry/texture limits, cancellable worker parsing and recovery that preserves the currently loaded model.
+## Screens and states inventoried
 
-## Moderate findings
+One route: `/` (`src/routes/+page.svelte`), shared layout (`+layout.svelte`, `+layout.ts`) and global styles (`src/app.css`).
 
-### 5. The workspace repeats instructions that the controls already imply
-**Type:** Derived + copy check  
-**Evidence:** `src/routes/+page.svelte` lines 1025–1030, 1042–1045 and 1128–1134.  
-**Principles:** `rule/no-walls-of-text`, `rule/no-hint-repeating-control`, `rule/no-ceremonial-copy`.  
-**Finding:** Quick tips repeat the orbit/zoom instructions already displayed on the canvas; starter-design explanatory text and additional footer/tagline copy add limited new information.  
-**Recommendation:** Keep one short control hint near the canvas and remove the repeated quick-tips block; retain privacy/storage language only where it helps a person decide whether to save/import.
+Reviewable states:
+1. Explore: preset loading/error/empty/no-results/list/attribution; source search/filter/no-results; sample designs.
+2. My models: empty/saved/loaded library; import select/progress/cancel/success/error.
+3. Inspect: empty inspector, dimensions, geometry counts, mesh search and visibility.
+4. Viewer: preparing/ready/error, camera presets, auto-rotate, export, fullscreen and drag/drop.
+5. Measure: distance/angle, units, endpoint selection, result, pause/resume and clear.
+6. Clip: axis, offset, centre and close.
+7. Mobile active-tool sheet: collapsed/expanded.
+8. Offline/PWA: online/offline, cache progress/saved/removed and install availability.
+9. Theme: dark and light.
 
-### 6. The main workspace has one component doing too many jobs
-**Type:** Derived  
-**Evidence:** `src/routes/+page.svelte` is about 1,200 lines and contains the Three.js runtime, file loading, local library, measurements, clipping, fullscreen, starter designs and nearly all view markup.  
-**Principle:** UX maintainability observation; there is no specific Better Design rule for Svelte component file length.  
-**Finding:** The route couples scene lifecycle, business state and view rendering, which makes future QA and regressions harder to localize.  
-**Recommendation:** Gradually extract `ViewerCanvas`, `ViewerToolbar`, `MeasurementPanel`, `ClippingPanel`, `ModelLibrary` and `ModelInspector` without changing behavior in the first extraction pass.
+A route/state map is included in `.better-design/feature-map.json`.
 
-### 7. Import processing has no user-visible progress or cancellation
-**Type:** Inferred from source; running behavior not tested  
-**Evidence:** `loadFile()` awaits `loadModelFileFn(file)` and then saves/indexes the model; no progress or cancellation state is surfaced in the visible UI (`src/routes/+page.svelte` lines 750–808).  
-**Principle:** File upload/drag-and-drop is listed as a Better Design coverage gap.  
-**Finding:** Larger models can appear to leave the import action unresponsive, and the person has no way to cancel a long parse.  
-**Recommendation:** Add clear stages (reading, validating, parsing, adding to viewer, saving), a cancel action when parsing is moved to a worker, and actionable error recovery.
+## Findings
 
-### 8. Small control sizes need rendered verification
-**Type:** Derived / not measured  
-**Evidence:** Canvas toolbar buttons use `.cad-control { min-height: 34px }`; panel controls use `min-h-8`, and several labels use 9–11px type (`src/routes/+page.svelte` lines 1185–1192 and 930–1009).  
-**Principle:** `rule/touch-target-min-44px`.  
-**Finding:** Several touch controls are below the 44px recommended target in their source styling. Some may gain effective space from padding or layout, but this was not measured.  
-**Recommendation:** Increase frequently used mobile actions to at least 44px hit areas, with compact desktop styling preserved.
+Labels: **Measured** means a tool measured rendered output; **Derived** means supported by source inspection; **Inferred** means judged from supplied screenshots/design principles and needs the follow-up verification stated.
 
-### 9. File picking and drag-and-drop need a unified accessible path
-**Type:** Derived  
-**Evidence:** File picker is a visually hidden input activated from two buttons, while dropping is wired to the viewport region (`src/routes/+page.svelte` lines 862–875, 903–905 and 1056–1058).  
-**Principles:** file upload is a coverage gap; `rule/native-element-first` and keyboard access rules.  
-**Finding:** The source shows a keyboard-accessible Import button, but the drop target itself has no explicit keyboard action (which is acceptable only if the visible import action remains a complete alternative). Error, loading and success states should be exercised together.  
-**Recommendation:** Keep Import as the explicit keyboard/touch alternative, label supported formats and size limit next to it, and provide the same validation feedback for picker and drop paths.
+### Serious
 
-### 10. Iconography mixes SVG with text glyphs
-**Type:** Derived  
-**Evidence:** Toolbar and panel actions contain glyph characters such as `＋`, `⤢`, `⛶`, `✕`, `↻`, `⌖`, `↧`, and `◇`; `src/routes/+page.svelte` lines 875–876 and 1048–1118.  
-**Principle:** `rule/icon-not-text-glyph`.  
-**Finding:** Text glyph rendering varies between operating systems and fonts, creating inconsistent icon weight and optical alignment.  
-**Recommendation:** Select one outline icon family and replace icon-only/action glyphs with real SVG icons; preserve visible text labels for primary actions.
+#### BD-VIEWER-01 — Canvas hint and action toolbar overlap on mobile
+**Evidence:** Inferred from supplied mobile screenshot; confirmed by source.  
+**Where:** `src/routes/+page.svelte:1402-1406`; `src/app.css:103-107`.  
+The gesture hint and action toolbar are independently positioned at the bottom left/right of the same canvas. They visibly collide at narrow widths.  
+**Fix:** Put the hint and actions in separate layout rows or reserve non-overlapping regions; wrap/scroll compact actions without covering the hint or model.
 
-## Minor findings
+#### BD-THEME-01 — Light-theme text and saved-model states lack reliable contrast
+**Evidence:** Inferred from supplied light-theme screenshot; source-derived, not contrast-measured.  
+**Where:** `src/app.css:3-7,127-155` and component-specific colors in the catalogue, library and inspector.  
+Light theme overrides only selected utility classes; several muted/status/disabled colors remain based on dark surfaces. Filenames, Remove actions and loaded details appear washed out in the supplied screenshot.  
+**Fix:** Define semantic surface, primary/secondary/muted text, border, selected, focus, success, warning, danger and disabled roles; apply them consistently and measure WCAG contrast in both themes.
 
-### 11. Technical terminology is not always explained at first use
-**Type:** Better Design copy check  
-**Evidence:** labels include CAD, clipping, source units and PNG in the visible workspace.  
-**Principle:** Better Design comprehension check.  
-**Finding:** The copy check identified an unfamiliar acronym; “PNG” was not expanded.  
-**Recommendation:** Use “Export image” as the visible action and describe PNG in the format detail/tooltip, rather than making the acronym the button label.
+#### BD-PRESET-01 — Three preset actions wrap awkwardly in compact cards
+**Evidence:** Inferred from supplied mobile screenshot; source-derived.  
+**Where:** `src/lib/components/PresetModelBrowser.svelte`, three-column action grid.  
+“Open preset”, “Download GLB” and “Save offline” share three equal columns, causing labels to wrap and the action area to grow disproportionately.  
+**Fix:** Keep Open as the primary action; arrange download/offline actions in a compact secondary row or accessible actions disclosure. Do not hide offline saving.
 
-### 12. The top-level heading changes to the active model name
-**Type:** Derived  
-**Evidence:** `<h1>{selectedName}</h1>` and document title follows the current model (`src/routes/+page.svelte` lines 889–891).  
-**Principle:** `rule/one-visible-page-title` is not necessarily violated, but it weakens stable orientation.  
-**Finding:** When a user changes or imports a model, the page identity changes from a tool/workspace to a file name.  
-**Recommendation:** Keep “MeshSpace” or “3D Viewer” as the page heading and use the model name as a secondary, clearly associated heading.
+#### BD-PERF-01 — Three.js rendering and auto-rotation need device/motion policies
+**Evidence:** Derived from source; FPS was not measured.  
+**Where:** `src/routes/+page.svelte:171-174,197-200,236-242,246-248`.  
+Pixel ratio is capped at 1.75, but the render loop runs continuously while mounted and OrbitControls auto-rotation is always enabled. ForgeKit's Three.js guidance recommends conservative pixel ratio for large canvases, pausing off-screen rendering, profiling on phones and respecting reduced motion in JS-driven animation.  
+**Fix:** Respect `prefers-reduced-motion`, default auto-rotation off when requested, pause/throttle rendering when the viewport is off-screen, and benchmark lower mobile pixel ratios (e.g. 1.0–1.25) before choosing a threshold. Record FPS, draw calls, memory observations and model asset sizes on a mid-range Android device.
 
-### 13. Canvas motion and rendering need device-level profiling
-**Type:** Not measured  
-**Evidence:** Renderer caps pixel ratio at 1.75 and starts an animation loop for the canvas; `src/routes/+page.svelte` lines 125–175.  
-**Principle:** `rule/animation-holds-frame-budget` and 3D-scene coverage gap.  
-**Finding:** The source starts a Three.js render loop for the lifetime of the mounted page. The actual frame rate, thermal cost and offscreen behavior were not measured.  
-**Recommendation:** Profile representative GLB/OBJ/STL models on a mid-range phone, pause rendering when the canvas is not visible or the page is backgrounded, and record frame-time and draw-call budgets before optimizing.
+### Moderate
 
-## Suggested implementation roadmap
+#### BD-RESP-01 — Desktop zoom and responsive breakpoints need separate evidence
+**Evidence:** Inferred from screenshots and owner clarification.  
+**Where:** `src/app.css:78-112,156-174`; `+page.svelte:1266`.  
+The supplied zoomed-out screenshots are desktop mode. Two-column catalogue/source cards and adjacent sample content are intentional. Browser zoom changes the effective CSS viewport; physical screenshot size alone cannot identify a breakpoint.  
+**Fix:** Preserve desktop two-column behavior. Test 390, 768, 1024, 1440 and 1728 CSS px; record CSS viewport and zoom factor for zoomed-out desktop evidence.
 
-The authoritative, reconciled phase status and execution sequence now live in [`docs/ROADMAP.md`](../docs/ROADMAP.md). The implementation order is dependency-driven:
+#### BD-SOURCE-01 — Model-source cards give all metadata similar emphasis
+**Evidence:** Inferred from supplied desktop screenshots and derived from source.  
+**Where:** `src/lib/components/ModelSourceBrowser.svelte`.  
+Cards repeat category, description, formats, access/licence text and the same external action.  
+**Fix:** Lead with source name and concise purpose; show compact format/licence metadata and one external action. Keep licence conditions accessible before leaving or downloading.
 
-1. Phase 8A — finish import resource safety and recovery.
-2. Phase 9A — define/validate the curated `static/models/` catalog and add licensed starter assets.
-3. Phase 9B — build separate Preset Models and My Models experiences.
-4. Phase 9C — add explicit offline caching for selected presets.
-5. Phase 10A — redesign the responsive workspace and mobile tool sheet.
-6. Phase 10B — extract route components in small behavior-preserving changes.
-7. Phase 10C — complete physical-device, accessibility, performance and deployment acceptance.
+#### BD-CATALOG-01 — Preset catalogue repeats three equal-weight actions on every row
+**Evidence:** Derived from source and inferred from screenshots.  
+**Where:** `src/lib/components/PresetModelBrowser.svelte`.  
+The repeated three-action row adds visual noise and page length.  
+**Fix:** Make Open primary, keep download/offline secondary, align peer-card footers, and choose list/grid from the available container width.
 
-STEP/IGES and extra glTF decoders remain deferred until licensing, bundle-size, mobile memory and fixture-based QA gates are met. Do not begin preset UI before the importer/resource contract and catalog schema are stable. Personal uploads must remain local; adding a public preset always goes through a reviewed GitHub pull request.
+#### BD-THUMB-01 — Preset fallback is a generic glyph tile
+**Evidence:** Derived from source; placeholder glyphs visible in supplied screenshots.  
+**Where:** `src/lib/components/PresetModelBrowser.svelte`.  
+A 3D catalogue benefits from model-specific previews.  
+**Fix:** Prefer generated previews from the actual model or supplied preview images; preserve aspect ratio, lazy loading, fallback and appropriate alt text. Never use unrelated stock imagery.
 
-## Checks and coverage boundaries
+#### BD-TOKENS-01 — Semantic design tokens are incomplete
+**Evidence:** Derived from source.  
+**Where:** `src/app.css:3-7,127-155` and Svelte component styles.  
+Only `--ms-accent` and `--ms-cyan` are declared as custom tokens; many colors and sizes are hard-coded.  
+**Fix:** Document a small semantic color, type, spacing, radius, elevation and focus scale. Migrate in focused steps while preserving the brand; do not add a large UI dependency for token wrappers.
 
-- **Route found:** `/` only.
-- **Source checked:** `src/routes/+page.svelte`, `src/app.css`, `src/routes/+layout.svelte`, `src/lib/components/OfflineStatus.svelte`, `src/lib/models/import.ts`, `src/lib/models/inspect.ts`, `src/lib/models/library.ts`, measurement and viewer-layout modules, project brief, architecture, roadmap and threat model.
-- **Better Design copy check:** ran on the main workspace text. Returned 3 serious and 2 minor flags; two of the serious flags require interpretation because tool panels are conditional and do not all appear simultaneously.
-- **Better Design UI and UX principles:** reviewed for layout/motion and workspace navigation/errors.
-- **Better Design review rules:** accessibility, visual design, content, animation and coverage gaps reviewed as source guidance; this is not an automated source linter verdict.
-- **Spacing capture:** called but not measured. It returned a capture script; no running page/browser capture was available in this audit session.
-- **Rendered screenshots:** not reviewed at 390, 1440 or 1728 widths.
-- **Playwright/axe:** PR #12 CI results are separate acceptance evidence; CI reported 7 passed and 1 intentionally skipped on the latest successful run, but that does not replace screenshot/layout review.
-- **Physical device:** no live iOS/Android device screenshot or screen-reader session was available.
-- **Other screens:** no additional routes exist in the inspected route tree; conditional UI states listed above were reviewed from source, not each individually rendered.
-- **Design-system component reuse:** no installed component-kit directory exists beyond the single OfflineStatus component. Native HTML controls are used.
-- **Three.js scene:** Better Design identifies 3D scene quality/performance as a coverage gap in its review rubric. Its Three.js guide was used for advice, but no FPS/frame trace or model camera-angle review was captured.
+#### BD-MOTION-01 — CSS reduced-motion does not cover Three.js
+**Evidence:** Derived from source.  
+**Where:** `src/app.css:113`; `+page.svelte:197-200,236-242`.  
+CSS transitions are reduced, but camera auto-rotation and the renderer loop are not.  
+**Fix:** Centralize motion preference and apply it to OrbitControls and future camera choreography; keep manual camera controls available.
 
-## Design direction
+#### BD-A11Y-01 — Add skip navigation and verify focus after panel changes
+**Evidence:** Derived from source; not keyboard-tested in this pass.  
+**Where:** `src/routes/+layout.svelte`; `+page.svelte:1266,1415-1422`.  
+There is no skip-to-workspace link before the header. Conditional panel changes also need predictable focus/announcement verification.  
+**Fix:** Add a focus-visible skip link to main; verify focus and assistive-technology state after switching panels.
 
-Keep the existing dark studio look, but make it more product-agnostic and tool-focused:
+#### BD-COPY-01 — Explore contains repeated explanatory copy
+**Evidence:** Derived from source and earlier text-only Better Design comprehension checks; not user research.  
+**Where:** `PresetModelBrowser.svelte`, `ModelSourceBrowser.svelte`, sample-design section in `+page.svelte`.  
+**Fix:** Use one concise introduction per section, while retaining privacy, attribution, licensing and provider-boundary disclosures where needed.
 
-- Canvas owns most of the first view.
-- Model controls are grouped into a calm, consistent toolbar.
-- Inspector and library are secondary and collapsible.
-- Mobile uses a compact bottom tool sheet rather than multiple overlays.
-- One consistent icon family, one spacing scale, stronger 44px mobile hit areas.
-- Sample models are presented as optional examples, not the product identity.
+#### BD-INSPECT-01 — Inspector should lead with geometry values
+**Evidence:** Derived from source and supplied screenshot.  
+**Where:** `src/lib/components/ModelInspector.svelte`.  
+The unit explanation appears before the most useful dimensions/counts.  
+**Fix:** Lead with X/Y/Z and mesh/material/vertex/triangle counts; keep format-unit caveats close but visually secondary.
 
-Better Design did not return a matching catalog design system for the existing workspace; its guidance was to preserve the screen's current design rather than introduce a new catalog theme.
+#### BD-IA-01 — Explore information architecture needs an explicit decision
+**Evidence:** Inferred; Better Design lists navigation/IA as a review-rule coverage gap.  
+**Where:** `+page.svelte:1415-1422`, preset/source browsers.  
+Explore combines presets, sources and sample designs in one long panel. This is defensible for a single-page workbench but hierarchy is unclear.  
+**Fix:** Keep Explore/My models/Inspect as top-level panels; make reviewed presets primary and sources/sample designs secondary. Document the decision before adding more navigation.
+
+### Minor
+
+#### BD-COPY-02 — Measurement “Done” label is ambiguous
+**Evidence:** Derived from source and earlier comprehension check.  
+**Where:** `src/lib/components/MeasurementPanel.svelte`.  
+**Fix:** Use state-specific “Stop measuring” / “Resume measuring”; retain “Clear” for removing the result.
+
+#### BD-ICON-01 — Text glyphs are used as some icons
+**Evidence:** Derived from source.  
+**Where:** `ClippingPanel.svelte`, `PersonalModelLibrary.svelte`, `ModelInspector.svelte`, `PresetModelBrowser.svelte`.  
+**Fix:** Inventory the existing icon options and standardize control icons; retain visible text labels for important actions.
+
+#### BD-META-01 — Dot-separated metadata is repeated
+**Evidence:** Derived from source and visible in screenshots.  
+**Where:** `PresetModelBrowser.svelte`; `+page.svelte:1409-1412,1546`.  
+**Fix:** Separate category, format and size with spacing/labels rather than dense dot-joined strings.
+
+## What to preserve
+
+- MeshSpace dark studio identity and purple/cyan accents.
+- Central 3D viewport and intentional desktop two-column workspace.
+- Explore, My models and Inspect panels.
+- Camera presets, rotation, reset, image export and fullscreen.
+- Local import/drop, progress, cancellation and error feedback.
+- Device-local library and privacy/backup caveat.
+- Reviewed presets, source links, attribution and licences.
+- Offline cache and PWA behavior.
+- Measure, units and clipping tools.
+- Mobile active-tool bottom sheet.
+- Plain and wrapped bangle samples, including four triple-wrap clusters.
+- Existing Playwright/axe tests; extend rather than replace them.
+
+## Additional ForgeKit-aligned opportunities
+
+1. **Task-first Explore:** lead with search and reviewed presets; keep sources and sample designs secondary.
+2. **Progressive disclosure:** secondary download/cache/attribution details should not compete with opening a model.
+3. **Container-aware cards:** choose list/grid from panel width, not only viewport width. The desktop zoomed-out screenshot is not evidence that desktop two-column layout is wrong.
+4. **Model-derived previews:** generate thumbnails from geometry where practical, with stable fallbacks.
+5. **Inspector scan order:** geometry values first; technical caveats secondary.
+6. **Renderer policy:** reduced motion, off-screen pause, mobile pixel-ratio tuning and measured asset/FPS budgets.
+7. **WebGL fallback:** explain when WebGL is unavailable and preserve non-viewer page functionality. This is a Better Design 3D coverage gap, not a rule violation.
+8. **Search acceptance:** test query/category combination, no-results, query retention, reset and keyboard behavior. Search is a Better Design rule coverage gap; these are product acceptance criteria.
+9. **Recovery clarity:** explain whether a failed model load preserved the previous model and what action is available next.
+10. **Traceable delivery:** every implementation PR links finding IDs to observable acceptance criteria and separate visual/test evidence.
+
+## ForgeKit guideline comparison
+
+| Guidance | MeshSpace assessment | Action |
+|---|---|---|
+| Task-first hierarchy | Task is clear; Explore is crowded | Prioritize open/import |
+| Spacing scale | Mixed arbitrary values | Document scale and migrate incrementally |
+| Typography roles | Small metadata/one-off sizes | Define roles; test zoom and long labels |
+| Semantic color | Two custom tokens; partial light overrides | Tokenize and measure both themes |
+| Surfaces/depth | Studio style is coherent; repeated cards add density | Reduce redundant actions/containers |
+| Component states | Import/catalogue states exist | Test each state and recovery |
+| Imagery | Some presets use glyph fallback | Model previews and fallback |
+| Responsive behavior | Desktop two-column intentional; mobile stacks | Test CSS widths and zoom separately |
+| Motion | CSS reduced motion exists; Three.js not preference-aware | Apply preference to scene |
+| Accessibility | Labels and touch tests exist; skip link missing | Keyboard, focus, axe, contrast |
+| Quality gates | E2E definitions are broad | Run CI and record actual outcomes |
+
+ForgeKit is a guide-first project, not a MeshSpace UI kit. Reuse its principles, not its docs navigation, palette or templates.
+
+## Implementation sequence (documentation only)
+
+**P0:** fix mobile viewer overlap; correct light-theme contrast; simplify preset action layout.  
+**P1:** refine preset/source cards and model previews; improve Explore hierarchy; lead Inspect with geometry; add skip link and clearer Measure labels.  
+**P1 performance:** reduced-motion support, off-screen render pause, mobile pixel-ratio benchmark and WebGL fallback.  
+**P2:** semantic tokens, icon consistency, metadata formatting and responsive/zoom verification.
+
+## Acceptance criteria for implementation
+
+- Mobile at 390/430 CSS px: no horizontal overflow, viewer hint/actions never overlap, preset actions readable and tappable.
+- Intermediate at 768/1024 CSS px: no squeezed cards or clipped controls.
+- Desktop at 1440/1728 CSS px: viewport remains primary; source/catalogue layout uses available space; sample panel aligns intentionally.
+- Record CSS viewport and browser zoom for zoomed-out desktop captures; do not label them mobile.
+- Text and controls meet WCAG AA contrast in both themes; verify focus, keyboard operation, screen-reader labels and enlarged text.
+- Reduced motion disables auto-rotation and non-essential movement while preserving manual controls.
+- Off-screen rendering pauses/resumes without losing model or camera state.
+- Benchmark mid-range Android and desktop using representative model sizes; record FPS, render pixel ratio, draw calls, memory observations and asset weight.
+- WebGL failure shows a useful fallback.
+- Search/filter combinations, empty states, imports, library, attribution, offline save/remove, measurement, clipping, export, fullscreen and bangle samples remain regression-tested.
+
+## Verification record and limits
+
+| Check | Result |
+|---|---|
+| Route/component inventory | Source-reviewed: one route, shared layout, ten reusable components |
+| State/flow inventory | Added in `.better-design/feature-map.json` |
+| ForgeKit design/interface/quality guidance | Read and compared |
+| Better Design app review rules | Whole-app workflow, visual, accessibility, animation, content and coverage gaps reviewed |
+| Earlier comprehension checks | Explore, My models, Inspect, Measure and Clip; text-only, not user research |
+| Supplied screenshot review | Completed; desktop zoomed-out mode distinguished from mobile |
+| Spacing at 390/1440/1728 | NOT MEASURED — completed rendered captures unavailable |
+| Full first-visit browser walk | NOT COMPLETED |
+| Playwright/axe execution | Test definitions inspected; suite not executed in this documentation pass |
+| Contrast ratios | NOT MEASURED |
+| Real-device FPS/memory | NOT MEASURED |
+| Build/deploy/CI | NOT RUN — documentation-only change |
+
+Source review, screenshot review, test definitions, test execution and production smoke tests are different evidence. Do not report one as another.
+
+## Files reviewed
+
+**MeshSpace:** `docs/PROJECT-BRIEF.md`; `src/routes/+page.svelte`; `src/routes/+layout.svelte`; `src/routes/+layout.ts`; `src/app.css`; all ten components: ViewerCanvas, ViewerToolbar, MeasurementPanel, ClippingPanel, ImportFeedback, OfflineStatus, PresetModelBrowser, PersonalModelLibrary, ModelInspector, ModelSourceBrowser; `e2e/workspace.spec.ts`.
+
+**ForgeKit:** `docs/DESIGN-SYSTEM-GUIDE.md`; `docs/INTERFACE-DESIGN-AND-DATA-VISUALIZATION.md`; `docs/QUALITY-GATES.md`; `docs/PROJECT-STARTER-GUIDE.md`; Better Design review rules and Three.js renderer/performance guide.
+
+**Not checked:** complete live interaction walkthrough; measured spacing; computed contrast ratios; keyboard/screen-reader session; real-device FPS/memory profile; CI/build/deployment. Better Design identifies 3D scene performance/WebGL fallback, search, navigation/IA, onboarding and file upload as rule coverage gaps; recommendations for those are product criteria, not claimed rule violations.
+
+**Change boundary:** documentation and feature/state inventory only. No application source, styles, model assets, dependencies, tests or deployment configuration changed.
