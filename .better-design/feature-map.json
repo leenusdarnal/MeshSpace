@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "product": "MeshSpace",
+  "routes": [
+    {
+      "path": "/",
+      "file": "src/routes/+page.svelte",
+      "title": "3D model workspace",
+      "flows": [
+        {
+          "id": "explore",
+          "name": "Explore models",
+          "states": [
+            "preset-loading",
+            "preset-error",
+            "preset-empty",
+            "preset-no-results",
+            "preset-list",
+            "preset-attribution",
+            "source-search",
+            "source-filter",
+            "source-no-results",
+            "sample-designs"
+          ],
+          "components": [
+            "PresetModelBrowser.svelte",
+            "ModelSourceBrowser.svelte"
+          ]
+        },
+        {
+          "id": "library",
+          "name": "Manage personal models",
+          "states": [
+            "library-empty",
+            "library-saved",
+            "library-loaded",
+            "import-select",
+            "import-progress",
+            "import-cancelled",
+            "import-success",
+            "import-error"
+          ],
+          "components": ["PersonalModelLibrary.svelte", "ImportFeedback.svelte"]
+        },
+        {
+          "id": "inspect",
+          "name": "Inspect geometry",
+          "states": [
+            "inspector-empty",
+            "geometry-summary",
+            "mesh-search",
+            "mesh-visible",
+            "mesh-hidden"
+          ],
+          "components": ["ModelInspector.svelte"]
+        },
+        {
+          "id": "viewer",
+          "name": "View and control a 3D model",
+          "states": [
+            "viewer-preparing",
+            "viewer-ready",
+            "viewer-error",
+            "camera-iso",
+            "camera-top",
+            "camera-front",
+            "camera-right",
+            "auto-rotate",
+            "paused-rotation",
+            "export",
+            "fullscreen",
+            "drag-drop"
+          ],
+          "components": ["ViewerCanvas.svelte", "ViewerToolbar.svelte"]
+        },
+        {
+          "id": "measure",
+          "name": "Measure model geometry",
+          "states": [
+            "measure-distance",
+            "measure-angle",
+            "first-point",
+            "second-point",
+            "measurement-result",
+            "measurement-paused",
+            "measurement-cleared"
+          ],
+          "components": ["MeasurementPanel.svelte"]
+        },
+        {
+          "id": "clip",
+          "name": "Clip model geometry",
+          "states": [
+            "clip-open",
+            "clip-axis",
+            "clip-offset",
+            "clip-centred",
+            "clip-closed"
+          ],
+          "components": ["ClippingPanel.svelte"]
+        },
+        {
+          "id": "offline",
+          "name": "Use models offline",
+          "states": [
+            "offline-status",
+            "offline-save-progress",
+            "offline-saved",
+            "offline-remove-progress",
+            "offline-removed",
+            "install-available"
+          ],
+          "components": ["OfflineStatus.svelte"]
+        }
+      ]
+    }
+  ],
+  "sharedLayout": [
+    "src/routes/+layout.svelte",
+    "src/routes/+layout.ts",
+    "src/app.css"
+  ],
+  "reviewNotes": [
+    "Zoomed-out screenshots supplied by the owner are desktop-mode evidence, not mobile layout evidence.",
+    "Measure mobile, intermediate and desktop using CSS viewport widths, and record browser zoom separately."
+  ]
+}
