@@ -75,6 +75,22 @@ async function openExplorePanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
 }
 test.describe('MeshSpace workspace', () => {
+  test('provides a keyboard skip link to the main workspace', async ({ page }) => {
+    await page.goto('./');
+
+    const skipLink = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skipLink).toHaveAttribute('href', '#home');
+    await page.keyboard.press('Tab');
+    await expect(skipLink).toBeFocused();
+    await expect(skipLink).toBeVisible();
+    await expect(skipLink).toHaveCSS('outline-style', 'solid');
+
+    const main = page.locator('main#home');
+    await expect(main).toHaveAttribute('tabindex', '-1');
+    await skipLink.press('Enter');
+    await expect(main).toBeFocused();
+  });
+
   test('switches appearance and remembers the selected theme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
