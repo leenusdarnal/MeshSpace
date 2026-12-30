@@ -1,35 +1,48 @@
 # Quality gates
 
-This document maps ForgeKit's quality-gate method to commands that exist in MeshSpace. It does not replace workflow branch-protection settings. The hosted workflow configuration and required-check policy must be inspected on the current PR before making claims about merge eligibility.
+This document maps ForgeKit's quality-gate method to commands and hosted checks that exist in MeshSpace. It does not replace workflow branch-protection settings.
 
-## Baseline checks
+## Local baseline checks
 
-Run the following for a normal implementation change:
+Run these for a normal implementation change:
 
-| Gate | Command | Purpose |
-|---|---|---|
-| Unit tests | `npm test` | Run Vitest regression tests. |
-| Svelte and TypeScript validation | `npm run check` | Synchronize SvelteKit and run svelte-check. |
-| Production build | `npm run build` | Verify the static production build. |
-| Combined verification | `npm run verify` | Run tests, check and build in sequence. |
-| Formatting | `npm run format:check` | Verify Prettier formatting. |
+- `npm test` runs the Vitest regression tests.
+- `npm run check` synchronizes SvelteKit and runs Svelte/TypeScript validation.
+- `npm run build` verifies the static production build.
+- `npm run verify` runs tests, check and build in sequence.
+- `npm run format:check` checks Prettier formatting across the repository.
 
-For a clean CI-equivalent install, use `npm ci --no-audit --no-fund` before the applicable checks when a lockfile is present. Do not silently change dependency versions or the lockfile merely to make installation pass.
+For a clean CI-equivalent install, use `npm ci --no-audit --no-fund` when a lockfile is present. Do not silently change dependency versions or the lockfile merely to make installation pass.
 
 ## Conditional checks
 
 Run these when the changed area requires them:
 
-| Change area | Command / evidence |
-|---|---|
-| Model catalog or catalog schema | `npm run validate:catalog` and `npm run test:catalog` |
-| Browser interactions, responsive UI or accessibility | `npm run test:e2e`; inspect browser results and accessibility assertions. |
-| Import formats, parsers, geometry budgets or storage | Targeted importer/library tests plus `npm run verify`; include malformed, boundary and failure-path fixtures. |
-| PWA, service worker, offline behavior or GitHub Pages paths | Browser tests for online/offline transitions and a build with the production base path; inspect the deployed Pages result when deployment is in scope. |
-| Dependencies or CI workflows | Review dependency paths, action revisions, permissions and workflow logs; apply the policy in [Dependency audit policy](DEPENDENCY-AUDIT.md). |
-| Security-sensitive model parsing or storage changes | Revisit [Threat model](THREAT-MODEL.md) and add tests for the affected trust boundary. |
+- **Model catalog or catalog schema:** `npm run validate:catalog` and `npm run test:catalog`.
+- **Browser interactions, responsive UI or accessibility:** `npm run test:e2e`; inspect browser results and accessibility assertions.
+- **Import formats, parsers, geometry budgets or storage:** run targeted importer/library tests plus `npm run verify`, including malformed, boundary and failure-path fixtures.
+- **PWA, service worker, offline behavior or GitHub Pages paths:** test online/offline transitions and build with the production base path; inspect the deployed Pages result when deployment is in scope.
+- **Dependencies or CI workflows:** review dependency paths, action revisions, permissions and workflow logs; apply [Dependency audit policy](DEPENDENCY-AUDIT.md).
+- **Security-sensitive model parsing or storage:** revisit [Threat model](THREAT-MODEL.md) and add tests for the affected trust boundary.
 
-The repository package scripts are the source for command names. Do not invent a check or claim a conditional gate ran unless its output was inspected.
+The package scripts are the source for command names. Do not invent checks or claim a conditional gate ran unless its output was inspected.
+
+## Hosted CI
+
+The observed pull-request workflow is **Verify MeshSpace**. Its recorded job includes:
+
+- dependency installation and production dependency audit;
+- installation of the pinned Meshopt test encoder;
+- Prettier validation of changed files;
+- model fixture preparation and curated catalog validation;
+- unit tests and Svelte/TypeScript verification;
+- Chromium installation and a GitHub Pages production preview;
+- desktop, mobile and accessibility browser tests;
+- responsive acceptance screenshot upload.
+
+The job's complete current-head result must be inspected before reporting CI status. A skipped step is not a pass. On the initial PR #81 head, the changed-file formatting step failed for two Markdown files and later verification steps were skipped; see [Known failures](KNOWN-FAILURES.md). Recheck the current PR head after the formatting fix.
+
+The branch-protection required-check configuration has not been independently verified. Do not claim a specific merge requirement based only on the workflow name.
 
 ## Dependency audit policy
 
@@ -37,7 +50,7 @@ The required production dependency check and scheduled full-tree check are defin
 
 ## Hosted CI and release evidence
 
-- Inspect the current PR head SHA and the actual GitHub Actions runs before reporting CI status.
+- Inspect the current PR head SHA and actual GitHub Actions runs before reporting CI status.
 - Distinguish local command results from hosted CI results.
 - Report failed, skipped, blocked and not-run checks explicitly.
 - A successful build does not prove browser, accessibility, offline, physical-device or deployment acceptance.
