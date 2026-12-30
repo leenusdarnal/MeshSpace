@@ -6,17 +6,20 @@ MeshSpace is a general-purpose, mobile-first 3D model viewer. Do not turn the pr
 
 Follow the [ForgeKit Project Starter Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/PROJECT-STARTER-GUIDE.md), [Make No Mistakes Standard](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/MAKE-NO-MISTAKES.md) and [Quality Gates](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/QUALITY-GATES.md) for every substantial change.
 
-Before a substantial feature, apply ForgeKit's [Spec-Driven Development skill](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/spec-driven-development). For a failing check or unexpected behavior, apply [Debug and Verify](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/debug-and-verify). Use [Production Code Review](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/production-code-review) before release and [Threat Modeling](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/threat-modeling) for untrusted file parsing and storage.
+MeshSpace's adoption status and control mapping are recorded in [ForgeKit adoption](docs/FORGEKIT-ADOPTION.md). Use the project-owned [Quality gates](docs/QUALITY-GATES.md) and consult [Known failures and engineering lessons](docs/KNOWN-FAILURES.md) before changing affected code, dependencies or workflows.
+
+Before a substantial feature, apply ForgeKit's [Spec-Driven Development skill](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/spec-driven-development). For a failing check or unexpected behavior, apply ForgeKit's [Debug and Verify](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/debug-and-verify). Use [Production Code Review](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/production-code-review) before release and [Threat Modeling](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/threat-modeling) for untrusted file parsing and storage. Select only skills relevant to the task; do not claim a skill was loaded or invoked unless that actually occurred.
 
 ## Before editing
 
-1. Inspect the current branch, changed files, recent commits, tests, build scripts and deployment state.
-2. Read the relevant project brief, architecture and decision records.
+1. Inspect the current branch, changed files, recent commits, tests, build scripts and deployment state. Preserve unfamiliar or pre-existing changes.
+2. Read the relevant project brief, architecture, decision records and known-failure entries.
 3. Separate confirmed requirements from assumptions and document material decisions.
 4. Make one bounded, reviewable change at a time.
-5. Add meaningful tests for new behavior and regression cases.
-6. Run relevant local checks and inspect the full diff.
-7. Inspect the actual GitHub Actions run before claiming CI success.
+5. Add meaningful tests for new behavior and regression cases, including relevant failure paths.
+6. Run applicable baseline and conditional checks from [Quality gates](docs/QUALITY-GATES.md), then inspect the full diff.
+7. Inspect the actual GitHub Actions run on the current PR head SHA before claiming CI success; verify deployment separately when in scope.
+8. Stop and report when an action would cross an unresolved approval, data or security boundary.
 
 ## Product and technical constraints
 
@@ -27,7 +30,8 @@ Before a substantial feature, apply ForgeKit's [Spec-Driven Development skill](h
 - Do not claim persistent storage, offline support, PWA installation or format compatibility until implemented and tested.
 - Keep GitHub Pages base-path handling correct for `/MeshSpace`.
 - Avoid unnecessary dependencies and server infrastructure.
+- Do not weaken required checks, suppress failures or add dependencies solely to work around a failing check.
 
 ## Completion report
 
-Distinguish implemented and verified, implemented but not fully verified, blocked, and deferred work. Include exact checks and actual CI/deployment evidence. Never say a site is deployed or a feature works unless that state has been verified.
+Distinguish implemented and verified, implemented but not fully verified, blocked, and deferred work. Include exact commands and actual CI/deployment evidence. Never say a site is deployed or a feature works unless that state has been verified.
