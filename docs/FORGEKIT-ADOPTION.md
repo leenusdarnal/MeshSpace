@@ -2,18 +2,59 @@
 
 MeshSpace adopts ForgeKit as an adaptable engineering method, not as an application scaffold or a second framework. The canonical source remains the MeshSpace repository; preserve its product requirements, SvelteKit/Three.js stack, local-first data boundary and GitHub Pages delivery model.
 
-Reference: [ForgeKit](https://github.com/leenusdarnal/FORGEKIT), especially its First Project Workflow and six-control adoption baseline.
+Reference: [ForgeKit](https://github.com/leenusdarnal/FORGEKIT), especially its [First Project Workflow](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/FIRST-PROJECT-WORKFLOW.md) and six-control adoption baseline.
 
 ## Six-control status
 
-| Control | MeshSpace authority | Status | Evidence / remaining work |
-|---|---|---|---|
-| 1. Project instructions and agent compatibility | `AGENTS.md` | **Partially adopted** | A canonical repository instruction file exists and links to ForgeKit guidance. Its presence does not prove discovery by every agent host. Verify the active host's documented instruction path and precedence, then verify discovery in an actual session before claiming compatibility. |
-| 2. Project-owned design guidance | Existing UI components and styles; no dedicated project design authority was found in the inspected root/docs paths | **Gap** | Inspect the actual screens, tokens, shared components, responsive states and accessibility behavior. Establish one concise MeshSpace-owned design guide only after that audit; do not copy ForgeKit's site styling or create a competing design system. |
-| 3. Known-failure memory | [Known failures](KNOWN-FAILURES.md) | **Adopted — empty baseline** | A project-owned register and recording standard now exist. No incident has been promoted into it without verified trigger and root-cause evidence. |
-| 4. Safe engineering practice | `AGENTS.md`, [Threat model](THREAT-MODEL.md), [Contributing](../CONTRIBUTING.md) | **Adopted** | Inspect before editing, preserve existing changes, scope work, test failure paths, review the full diff, protect local model data and report evidence honestly. |
-| 5. Project quality gates | [Quality gates](QUALITY-GATES.md), `package.json` | **Adopted — hosted mapping requires confirmation** | Existing test, check, build, format, catalog and browser-test scripts are mapped. Verify actual workflow names, required checks and current PR-head results before claiming hosted CI policy is fully reconciled. |
-| 6. Security and supply chain | [Threat model](THREAT-MODEL.md), [Dependency audit policy](DEPENDENCY-AUDIT.md) | **Adopted** | Model-file trust boundaries, local data handling and separate production/scheduled dependency audits are documented. Reassess when adding remote model sources, persistence, integrations, dependencies or privileged workflows. |
+### 1. Project instructions and agent compatibility
+
+**Authority:** `AGENTS.md`.
+
+**Status:** Partially adopted.
+
+A canonical repository instruction file exists and links to the project-owned design specification, quality gates and known-failure register. The active agent host's documented instruction path, precedence and actual discovery have not been independently verified. Do not infer discovery from the presence of `AGENTS.md`.
+
+### 2. Project-owned design guidance
+
+**Authority:** [MeshSpace design specification](../DESIGN.md), linked from `AGENTS.md` and this README.
+
+**Status:** Partially adopted.
+
+A source-grounded design baseline now records the actual workspace hierarchy, typography, observed colours, theme behavior, component patterns, responsive transitions and accessibility conventions. It follows ForgeKit's Agent Design Guide and Project Design Specification Standard without copying ForgeKit's site-specific appearance.
+
+The baseline was derived from `src/routes/+page.svelte` and `src/app.css` on 31 December 2026. It is not a fresh visual approval: rendered screenshots, contrast measurements, complete keyboard operation, screen-reader behavior and physical-device checks remain to be reviewed. Several styles are still component-specific rather than a centralized semantic token system; do not claim otherwise.
+
+### 3. Known-failure memory
+
+**Authority:** [Known failures](KNOWN-FAILURES.md).
+
+**Status:** Adopted.
+
+A project-owned register and recording standard exist. The first verified entry records the changed-file Prettier failure on PR #81, with its exact workflow run and affected files. Do not import ForgeKit incidents as if they occurred in MeshSpace.
+
+### 4. Safe engineering practice
+
+**Authority:** `AGENTS.md`, [Threat model](THREAT-MODEL.md) and [Contributing](../CONTRIBUTING.md).
+
+**Status:** Adopted.
+
+Inspect before editing, preserve existing changes, scope work, test failure paths, review the full diff, protect local model data and report evidence honestly.
+
+### 5. Project quality gates
+
+**Authority:** [Quality gates](QUALITY-GATES.md), `package.json` and the observed GitHub Actions workflow `Verify MeshSpace`.
+
+**Status:** Partially adopted.
+
+The local package scripts are mapped and the hosted workflow has been identified. Its observed steps include production dependency audit, changed-file formatting, catalog validation, unit/type verification, Chromium installation, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. PR #81's initial run failed at changed-file formatting; the root cause and affected files are recorded in [Known failures](KNOWN-FAILURES.md). The branch-protection required-check configuration is not available through the inspected repository access, so merge requirements remain unverified.
+
+### 6. Security and supply-chain controls
+
+**Authority:** [Threat model](THREAT-MODEL.md) and [Dependency audit policy](DEPENDENCY-AUDIT.md).
+
+**Status:** Adopted.
+
+Model-file trust boundaries, local data handling and separate production/scheduled dependency audits are documented. Reassess when adding remote model sources, persistence, integrations, dependencies or privileged workflows.
 
 ## Operating rules
 
@@ -26,4 +67,4 @@ Reference: [ForgeKit](https://github.com/leenusdarnal/FORGEKIT), especially its 
 
 ## Completion criteria
 
-The adoption is not declared fully complete until the design-guidance gap is resolved through an inspection of the real UI and the active agent host's instruction discovery has been verified. The hosted quality-check mapping must also be reconciled against the actual workflow and branch-protection configuration. Until then, this record is an explicit partial-adoption status, not a certification.
+ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, the responsive and theme design baseline receives a rendered visual review, accessibility checks are completed, and the hosted required-check policy is confirmed. Keep the current PR draft until the formatting correction and the checks applicable to its current head have completed. Do not merge or deploy without the appropriate approval.
