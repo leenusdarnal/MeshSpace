@@ -70,6 +70,9 @@ Expected URL: https://leenusdarnal.github.io/MeshSpace/
 - [Contributor guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Dependency audit policy](docs/DEPENDENCY-AUDIT.md)
+- [Quality gates](docs/QUALITY-GATES.md)
+- [Known failures and engineering lessons](docs/KNOWN-FAILURES.md)
+- [ForgeKit adoption status](docs/FORGEKIT-ADOPTION.md)
 - [Agent instructions](AGENTS.md)
 
 MeshSpace uses [ForgeKit](https://github.com/leenusdarnal/FORGEKIT) as its engineering reference. Contributors must follow the [Project Starter Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/PROJECT-STARTER-GUIDE.md), [Make No Mistakes Standard](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/MAKE-NO-MISTAKES.md) and [Quality Gates](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/QUALITY-GATES.md).
