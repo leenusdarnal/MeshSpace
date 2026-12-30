@@ -22,7 +22,7 @@ A canonical repository instruction file exists and links to the project-owned de
 
 A source-grounded design baseline now records the actual workspace hierarchy, typography, observed colours, theme behavior, component patterns, responsive transitions and accessibility conventions. It follows ForgeKit's Agent Design Guide and Project Design Specification Standard without copying ForgeKit's site-specific appearance.
 
-The baseline was derived from `src/routes/+page.svelte` and `src/app.css` on 31 December 2026. It is not a fresh visual approval: rendered screenshots, contrast measurements, complete keyboard operation, screen-reader behavior and physical-device checks remain to be reviewed. Several styles are still component-specific rather than a centralized semantic token system; do not claim otherwise.
+The baseline was derived from `src/routes/+page.svelte` and `src/app.css` and supplemented by desktop/mobile screenshots and a rendered text inspection of the deployed Pages build on 31 December 2026. The near-black model silhouette requires controlled reproduction. Light-theme screenshots, tablet rendering, keyboard-only operation, screen-reader behavior, measured contrast and physical-device checks remain outstanding. Several styles are still component-specific rather than a centralized semantic token system; do not claim otherwise.
 
 ### 3. Known-failure memory
 
@@ -67,4 +67,4 @@ Model-file trust boundaries, local data handling and separate production/schedul
 
 ## Completion criteria
 
-ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, the responsive and theme design baseline receives a rendered visual review, accessibility checks are completed, and the hosted required-check policy is confirmed. Keep the current PR draft until the formatting correction and the checks applicable to its current head have completed. Do not merge or deploy without the appropriate approval.
+ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, responsive and both-theme design reviews are completed, accessibility checks are completed, and the hosted required-check policy is confirmed. Desktop/mobile screenshots and rendered text were inspected, but the remaining visual checks are listed in `DESIGN.md`. Keep the current PR draft until formatting and all checks applicable to its current head have completed. Do not merge or deploy without the appropriate approval.
