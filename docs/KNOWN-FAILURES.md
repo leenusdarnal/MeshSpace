@@ -22,7 +22,7 @@ Before changing a path, dependency, workflow or behavior with a relevant entry, 
 - **Observed failure:** GitHub Actions run [52829053127](https://github.com/leenusdarnal/MeshSpace/actions/runs/52829053127) initially identified `docs/FORGEKIT-ADOPTION.md` and `docs/QUALITY-GATES.md`. After those were corrected, run [52830988271](https://github.com/leenusdarnal/MeshSpace/actions/runs/52830988271) identified `DESIGN.md`; all later validation, build and browser steps were skipped in both runs.
 - **Established cause:** the changed Markdown files did not match the repository's Prettier output. The workflow ran `npx prettier --check --ignore-unknown` on changed files and exited with code 1. The latest log isolated `DESIGN.md`; the excess blank line before the final review heading was removed.
 - **Prevention:** run the repository's Prettier check on every changed Markdown, CSS, HTML, JavaScript, Svelte, TypeScript, JSON and YAML file before pushing. Format changed files with the repository's pinned Prettier version; do not disable or bypass the check.
-- **Verification:** the latest correction is committed at `aa12442843c418975efdc0d9e502dadb5fb06c7d`. It remains unverified until the formatting step passes on the updated PR head.
+- **Verification:** the corrected current PR head `00cd4ef20faa10ee3887ea616403ed26cf1f2afa` passed the complete **Verify MeshSpace** workflow, run [52831290526](https://github.com/leenusdarnal/MeshSpace/actions/runs/52831290526), on 31 December 2026. The changed-file Prettier step and all subsequent steps completed successfully, including unit/type verification, production preview build and desktop/mobile/accessibility browser tests.
 
 ## Maintenance
 
