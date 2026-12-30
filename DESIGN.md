@@ -12,7 +12,7 @@ The design method follows ForgeKit's [Agent Design Guide](https://github.com/lee
 - **Inferred** means a product rule that follows from those observations and should guide consistent future work.
 - **Unknown / not yet verified** means rendered behavior, contrast, assistive-technology support or device behavior still needs direct testing.
 
-This is a source-grounded baseline, not a fresh approval of rendered screenshots. Do not describe contrast, full keyboard support, screen-reader behavior or responsive visual quality as verified until the relevant tests have been performed.
+This is a source-grounded baseline supplemented by a read-only inspection of the deployed Pages build on 31 December 2026. Desktop (1350 × 940) and mobile (721 × 1440 browser-emulated capture) screenshots were inspected, and the rendered page text was read after a 7-second wait. The page rendered its workspace, sample catalogue and model-source discovery content. The screenshots also showed the main model as a very dark silhouette against the viewer background; this could be a lighting/material/model issue or a capture/runtime condition and needs a controlled repeat before it is treated as a confirmed product defect. The mobile capture showed the long discovery catalogue extending far below the first viewport, as expected for a full-page content surface; a focused narrow viewport review is still needed. The light theme was not visually verified in this pass. Do not describe contrast, full keyboard support, screen-reader behavior or responsive visual quality as fully verified.
 
 ## Experience direction
 
@@ -129,3 +129,10 @@ Use the existing checks in `docs/QUALITY-GATES.md`. Keep automated test results,
 ## Maintenance
 
 Update this document when an approved, shared design decision changes. Keep it aligned with implementation and tests. Record deliberate exceptions and unresolved gaps; do not turn inferred values into approved standards without review. Prefer small updates to this specification over a parallel design system or an unnecessary component-library dependency.
+
+
+## External visual review record — 31 December 2026
+
+**Observed on deployed Pages:** the page title, local-first status, import action, viewer controls, Explore / My models / Inspect navigation, preset catalogue and model-source discovery content rendered. The page text reported the viewer ready and 32 public presets. Desktop and mobile screenshots were captured. The initial screenshots displayed a near-black model silhouette in the viewport; this needs reproduction with a known-good model and a fresh browser session before assigning a root cause. The deployed page text also included the 50-source model discovery catalogue, so long-page scrolling and mobile performance deserve a dedicated review.
+
+**Not verified in this pass:** light-theme rendering, tablet screenshot, keyboard-only traversal, assistive-technology behavior, measured contrast, actual touch-device behavior and Lighthouse scores. Mobile and desktop Lighthouse audits were started; their scorecards were still pending at the time of this document update. Do not infer results from pending audits.
