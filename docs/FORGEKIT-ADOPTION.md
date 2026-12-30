@@ -22,7 +22,7 @@ A canonical repository instruction file exists and links to the project-owned de
 
 A source-grounded design baseline now records the actual workspace hierarchy, typography, observed colours, theme behavior, component patterns, responsive transitions and accessibility conventions. It follows ForgeKit's Agent Design Guide and Project Design Specification Standard without copying ForgeKit's site-specific appearance.
 
-The baseline was derived from `src/routes/+page.svelte` and `src/app.css` and supplemented by desktop/mobile screenshots and a rendered text inspection of the deployed Pages build on 31 December 2026. The near-black model silhouette requires controlled reproduction. Light-theme screenshots, tablet rendering, keyboard-only operation, screen-reader behavior, measured contrast and physical-device checks remain outstanding. Several styles are still component-specific rather than a centralized semantic token system; do not claim otherwise.
+The baseline was derived from `src/routes/+page.svelte` and `src/app.css` and supplemented by desktop/mobile screenshots and a rendered text inspection of the deployed Pages build on 31 December 2026. The near-black model silhouette requires controlled reproduction. Light-theme screenshots, tablet rendering, keyboard-only operation, screen-reader behavior, measured contrast and physical-device checks remain outstanding. The hosted browser workflow has now passed its automated desktop, mobile and accessibility tests; this does not replace the outstanding manual visual, keyboard, assistive-technology or physical-device reviews. Several styles are still component-specific rather than a centralized semantic token system; do not claim otherwise.
 
 ### 3. Known-failure memory
 
@@ -30,7 +30,7 @@ The baseline was derived from `src/routes/+page.svelte` and `src/app.css` and su
 
 **Status:** Adopted.
 
-A project-owned register and recording standard exist. The first verified entry records the changed-file Prettier failure on PR #81, with its exact workflow run and affected files. Do not import ForgeKit incidents as if they occurred in MeshSpace.
+A project-owned register and recording standard exist. The first verified entry records the changed-file Prettier failure on PR #81, its exact workflow runs and the successful current-head regression verification. Do not import ForgeKit incidents as if they occurred in MeshSpace.
 
 ### 4. Safe engineering practice
 
@@ -46,7 +46,7 @@ Inspect before editing, preserve existing changes, scope work, test failure path
 
 **Status:** Partially adopted.
 
-The local package scripts are mapped and the hosted workflow has been identified. Its observed steps include production dependency audit, changed-file formatting, catalog validation, unit/type verification, Chromium installation, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. PR #81's initial run failed at changed-file formatting; the root cause and affected files are recorded in [Known failures](KNOWN-FAILURES.md). The branch-protection required-check configuration is not available through the inspected repository access, so merge requirements remain unverified.
+The local package scripts are mapped and the hosted workflow has been identified. The complete **Verify MeshSpace** workflow passed on PR #81 head `00cd4ef20faa10ee3887ea616403ed26cf1f2afa` in run [52831290526](https://github.com/leenusdarnal/MeshSpace/actions/runs/52831290526) on 31 December 2026. Every job step completed successfully, including production dependency audit, changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. Subsequent documentation-only reconciliation commits require their own current-head CI run. The branch-protection required-check configuration is not available through the inspected repository access, so merge requirements remain unverified.
 
 ### 6. Security and supply-chain controls
 
@@ -67,4 +67,4 @@ Model-file trust boundaries, local data handling and separate production/schedul
 
 ## Completion criteria
 
-ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, responsive and both-theme design reviews are completed, accessibility checks are completed, and the hosted required-check policy is confirmed. Desktop/mobile screenshots and rendered text were inspected, but the remaining visual checks are listed in `DESIGN.md`. Keep the current PR draft until formatting and all checks applicable to its current head have completed. Do not merge or deploy without the appropriate approval.
+ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, responsive and both-theme design reviews are completed, manual keyboard and assistive-technology checks are completed, and the hosted required-check policy is confirmed. Automated desktop/mobile/accessibility browser tests passed on the recorded head, but the remaining visual and manual checks are listed in `DESIGN.md`. Keep the current PR draft while these adoption gaps remain. Do not merge or deploy without the appropriate approval.
