@@ -40,7 +40,7 @@ The observed pull-request workflow is **Verify MeshSpace**. Its recorded job inc
 - desktop, mobile and accessibility browser tests;
 - responsive acceptance screenshot upload.
 
-The job's complete current-head result must be inspected before reporting CI status. A skipped step is not a pass. On the initial PR #81 head, the changed-file formatting step failed for two Markdown files and later verification steps were skipped; see [Known failures](KNOWN-FAILURES.md). Recheck the current PR head after the formatting fix.
+The current PR #81 head `00cd4ef20faa10ee3887ea616403ed26cf1f2afa` passed the complete **Verify MeshSpace** run [52831290526](https://github.com/leenusdarnal/MeshSpace/actions/runs/52831290526) on 31 December 2026. Every recorded job step completed successfully, including changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and screenshot upload. The earlier formatting failures and their resolution are recorded in [Known failures](KNOWN-FAILURES.md).
 
 The branch-protection required-check configuration has not been independently verified. Do not claim a specific merge requirement based only on the workflow name.
 
