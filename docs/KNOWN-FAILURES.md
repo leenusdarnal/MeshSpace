@@ -1,6 +1,6 @@
 # Known failures and engineering lessons
 
-This register contains only MeshSpace failures whose trigger and cause have been established from repository evidence. It is not a copy of ForgeKit's incident history, a raw CI log, or a substitute for GitHub Issues.
+This register contains only MeshSpace failures whose trigger and cause have been established from repository evidence. It is not a copy of ForgeKit's incident history, a raw CI log or a substitute for GitHub Issues.
 
 ## Recording a lesson
 
@@ -14,6 +14,16 @@ Add an entry only after reproducing or otherwise verifying a meaningful failure 
 
 Before changing a path, dependency, workflow or behavior with a relevant entry, read that entry and confirm it still applies. If evidence later disproves a lesson, amend or retire it with the reason.
 
-## Current register
+## Verified lessons
 
-No verified recurring MeshSpace engineering lesson is recorded in this register yet. Do not infer a root cause from a red CI badge, a single transient failure or an unverified report. Use the relevant GitHub Actions run, logs and reproduction to establish cause before adding an entry.
+### KF-01 — Changed Markdown files must pass Prettier before push
+
+- **Trigger:** draft PR #81, `chore/forgekit-adoption-baseline`, head `1b6551cf4c6ee944c803a39f4092869438738a5f`.
+- **Observed failure:** GitHub Actions workflow run [52829053127](https://github.com/leenusdarnal/MeshSpace/actions/runs/52829053127), job `verify`, failed at **Check formatting for changed files**. The formatter identified `docs/FORGEKIT-ADOPTION.md` and `docs/QUALITY-GATES.md`; later validation, build and browser steps were skipped.
+- **Established cause:** those two changed Markdown files did not match the repository's Prettier output. The workflow ran `npx prettier --check --ignore-unknown` on changed files and exited with code 1.
+- **Prevention:** run the repository's Prettier check on every changed Markdown, CSS, HTML, JavaScript, Svelte, TypeScript, JSON and YAML file before pushing. Format changed files with the repository's pinned Prettier version; do not disable or bypass the check.
+- **Verification:** the documentation is being reformatted in this PR update. The correction remains unverified until a new run on the updated PR head passes the formatting step.
+
+## Maintenance
+
+Add a lesson only when the trigger and cause are supported by evidence. Keep it actionable and concise. Record the preventive change and its verification; do not use this file as a chronological log of every transient CI run.
