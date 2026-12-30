@@ -1,0 +1,131 @@
+# MeshSpace design specification
+
+This document is the project-owned visual and interaction reference for MeshSpace. It records the existing product direction and the conventions contributors should preserve. It is not a redesign brief, a new component framework, or a claim that the current interface has passed a complete visual or accessibility audit.
+
+The design method follows ForgeKit's [Agent Design Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/AGENT-DESIGN-GUIDE.md), [Project Design Specification Standard](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/DESIGN-SPECIFICATION-STANDARD.md) and practical visual-hierarchy guidance. ForgeKit supplies the method, not MeshSpace's visual style.
+
+## Status and evidence
+
+**Source inspection:** 31 December 2026. The baseline below was derived from `src/routes/+page.svelte`, `src/app.css`, `README.md` and the repository's package scripts.
+
+- **Observed** means visible in the current markup, styles or documented behavior.
+- **Inferred** means a product rule that follows from those observations and should guide consistent future work.
+- **Unknown / not yet verified** means rendered behavior, contrast, assistive-technology support or device behavior still needs direct testing.
+
+This is a source-grounded baseline, not a fresh approval of rendered screenshots. Do not describe contrast, full keyboard support, screen-reader behavior or responsive visual quality as verified until the relevant tests have been performed.
+
+## Experience direction
+
+**Primary task:** help people explore, rotate, compare and inspect 3D models in a browser, including on touch devices, while keeping personal model files on the user's device.
+
+**Experience direction:** a focused, precise 3D studio. The model and its viewport are the primary experience; surrounding controls should be easy to discover but should not compete with the model.
+
+Design principles:
+
+1. **Let the model lead.** Keep the 3D viewport visually dominant and give it enough usable space for inspection.
+2. **Keep controls close to their task.** Camera, measurement, clipping, export and model-management actions should remain grouped with the viewer or the workspace panel they affect.
+3. **Make local handling clear.** Preserve the local-first promise and distinguish device-local models from public sample presets.
+4. **Stay general-purpose.** Bangle and other specialist models are examples, not the product identity or default visual language.
+5. **Prefer clarity over decoration.** Use colour, depth and motion to communicate hierarchy or state, not as decoration for its own sake.
+
+## Page structure and hierarchy
+
+The observed workspace has three principal regions:
+
+- **Header:** MeshSpace identity, offline status, theme control and the primary model-import action.
+- **Viewer workspace:** model name and unit context, the Three.js viewport, camera presets, viewer toolbar, contextual tool controls and viewport actions.
+- **Workspace panel:** the Explore, My models and Inspect views. Keep browsing, local library management and technical inspection distinct while retaining the same panel navigation.
+
+The viewer is the primary surface. The header and workspace panel support it. Keep the page title and privacy/local-storage message clear without making them compete with the viewport.
+
+The empty inspector should explain what action makes it useful and provide a direct path to browse or import a model. Empty states should be helpful, not decorative.
+
+## Visual foundations
+
+### Typography
+
+**Observed:** the app uses an Inter-first sans-serif stack with system fallbacks. The page title is responsive and relatively prominent. Model names and section headings provide the next level of hierarchy. Control labels, metadata and status text are smaller and quieter.
+
+**Guidance:** retain the existing font stack unless a documented product decision changes it. Use a small set of roles: page title, section heading, body/instruction, control label and secondary metadata. Preserve browser text resizing and zoom. Keep essential instructions comfortably readable on phones; small metadata must not carry information that is necessary to complete a task.
+
+### Colour and themes
+
+**Observed dark-workspace values in `src/app.css`:**
+
+- Page canvas: `#0b0d13`.
+- Primary text: `#f4f2fa`.
+- Lavender accent custom property: `--ms-accent: #c4b5fd`.
+- Cyan status custom property: `--ms-cyan: #83dfd2`.
+- Dark viewer and panel surfaces use layered charcoal/navy tones.
+
+**Observed light-workspace values:** the light theme uses a pale neutral workspace (including `#f4f3f8`), dark ink (including `#242331`), white panel surfaces and restrained lavender selection styling.
+
+The light theme intentionally leaves the 3D studio viewport dark so model lighting and the visual environment remain stable. Preserve that distinction unless the product owner approves a different viewer-theme behavior.
+
+These values are captured from current source; they are not a complete semantic token system. Several components still use utility-class literals and component-specific colour values. Do not invent a second palette or undertake a broad token migration as part of an unrelated feature. When a shared token is genuinely needed, give it a semantic role and consolidate its consumers in a separately reviewable change.
+
+Use colour with text, shape, iconography or state semantics; never make colour the only indication of selection, error, status or meaning.
+
+### Spacing, surfaces and shape
+
+**Observed:** the page uses consistent horizontal gutters, grouped controls, rounded viewer/panel surfaces and restrained borders and shadows. The viewer card receives more visual depth than secondary controls. Common controls are generally around 2.75rem high; panel and viewer corner radii are typically around 1rem to 1.5rem.
+
+**Guidance:** preserve clear spacing relationships: labels close to controls, related controls grouped, unrelated sections separated. Reuse existing component classes and Tailwind conventions before adding one-off values. Keep the viewer surface visually distinct from the surrounding workspace. Do not add a card, border, shadow or rounded container to every element by default.
+
+## Component and interaction conventions
+
+- **Header actions:** keep import as the primary action. Theme and offline status are supporting controls/status. Preserve accessible names when labels are visually shortened at narrow widths.
+- **Viewer card:** maintain a clear model/status header, viewport, contextual controls and a concise footer for unit or format context.
+- **Camera presets and workspace navigation:** expose the selected state programmatically (currently through `aria-pressed`) as well as visually. Keep labels short and understandable.
+- **Viewer toolbar and floating actions:** keep controls grouped, discoverable and reachable without obscuring important model geometry. On narrow screens, prevent tool groups from covering one another or pushing the canvas beyond the viewport.
+- **Workspace panels:** retain the Explore, My models and Inspect distinction. Preserve readable empty, loading, selected, disabled and error states wherever those states exist in the implementation.
+- **Model presets:** treat sample designs as optional starting points. Do not imply that sample geometry is a user's saved model or that a preset upload is required.
+- **Forms and file import:** state supported formats and relevant limitations near the action. Keep validation and file-size/error feedback understandable. Do not imply that personal models are uploaded to a server.
+
+Use native semantic buttons, links, inputs and headings where possible. Every interactive control needs a meaningful accessible name and visible keyboard focus. Prefer explicit selected/pressed/expanded states over styling alone.
+
+## Responsive behavior
+
+The existing source uses these layout transitions:
+
+- **Wide screens (about 1024px and above):** viewer and workspace panel sit side by side. Keep the viewer as the flexible, dominant column and the panel readable without allowing it to crowd the canvas.
+- **Tablet and compact desktop (641px–1023px):** stack the workspace regions vertically. The panel content may use a two-column arrangement, with its leading content spanning the full row.
+- **Phones (640px and below):** stack panel content, tighten page gutters and header spacing, and use a viewport height suited to touch inspection. Keep viewer actions reachable and prevent horizontal overflow.
+- **Very narrow phones (420px and below):** secondary header status text may be visually reduced; at 380px and below the import label shortens while the action remains available.
+
+The current canvas sizing is responsive: it has a larger desktop height, a shorter tablet range and a phone-specific viewport-relative height with minimum and maximum bounds. Preserve the user's ability to see and operate the model while scrolling to the workspace panel.
+
+These are observed CSS transitions, not a substitute for testing. Check content pressure at widths around 320, 360, 390, 420, 640, 768, 1024, 1280 and 1440 CSS pixels. Test browser zoom and enlarged text as well as the nominal viewport width. Fix real overflow and interaction problems rather than hiding content merely to make a screenshot fit.
+
+## Accessibility and motion
+
+**Observed:** the global stylesheet defines a visible focus outline for buttons and inputs, the 3D canvas is focusable and has an accessible instruction label, panel navigation and camera presets expose pressed state, and a `prefers-reduced-motion` rule suppresses most CSS animation and transition. The panel also uses a short entrance transition.
+
+**Guidance and verification gaps:**
+
+- Ensure every keyboard-operable element, including links and custom controls, has a clearly visible focus indicator. Check focus in both themes.
+- Test the complete workspace without a pointer, including camera presets, toolbar controls, panel navigation, import, dialogs/popovers and error recovery.
+- Preserve the canvas's accessible name and concise operating instructions. Do not imply that a labelled canvas alone makes all 3D operations accessible.
+- Check contrast for text, icons, borders, selected states, disabled states and focus indicators in both themes. Contrast has not been measured by this source inspection.
+- Keep touch controls comfortably targetable. The compact theme toggle currently reduces to 2.6rem (about 42 CSS pixels); include it in the touch-target review rather than treating every current dimension as approved.
+- Preserve reduced-motion behavior. Avoid adding nonessential animation or automatically moving content; make motion optional when it can interfere with inspection.
+- Do not claim screen-reader certification or complete accessibility conformance based only on an automated axe scan or a successful build.
+
+## Visual and interaction acceptance review
+
+For any substantial UI change, inspect the rendered result with realistic model content at narrow phone, tablet and wide desktop widths. Review both dark and light workspace themes, including the intentionally dark viewer canvas.
+
+At minimum, check:
+
+- First-run / empty state, loaded model, long model name and unavailable or invalid file.
+- Explore, My models and Inspect panels, including selected and empty states.
+- Camera presets, viewer toolbar, measurement/clipping states, export and fullscreen controls where applicable.
+- Header overflow, viewer overlays, page scrolling and panel reachability on touch devices.
+- Keyboard order, focus visibility, accessible names, selected/expanded state and reduced-motion behavior.
+- Text and control contrast in both themes, plus browser zoom and enlarged text.
+
+Use the existing checks in `docs/QUALITY-GATES.md`. Keep automated test results, manual interaction checks and visual critique distinct in the completion report. A passing build or browser test does not itself certify the visual design.
+
+## Maintenance
+
+Update this document when an approved, shared design decision changes. Keep it aligned with implementation and tests. Record deliberate exceptions and unresolved gaps; do not turn inferred values into approved standards without review. Prefer small updates to this specification over a parallel design system or an unnecessary component-library dependency.
