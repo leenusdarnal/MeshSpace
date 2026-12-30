@@ -19,10 +19,10 @@ Before changing a path, dependency, workflow or behavior with a relevant entry, 
 ### KF-01 — Changed Markdown files must pass Prettier before push
 
 - **Trigger:** draft PR #81, `chore/forgekit-adoption-baseline`, head `1b6551cf4c6ee944c803a39f4092869438738a5f`.
-- **Observed failure:** GitHub Actions workflow run [52829053127](https://github.com/leenusdarnal/MeshSpace/actions/runs/52829053127), job `verify`, failed at **Check formatting for changed files**. The formatter identified `docs/FORGEKIT-ADOPTION.md` and `docs/QUALITY-GATES.md`; later validation, build and browser steps were skipped.
-- **Established cause:** those two changed Markdown files did not match the repository's Prettier output. The workflow ran `npx prettier --check --ignore-unknown` on changed files and exited with code 1.
+- **Observed failure:** GitHub Actions run [52829053127](https://github.com/leenusdarnal/MeshSpace/actions/runs/52829053127) initially identified `docs/FORGEKIT-ADOPTION.md` and `docs/QUALITY-GATES.md`. After those were corrected, run [52830988271](https://github.com/leenusdarnal/MeshSpace/actions/runs/52830988271) identified `DESIGN.md`; all later validation, build and browser steps were skipped in both runs.
+- **Established cause:** the changed Markdown files did not match the repository's Prettier output. The workflow ran `npx prettier --check --ignore-unknown` on changed files and exited with code 1. The latest log isolated `DESIGN.md`; the excess blank line before the final review heading was removed.
 - **Prevention:** run the repository's Prettier check on every changed Markdown, CSS, HTML, JavaScript, Svelte, TypeScript, JSON and YAML file before pushing. Format changed files with the repository's pinned Prettier version; do not disable or bypass the check.
-- **Verification:** the documentation is being reformatted in this PR update. The correction remains unverified until a new run on the updated PR head passes the formatting step.
+- **Verification:** the latest correction is committed at `aa12442843c418975efdc0d9e502dadb5fb06c7d`. It remains unverified until the formatting step passes on the updated PR head.
 
 ## Maintenance
 
