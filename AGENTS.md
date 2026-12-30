@@ -6,14 +6,16 @@ MeshSpace is a general-purpose, mobile-first 3D model viewer. Do not turn the pr
 
 Follow the [ForgeKit Project Starter Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/PROJECT-STARTER-GUIDE.md), [Make No Mistakes Standard](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/MAKE-NO-MISTAKES.md) and [Quality Gates](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/QUALITY-GATES.md) for every substantial change.
 
-MeshSpace's adoption status and control mapping are recorded in [ForgeKit adoption](docs/FORGEKIT-ADOPTION.md). Use the project-owned [Quality gates](docs/QUALITY-GATES.md) and consult [Known failures and engineering lessons](docs/KNOWN-FAILURES.md) before changing affected code, dependencies or workflows.
+MeshSpace's adoption status and control mapping are recorded in [ForgeKit adoption](docs/FORGEKIT-ADOPTION.md). Use the project-owned [design specification](DESIGN.md) for user-facing work, [Quality gates](docs/QUALITY-GATES.md) for verification and [Known failures and engineering lessons](docs/KNOWN-FAILURES.md) before changing affected code, dependencies or workflows.
+
+For user-facing changes, read ForgeKit's [Agent Design Guide](https://github.com/leenusdarnal/FORGEKIT/blob/main/docs/AGENT-DESIGN-GUIDE.md) alongside `DESIGN.md`. Inspect the actual affected routes, components, styles, responsive behavior and tests before editing. Reuse existing MeshSpace patterns. Update `DESIGN.md` only when an approved shared visual or interaction decision changes; do not create a competing design system or copy ForgeKit's site styling.
 
 Before a substantial feature, apply ForgeKit's [Spec-Driven Development skill](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/spec-driven-development). For a failing check or unexpected behavior, apply ForgeKit's [Debug and Verify](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/debug-and-verify). Use [Production Code Review](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/production-code-review) before release and [Threat Modeling](https://github.com/leenusdarnal/FORGEKIT/tree/main/skills/threat-modeling) for untrusted file parsing and storage. Select only skills relevant to the task; do not claim a skill was loaded or invoked unless that actually occurred.
 
 ## Before editing
 
 1. Inspect the current branch, changed files, recent commits, tests, build scripts and deployment state. Preserve unfamiliar or pre-existing changes.
-2. Read the relevant project brief, architecture, decision records and known-failure entries.
+2. Read the relevant project brief, architecture, decision records, design specification and known-failure entries.
 3. Separate confirmed requirements from assumptions and document material decisions.
 4. Make one bounded, reviewable change at a time.
 5. Add meaningful tests for new behavior and regression cases, including relevant failure paths.
