@@ -130,7 +130,6 @@ Use the existing checks in `docs/QUALITY-GATES.md`. Keep automated test results,
 
 Update this document when an approved, shared design decision changes. Keep it aligned with implementation and tests. Record deliberate exceptions and unresolved gaps; do not turn inferred values into approved standards without review. Prefer small updates to this specification over a parallel design system or an unnecessary component-library dependency.
 
-
 ## External visual review record — 31 December 2026
 
 **Observed on deployed Pages:** the page title, local-first status, import action, viewer controls, Explore / My models / Inspect navigation, preset catalogue and model-source discovery content rendered. The page text reported the viewer ready and 32 public presets. Desktop and mobile screenshots were captured. The initial screenshots displayed a near-black model silhouette in the viewport; this needs reproduction with a known-good model and a fresh browser session before assigning a root cause. The deployed page text also included the 50-source model discovery catalogue, so long-page scrolling and mobile performance deserve a dedicated review.
