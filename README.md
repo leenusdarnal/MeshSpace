@@ -63,6 +63,7 @@ Expected URL: https://leenusdarnal.github.io/MeshSpace/
 
 - [Project brief](docs/PROJECT-BRIEF.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Design specification](DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Format support](docs/MODEL-FORMATS.md)
 - [Threat model](docs/THREAT-MODEL.md)
