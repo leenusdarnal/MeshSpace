@@ -229,6 +229,9 @@
 
         let scheduledRender = 0;
         let previousFrameTime = 0;
+        let controlsInteracting = false;
+        let dampingFramesRemaining = 0;
+        const dampingFrameLimit = 60;
 
         function renderFrame(timestamp: number) {
           scheduledRender = 0;
@@ -245,13 +248,30 @@
           const controlsMoving = controls.update(delta);
           renderer.render(scene, camera);
 
-          if (controlsMoving || controls.autoRotate) requestRender();
+          if (controls.autoRotate) {
+            requestRender();
+          } else if (!controlsInteracting && controlsMoving && dampingFramesRemaining > 0) {
+            dampingFramesRemaining -= 1;
+            requestRender();
+          } else if (!controlsInteracting) {
+            dampingFramesRemaining = 0;
+          }
         }
 
         function requestRender() {
           if (destroyed || document.hidden || !renderer || scheduledRender !== 0) return;
           scheduledRender = window.requestAnimationFrame(renderFrame);
         }
+
+        const handleControlsStart = () => {
+          controlsInteracting = true;
+          dampingFramesRemaining = 0;
+        };
+        const handleControlsEnd = () => {
+          controlsInteracting = false;
+          dampingFramesRemaining = dampingFrameLimit;
+          requestRender();
+        };
 
         const handleVisibilityChange = () => {
           if (document.hidden) {
@@ -264,7 +284,8 @@
         };
 
         controls.addEventListener('change', requestRender);
-        controls.addEventListener('start', requestRender);
+        controls.addEventListener('start', handleControlsStart);
+        controls.addEventListener('end', handleControlsEnd);
         document.addEventListener('visibilitychange', handleVisibilityChange);
         invalidateRender = requestRender;
         requestRender();
@@ -276,7 +297,8 @@
           invalidateRender = undefined;
           document.removeEventListener('visibilitychange', handleVisibilityChange);
           controls.removeEventListener('change', requestRender);
-          controls.removeEventListener('start', requestRender);
+          controls.removeEventListener('start', handleControlsStart);
+          controls.removeEventListener('end', handleControlsEnd);
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
           renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
