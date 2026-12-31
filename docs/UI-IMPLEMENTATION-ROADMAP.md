@@ -59,7 +59,7 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Offline save/remove semantics and attribution remain intact.
 - E2E tests cover filters, sorting, view mode and empty/error states.
 
-### UI-3 — Preview thumbnails
+**Catalogue action layout:** UIQ-006 is being corrected in PR #95 with a full-width primary action and equal-width, non-wrapping 44px secondary actions. Regression coverage spans 320–1440px.\n\n### UI-3 — Preview thumbnails
 
 **Priority:** P1
 
