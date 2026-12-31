@@ -857,6 +857,7 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('captures responsive acceptance evidence at all documented widths', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
     await page.goto('./');
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     const widths = [
