@@ -923,6 +923,43 @@ test.describe('MeshSpace workspace', () => {
     });
   });
 
+  test('truncates long imported model names without overflowing a narrow viewport', async ({ page }) => {
+    const fileName = 'a-very-long-imported-model-name-that-must-not-push-workspace-controls-off-screen.glb';
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'Import a model' })).toBeEnabled();
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: fileName,
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+    const activeModelName = page.getByTestId('active-model-name');
+    await expect(activeModelName).toHaveText(fileName);
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const nameStyle = await activeModelName.evaluate((element) => ({
+      overflow: getComputedStyle(element).overflow,
+      textOverflow: getComputedStyle(element).textOverflow,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth
+    }));
+    expect(nameStyle.overflow).toBe('hidden');
+    expect(nameStyle.textOverflow).toBe('ellipsis');
+    expect(nameStyle.whiteSpace).toBe('nowrap');
+    expect(nameStyle.scrollWidth).toBeGreaterThan(nameStyle.clientWidth);
+
+    const widths = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+      header: document.querySelector('.meshspace-header')!.scrollWidth,
+      headerClient: document.querySelector('.meshspace-header')!.clientWidth
+    }));
+    expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+    expect(widths.header).toBeLessThanOrEqual(widths.headerClient);
+  });
+
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
