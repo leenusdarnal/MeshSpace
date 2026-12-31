@@ -44,9 +44,11 @@ Inspect before editing, preserve existing changes, scope work, test failure path
 
 **Authority:** [Quality gates](QUALITY-GATES.md), `package.json` and the observed GitHub Actions workflow `Verify MeshSpace`.
 
-**Status:** Partially adopted.
+**Status:** Adopted.
 
-The local package scripts are mapped and the hosted workflow has been identified. The complete **Verify MeshSpace** workflow passed on the earlier PR #81 head `1c2bd2632136e7c12c7b3696fb27e8dee0d22969` in run [52836966035](https://github.com/leenusdarnal/MeshSpace/actions/runs/52836966035) on 31 December 2026. Every job step completed successfully, including production dependency audit, changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The responsive screenshot artifact from this run was inspected at 390px, 768px, 1440px and 1728px. The latest evidence update is documentation-only and requires a fresh current-head run. A direct read of the `main` branch-protection endpoint returned 403 (resource not accessible by integration), so merge requirements remain unverified.
+The local package scripts and hosted `Verify MeshSpace` workflow are mapped. The complete workflow passed on the earlier PR #81 head `1c2bd2632136e7c12c7b3696fb27e8dee0d22969` in run [52836966035](https://github.com/leenusdarnal/MeshSpace/actions/runs/52836966035) on 31 December 2026. Every job step completed successfully, including production dependency audit, changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The responsive screenshots were inspected at 390px, 768px, 1440px and 1728px.
+
+The active repository ruleset [Protect main](https://github.com/leenusdarnal/MeshSpace/rules/29378472) was inspected on 31 December 2026. It applies to `refs/heads/main`, blocks deletion and non-fast-forward updates, requires pull requests and the `verify` status check, and allows merge, squash and rebase. It does not require an approving review. The ruleset is now recorded in [Quality gates](QUALITY-GATES.md). The latest documentation evidence update still requires a fresh current-head run.
 
 ### 6. Security and supply-chain controls
 
@@ -67,4 +69,4 @@ Model-file trust boundaries, local data handling and separate production/schedul
 
 ## Completion criteria
 
-ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, the light-theme preset action contrast defect is fixed and rechecked, full assistive-technology and physical-device checks are completed, and the hosted required-check policy can be verified. Automated desktop/mobile/accessibility browser tests and a desktop keyboard spot-check passed; the remaining visual and manual checks are listed in `DESIGN.md`. Keep the current PR draft while these gaps remain. Do not merge or deploy without the appropriate approval.
+ForgeKit adoption remains partial until the active agent host's instruction discovery is verified, the light-theme preset action contrast defect is fixed and rechecked, and full assistive-technology and physical-device checks are completed. The hosted required-check policy is now verified and recorded. Automated desktop/mobile/accessibility browser tests and a desktop keyboard spot-check passed; the remaining visual and manual checks are listed in `DESIGN.md`. Keep the current PR draft while these gaps remain. Do not merge or deploy without the appropriate approval.
