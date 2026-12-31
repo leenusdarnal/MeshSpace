@@ -651,8 +651,21 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
 
-    // Allow the bounded post-rotation damping tail to finish before checking idle GPU work.
-    await page.waitForTimeout(2_000);
+    // Wait for the bounded damping tail to settle, then verify a separate idle interval.
+    await page.waitForFunction(() => {
+      const state = window as Window & {
+        __meshspaceDrawCalls: number;
+        __meshspaceLastObservedDrawCalls?: number;
+        __meshspaceStableDrawPolls?: number;
+      };
+      if (state.__meshspaceLastObservedDrawCalls === state.__meshspaceDrawCalls) {
+        state.__meshspaceStableDrawPolls = (state.__meshspaceStableDrawPolls ?? 0) + 1;
+      } else {
+        state.__meshspaceLastObservedDrawCalls = state.__meshspaceDrawCalls;
+        state.__meshspaceStableDrawPolls = 0;
+      }
+      return (state.__meshspaceStableDrawPolls ?? 0) >= 10;
+    }, undefined, { polling: 50, timeout: 8_000 });
     const pausedStart = await page.evaluate(
       () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );

@@ -229,6 +229,7 @@
 
         let scheduledRender = 0;
         let previousFrameTime = 0;
+        let renderingFrame = false;
         let controlsInteracting = false;
         let dampingFramesRemaining = 0;
         const dampingFrameLimit = 60;
@@ -245,8 +246,14 @@
             : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
           previousFrameTime = timestamp;
 
-          const controlsMoving = controls.update(delta);
-          renderer.render(scene, camera);
+          let controlsMoving = false;
+          renderingFrame = true;
+          try {
+            controlsMoving = controls.update(delta);
+            renderer.render(scene, camera);
+          } finally {
+            renderingFrame = false;
+          }
 
           if (controls.autoRotate) {
             requestRender();
@@ -283,7 +290,13 @@
           }
         };
 
-        controls.addEventListener('change', requestRender);
+        const handleControlsChange = () => {
+          // OrbitControls also emits change events from update(); do not let a render
+          // schedule its own successor. Real user changes still invalidate the view.
+          if (!renderingFrame) requestRender();
+        };
+
+        controls.addEventListener('change', handleControlsChange);
         controls.addEventListener('start', handleControlsStart);
         controls.addEventListener('end', handleControlsEnd);
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -296,7 +309,7 @@
           scheduledRender = 0;
           invalidateRender = undefined;
           document.removeEventListener('visibilitychange', handleVisibilityChange);
-          controls.removeEventListener('change', requestRender);
+          controls.removeEventListener('change', handleControlsChange);
           controls.removeEventListener('start', handleControlsStart);
           controls.removeEventListener('end', handleControlsEnd);
           observer.disconnect();
