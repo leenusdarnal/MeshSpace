@@ -271,6 +271,32 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
     await page.mouse.move(0, 0);
 
+    await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+    const emptyInspector = page.locator('.meshspace-empty-inspector');
+    await expect(emptyInspector).toBeVisible();
+    const emptyEyebrow = emptyInspector.locator('.meshspace-empty-eyebrow');
+    const emptyHeading = emptyInspector.getByRole('heading', { name: 'Nothing to inspect yet' });
+    const emptyBody = emptyInspector.locator('p:not(.meshspace-empty-eyebrow)');
+    const browseModels = emptyInspector.getByRole('button', { name: 'Browse models' });
+    await expect(emptyEyebrow).toBeVisible();
+    await expect(emptyHeading).toBeVisible();
+    await expect(emptyBody).toBeVisible();
+    await expect(browseModels).toBeVisible();
+    for (const [label, copy] of [
+      ['empty inspector eyebrow', emptyEyebrow],
+      ['empty inspector heading', emptyHeading],
+      ['empty inspector body', emptyBody],
+      ['empty inspector action', browseModels]
+    ] as const) {
+      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+    }
+    const emptyActionBoundary = await browseModels.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(emptyActionBoundary.border, emptyActionBoundary.background)).toBeGreaterThanOrEqual(3);
+
+    await page.getByRole('button', { name: 'Explore', exact: true }).click();
     await page.getByRole('button', { name: 'Open preset' }).first().click();
     const sourceLink = page.getByRole('link', { name: 'View original source' });
     await expect(sourceLink).toBeVisible();
