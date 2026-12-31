@@ -186,6 +186,45 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('keeps preset actions readable in dark mode and reviews the disabled save state', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fulfill({
+        status: 200,
+        contentType: 'model/gltf-binary',
+        body: glb
+      });
+    });
+
+    await page.goto('./');
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
+    await expect(download).toBeVisible();
+    await expect(saveOffline).toBeVisible();
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
+
+    await saveOffline.click();
+    await expect(saveOffline).toBeDisabled();
+    await expect(saveOffline).toHaveText('Saving…');
+    expect(
+      await saveOffline.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))
+    ).toBe(0.5);
+
+    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
+    await expect(removeOffline).toBeVisible();
+    await expect(removeOffline).toBeEnabled();
+    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');
