@@ -1400,6 +1400,49 @@ test.describe('MeshSpace workspace', () => {
     expect(shortSheet!.y + shortSheet!.height).toBeLessThanOrEqual(shortViewport!.y + shortViewport!.height);
   });
 
+  test('separates narrow viewer controls and keeps the orbit hint clear', async ({ page }, testInfo) => {
+    await page.goto('./');
+    const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
+    await expect(viewport).toBeVisible();
+
+    const cameraControls = page.locator('.meshspace-camera-switcher');
+    const specialistControls = page.locator('.meshspace-viewer-tools');
+    const orbitHint = page.locator('.meshspace-orbit-hint');
+    const actionControls = page.locator('.meshspace-viewer-actions');
+
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(cameraControls).toBeVisible();
+      await expect(specialistControls).toBeVisible();
+      await expect(orbitHint).toBeVisible();
+      await expect(actionControls).toBeVisible();
+
+      const [cameraBounds, specialistBounds, hintBounds, actionBounds] = await Promise.all([
+        cameraControls.boundingBox(),
+        specialistControls.boundingBox(),
+        orbitHint.boundingBox(),
+        actionControls.boundingBox()
+      ]);
+      expect(cameraBounds, 'camera preset bounds').not.toBeNull();
+      expect(specialistBounds, 'specialist tool bounds').not.toBeNull();
+      expect(hintBounds, 'orbit hint bounds').not.toBeNull();
+      expect(actionBounds, 'viewer action bounds').not.toBeNull();
+
+      expect(cameraBounds!.y + cameraBounds!.height + 8).toBeLessThanOrEqual(specialistBounds!.y);
+      expect(hintBounds!.y + hintBounds!.height + 8).toBeLessThanOrEqual(actionBounds!.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+      await page.screenshot({
+        path: testInfo.outputPath(`responsive-viewer-controls-${width}.png`),
+        animations: 'disabled'
+      });
+    }
+
+    await page.getByRole('button', { name: 'Measure', exact: true }).click();
+    await expect(orbitHint).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Active viewer tools' })).toBeVisible();
+  });
+
   test('keeps the main workspace usable at a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');

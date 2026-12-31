@@ -100,6 +100,10 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - Only one specialist tool context is active where the UI requires exclusivity.
 - Focus order and Escape/keyboard behaviour are tested.
 - Reduced-motion mode removes nonessential transitions.
+- At 320px, 360px and 390px, camera presets and specialist tools have a clear vertical gap; the orbit hint does not overlap bottom actions.
+- The orbit hint is hidden while Measure/Clip controls are active.
+
+**Implementation state:** mobile control spacing and overlap checks are in progress in PR #94.
 
 ### UI-5 — My Models library visual refinement
 
