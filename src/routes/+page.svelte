@@ -715,6 +715,7 @@
     marker.position.copy(point);
     marker.renderOrder = 20;
     measurementGroup.add(marker);
+    invalidateRender?.();
 
     if (measurementPoints.length < requiredPoints) {
       measurementResult = null;
