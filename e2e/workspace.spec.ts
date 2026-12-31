@@ -45,6 +45,41 @@ function createTriangleGlb(generator = 'MeshSpace preset test'): Buffer {
   return glb;
 }
 
+function createMultiMeshGlb(meshCount = 7): Buffer {
+  const single = createTriangleGlb('MeshSpace multi-part inspector fixture');
+  const jsonLength = single.readUInt32LE(12);
+  const json = JSON.parse(single.subarray(20, 20 + jsonLength).toString().trim()) as {
+    nodes: Array<Record<string, unknown>>;
+    scenes: Array<{ nodes: number[] }>;
+  };
+  json.nodes = Array.from({ length: meshCount }, (_, index) => ({
+    name: `Mesh part ${index + 1}`,
+    mesh: 0,
+    translation: [index * 1.5, 0, 0]
+  }));
+  json.scenes = [{ nodes: json.nodes.map((_, index) => index) }];
+  const binaryHeader = 20 + jsonLength;
+  const binaryLength = single.readUInt32LE(binaryHeader);
+  const binary = single.subarray(binaryHeader + 8, binaryHeader + 8 + binaryLength);
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const paddedJsonLength = Math.ceil(jsonBytes.length / 4) * 4;
+  const jsonChunk = Buffer.alloc(paddedJsonLength, 0x20);
+  jsonBytes.copy(jsonChunk);
+  const totalLength = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const glb = Buffer.alloc(totalLength);
+  glb.writeUInt32LE(0x46546c67, 0);
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(totalLength, 8);
+  glb.writeUInt32LE(jsonChunk.length, 12);
+  glb.writeUInt32LE(0x4e4f534a, 16);
+  jsonChunk.copy(glb, 20);
+  const outputBinaryHeader = 20 + jsonChunk.length;
+  glb.writeUInt32LE(binary.length, outputBinaryHeader);
+  glb.writeUInt32LE(0x004e4942, outputBinaryHeader + 4);
+  binary.copy(glb, outputBinaryHeader + 8);
+  return glb;
+}
+
 function presetManifest(byteSize: number) {
   return {
     schemaVersion: 1,
@@ -449,6 +484,8 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Switch to light theme' }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
 
+    await page.getByRole('button', { name: 'Open preset' }).click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();
@@ -640,7 +677,8 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Sketchfab' })).toHaveCount(0);
 
     await sourceToggle.click();
-    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'true');
+    const hideSources = page.getByRole('button', { name: 'Hide sources', exact: true });
+    await expect(hideSources).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sketchfab' })).toBeVisible();
   });
@@ -684,8 +722,10 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     const openButtons = page.getByRole('button', { name: 'Open preset' });
-    const showMore = page.getByRole('button', { name: 'Show more presets' });
-    while (await showMore.isVisible()) await showMore.click();
+    const showMore = page.getByRole('button', { name: 'Show more presets', exact: true });
+    while (await showMore.isVisible()) {
+      await showMore.click();
+    }
     await expect(openButtons).toHaveCount(presetNames.length);
 
     for (const [index, name] of presetNames.entries()) {
@@ -806,7 +846,20 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
+    const glb = createMultiMeshGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
     await page.goto('./');
+    await page.getByRole('button', { name: 'Open preset' }).click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
 
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
