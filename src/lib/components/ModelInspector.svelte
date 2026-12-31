@@ -60,7 +60,7 @@
     </div>
     <div class="mt-3 flex gap-2">
       <button type="button" onclick={() => onSetAllPartsVisible(true)} class="meshspace-inspector-bulk-action min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Show all</button>
-      <button type="button" onclick={() => onSetAllPartsVisible(false)} class="min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Hide all</button>
+      <button type="button" onclick={() => onSetAllPartsVisible(false)} class="meshspace-inspector-bulk-action min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Hide all</button>
     </div>
     {#if modelParts.length > 6}
       <input
