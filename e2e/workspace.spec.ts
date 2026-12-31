@@ -234,7 +234,7 @@ test.describe('MeshSpace workspace', () => {
     const badgeNote = page.locator('.meshspace-local-badge small');
     const footerCopy = page.locator('.meshspace-footer span').nth(1);
     const catalogueEyebrow = page.locator('.meshspace-sidebar p').filter({ hasText: 'Public catalogue' }).first();
-    const categoryMetadata = page.locator('.meshspace-sidebar li p').last();
+    const categoryMetadata = page.locator('.meshspace-preset-meta').first();
     await expect(badgeNote).toBeVisible();
     await expect(footerCopy).toBeVisible();
     await expect(catalogueEyebrow).toBeVisible();
