@@ -31,6 +31,7 @@
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
+  let invalidateRender: (() => void) | undefined;
   let floorGrid: THREE.GridHelper | undefined;
   let threeRuntime: typeof import('three') | undefined;
   let scene: THREE.Scene;
@@ -185,7 +186,8 @@
         controls.dampingFactor = 0.06;
         controls.minZoom = 0.45;
         controls.maxZoom = 8;
-        controls.autoRotate = true;
+        controls.autoRotate = false;
+        rotationEnabled = false;
         raycaster = new three.Raycaster();
         sectionPlane = new three.Plane(new three.Vector3(1, 0, 0), 0);
         controls.autoRotateSpeed = 0.8;
@@ -220,22 +222,96 @@
           const height = viewport.clientHeight;
           updateCameraFrustum(width, height);
           renderer.setSize(width, height);
+          invalidateRender?.();
         };
         const observer = new ResizeObserver(resize);
         observer.observe(viewport);
 
-        const timer = new three.Timer();
-        timer.connect(document);
-        renderer.setAnimationLoop((timestamp) => {
-          timer.update(timestamp);
-          controls.update(timer.getDelta());
-          renderer?.render(scene, camera);
-        });
+        let scheduledRender = 0;
+        let previousFrameTime = 0;
+        let renderingFrame = false;
+        let controlsInteracting = false;
+        let dampingFramesRemaining = 0;
+        const dampingFrameLimit = 60;
+
+        function renderFrame(timestamp: number) {
+          scheduledRender = 0;
+          if (destroyed || document.hidden || !renderer) {
+            previousFrameTime = 0;
+            return;
+          }
+
+          const delta = previousFrameTime === 0
+            ? 0
+            : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
+          previousFrameTime = timestamp;
+
+          let controlsMoving = false;
+          renderingFrame = true;
+          try {
+            controlsMoving = controls.update(delta);
+            renderer.render(scene, camera);
+          } finally {
+            renderingFrame = false;
+          }
+
+          if (controls.autoRotate) {
+            requestRender();
+          } else if (!controlsInteracting && controlsMoving && dampingFramesRemaining > 0) {
+            dampingFramesRemaining -= 1;
+            requestRender();
+          } else if (!controlsInteracting) {
+            dampingFramesRemaining = 0;
+          }
+        }
+
+        function requestRender() {
+          if (destroyed || document.hidden || !renderer || scheduledRender !== 0) return;
+          scheduledRender = window.requestAnimationFrame(renderFrame);
+        }
+
+        const handleControlsStart = () => {
+          controlsInteracting = true;
+          dampingFramesRemaining = 0;
+        };
+        const handleControlsEnd = () => {
+          controlsInteracting = false;
+          dampingFramesRemaining = dampingFrameLimit;
+          requestRender();
+        };
+
+        const handleVisibilityChange = () => {
+          if (document.hidden) {
+            if (scheduledRender !== 0) window.cancelAnimationFrame(scheduledRender);
+            scheduledRender = 0;
+            previousFrameTime = 0;
+          } else {
+            requestRender();
+          }
+        };
+
+        const handleControlsChange = () => {
+          // OrbitControls also emits change events from update(); do not let a render
+          // schedule its own successor. Real user changes still invalidate the view.
+          if (!renderingFrame) requestRender();
+        };
+
+        controls.addEventListener('change', handleControlsChange);
+        controls.addEventListener('start', handleControlsStart);
+        controls.addEventListener('end', handleControlsEnd);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        invalidateRender = requestRender;
+        requestRender();
         isReady = true;
 
         teardown = () => {
-          renderer?.setAnimationLoop(null);
-          timer.dispose();
+          if (scheduledRender !== 0) window.cancelAnimationFrame(scheduledRender);
+          scheduledRender = 0;
+          invalidateRender = undefined;
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          controls.removeEventListener('change', handleControlsChange);
+          controls.removeEventListener('start', handleControlsStart);
+          controls.removeEventListener('end', handleControlsEnd);
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
           renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
@@ -364,6 +440,7 @@
     controls.update();
     controls.saveState();
     viewPreset = 'iso';
+    invalidateRender?.();
   }
 
   function setCameraView(view: 'iso' | 'top' | 'front' | 'right') {
@@ -394,6 +471,7 @@
     rotationEnabled = false;
     controls.update();
     viewPreset = view;
+    invalidateRender?.();
   }
 
   function selectSampleModel() {
@@ -553,6 +631,7 @@
     modelParts = modelParts.map((part) =>
       part.id === id ? { ...part, visible: mesh.visible } : part
     );
+    invalidateRender?.();
   }
 
   function setAllModelPartsVisible(visible: boolean) {
@@ -565,6 +644,7 @@
       });
     }
     modelParts = modelParts.map((part) => ({ ...part, visible }));
+    invalidateRender?.();
   }
 
   function toggleTechnicalView() {
@@ -580,6 +660,7 @@
         child.visible = technicalView && (sourceMesh?.visible ?? true);
       });
     }
+    invalidateRender?.();
   }
 
   function toggleMeasureMode() {
@@ -605,6 +686,7 @@
         ? 'Tap a point on the model to set the first endpoint.'
         : 'Tap point A to begin the three-point angle.'
       : 'Measurement mode paused. Your last measurement is kept.';
+    invalidateRender?.();
   }
 
   function handleMeasurePointerDown(event: PointerEvent) {
@@ -668,6 +750,7 @@
     marker.position.copy(point);
     marker.renderOrder = 20;
     measurementGroup.add(marker);
+    invalidateRender?.();
 
     if (measurementPoints.length < requiredPoints) {
       measurementResult = null;
@@ -712,6 +795,7 @@
         measurePrompt = 'The angle needs three distinct points. Clear and choose different surface points.';
       }
     }
+    invalidateRender?.();
   }
 
   function setMeasurementType(type: 'distance' | 'angle') {
@@ -740,6 +824,7 @@
         ? 'Tap a point on the model to set the first endpoint.'
         : 'Tap point A to begin the three-point angle.'
       : 'Enable Measure, then pick points on the model.';
+    invalidateRender?.();
   }
 
   function applySectionPlane() {
@@ -752,6 +837,7 @@
     sectionPlane.normal.copy(normal);
     sectionPlane.constant = -sectionOffset;
     sectionPlaneHelper?.updateMatrixWorld(true);
+    invalidateRender?.();
   }
 
   function setSectionAxis(axis: 'x' | 'y' | 'z') {
@@ -827,6 +913,7 @@
       }
       sectionEnabled = false;
     }
+    invalidateRender?.();
   }
 
   function captureViewport() {
@@ -981,6 +1068,7 @@
       hasCadTools = false;
       selectedDesign = 'custom';
       activePreset = preset;
+      invalidateRender?.();
 
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
@@ -1238,6 +1326,7 @@
   function toggleRotation() {
     rotationEnabled = !rotationEnabled;
     controls.autoRotate = rotationEnabled;
+    invalidateRender?.();
   }
   function handleDrop(event: DragEvent) {
     event.preventDefault();

@@ -590,6 +590,92 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('renders only on demand when idle and animates only while rotation is enabled', async ({ page }) => {
+    await page.addInitScript(() => {
+      const state = window as Window & { __meshspaceDrawCalls: number };
+      Object.defineProperty(state, '__meshspaceDrawCalls', { value: 0, writable: true });
+
+      const prototypes = [
+        WebGLRenderingContext.prototype,
+        WebGL2RenderingContext.prototype
+      ];
+      const methods = [
+        'drawArrays',
+        'drawElements',
+        'drawArraysInstanced',
+        'drawElementsInstanced'
+      ] as const;
+
+      for (const prototype of prototypes) {
+        for (const method of methods) {
+          const descriptor = Object.getOwnPropertyDescriptor(prototype, method);
+          if (typeof descriptor?.value !== 'function') continue;
+          const original = descriptor.value as (...args: number[]) => unknown;
+          Object.defineProperty(prototype, method, {
+            ...descriptor,
+            value: function (
+              this: WebGLRenderingContext | WebGL2RenderingContext,
+              ...args: number[]
+            ) {
+              state.__meshspaceDrawCalls += 1;
+              return original.apply(this, args);
+            }
+          });
+        }
+      }
+    });
+
+    await page.goto('./');
+    const autoRotate = page.getByRole('button', { name: 'Auto rotate', exact: true });
+    await expect(autoRotate).toBeEnabled();
+    await expect(page.locator('.meshspace-canvas canvas')).toBeVisible();
+
+    await page.waitForTimeout(500);
+    const idleStart = await page.evaluate(
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
+    );
+    await page.waitForTimeout(700);
+    const idleEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
+    );
+    expect(idleEnd - idleStart).toBe(0);
+
+    await autoRotate.click();
+    await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeVisible();
+    await page.waitForTimeout(250);
+    const rotatingEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
+    );
+    expect(rotatingEnd - idleEnd).toBeGreaterThan(2);
+
+    await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
+
+    // Wait for the bounded damping tail to settle, then verify a separate idle interval.
+    await page.waitForFunction(() => {
+      const state = window as Window & {
+        __meshspaceDrawCalls: number;
+        __meshspaceLastObservedDrawCalls?: number;
+        __meshspaceStableDrawPolls?: number;
+      };
+      if (state.__meshspaceLastObservedDrawCalls === state.__meshspaceDrawCalls) {
+        state.__meshspaceStableDrawPolls = (state.__meshspaceStableDrawPolls ?? 0) + 1;
+      } else {
+        state.__meshspaceLastObservedDrawCalls = state.__meshspaceDrawCalls;
+        state.__meshspaceStableDrawPolls = 0;
+      }
+      return (state.__meshspaceStableDrawPolls ?? 0) >= 10;
+    }, undefined, { polling: 50, timeout: 8_000 });
+    const pausedStart = await page.evaluate(
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
+    );
+    await page.waitForTimeout(500);
+    const pausedEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
+    );
+    expect(pausedEnd - pausedStart).toBe(0);
+  });
+
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');
