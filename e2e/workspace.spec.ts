@@ -179,6 +179,48 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.locator('main#home')).toBeFocused();
   });
 
+  test('keeps compact header actions in-bounds at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('./');
+
+    const header = page.locator('.meshspace-header');
+    const actions = page.locator('.meshspace-header-actions');
+    const bounds = await header.evaluate((element) => {
+      const headerRect = element.getBoundingClientRect();
+      const children = Array.from(element.querySelectorAll('.meshspace-header-actions > *'));
+      return {
+        headerLeft: headerRect.left,
+        headerRight: headerRect.right,
+        headerHeight: headerRect.height,
+        children: children.map((child) => {
+          const rect = child.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+        })
+      };
+    });
+
+    await expect(actions).toBeVisible();
+    expect(bounds.headerHeight).toBeGreaterThan(65);
+    expect(bounds.children.length).toBeGreaterThan(1);
+    for (const child of bounds.children) {
+      expect(child.left).toBeGreaterThanOrEqual(bounds.headerLeft);
+      expect(child.right).toBeLessThanOrEqual(bounds.headerRight);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('shows a visible keyboard focus indicator on the 3D canvas', async ({ page }) => {
+    await page.goto('./');
+
+    const canvas = page.locator('.meshspace-canvas canvas');
+    await expect(canvas).toHaveAttribute('tabindex', '0');
+    await canvas.focus();
+    await expect(canvas).toBeFocused();
+    await expect(canvas).toHaveCSS('outline-style', 'solid');
+    await expect(canvas).toHaveCSS('outline-width', '2px');
+    await expect(canvas).toHaveCSS('outline-color', 'rgb(196, 181, 253)');
+  });
+
   test('switches appearance and remembers the selected theme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
