@@ -894,6 +894,11 @@ test.describe('MeshSpace workspace', () => {
         clientWidth: element.clientWidth
       }));
       expect(headerWidth.scrollWidth, `header overflow at ${width}px`).toBeLessThanOrEqual(headerWidth.clientWidth);
+      const mainWidth = await page.locator('.meshspace-main').evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      }));
+      expect(mainWidth.scrollWidth, `main workspace overflow at ${width}px`).toBeLessThanOrEqual(mainWidth.clientWidth);
       expect(dimensions.canvas).toBeTruthy();
       expect(dimensions.canvas!.width).toBeGreaterThan(0);
       expect(dimensions.canvas!.width).toBeLessThanOrEqual(width);
