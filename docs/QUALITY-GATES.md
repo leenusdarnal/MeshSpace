@@ -60,3 +60,11 @@ The required production dependency check and scheduled full-tree check are defin
 ## Maintenance
 
 Update this map when package scripts, workflow names, branch protection or release procedures change. Prefer updating an existing gate over adding a duplicate check.
+
+## Latest implementation verification — 31 December 2026
+
+- PR #86 mobile touch-emulation current head passed [run #366](https://github.com/leenusdarnal/MeshSpace/actions/runs/52916833326): all 17 workflow steps, 37 browser tests passed and one skipped.
+- PR #87 library/Inspector contrast current head passed [run #373](https://github.com/leenusdarnal/MeshSpace/actions/runs/52935621712): all 17 workflow steps, 38 browser tests passed. Text/placeholder assertions require >=4.5:1; control-boundary assertions require >=3:1.
+- PR #87 merged as `44bf4c2f9b7599010951bdf0765095e2ddb51268`; PR #86 merged as `87f7044b985417a53b8d1cea763efd711031b660`.
+
+A green hosted workflow verifies the automated acceptance suite only. It does not certify physical-device behavior, complete screen-reader support, every keyboard path, zoom/enlarged text or Lighthouse performance.
