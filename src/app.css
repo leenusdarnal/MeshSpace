@@ -137,8 +137,9 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 .meshspace-app[data-theme="light"] .meshspace-brand-word { color: #282438; }
 .meshspace-app[data-theme="light"] .meshspace-theme-toggle { border-color: rgba(45,40,64,.16); background: #fff; color: #55427f; }
 .meshspace-app[data-theme="light"] .meshspace-main { color: #292638; }
-.meshspace-app[data-theme="light"] .meshspace-page-title,
-.meshspace-app[data-theme="light"] .meshspace-active-model { color: #292638; }
+.meshspace-app[data-theme="light"] .meshspace-page-title { color: #292638; }
+/* The viewer card stays dark in light mode, so its active model label stays light. */
+.meshspace-app[data-theme="light"] .meshspace-viewer-card .meshspace-active-model { color: #f3f1f9; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge { border-color: rgba(33,130,117,.2); background: #e8f5f1; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge strong { color: #245d55; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #527e76; }
@@ -179,4 +180,69 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
    the primary actions beyond the viewport on compact phones. */
 @media (max-width: 420px) {
   .meshspace-header-actions > div[aria-label] > span:nth-child(2) { display: none; }
+}
+
+/* Keep public preset actions readable when the workspace uses light surfaces. */
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary {
+  border-color: #c8c1d8;
+  background: #f8f6fd;
+  color: #443953;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary:hover {
+  border-color: #aa9bc9;
+  background: #eee9fa;
+  color: #302447;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove {
+  border-color: #9bc8ac;
+  background: #eff8f2;
+  color: #24583b;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove:hover {
+  border-color: #7db993;
+  background: #e2f3e8;
+  color: #1c4d32;
+}
+
+/* Keep supporting copy, search hints and focus states legible on light surfaces. */
+.meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #456d65; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"]::placeholder { color: #6b6679; }
+.meshspace-app[data-theme="light"] .meshspace-footer { color: #6b6679; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#a99bdf\] { color: #65518d; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#cfc4ff\] { color: #625080; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#9bdcb1\] { color: #396b50; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#8f8b99\] { color: #6a6674; }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #7354a6; }
+.meshspace-app[data-theme="light"] :is(button,input,a):focus-visible { outline-color: #65459d; }
+.meshspace-app[data-theme="light"] .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
+
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-preset-meta { color: #6a6674; }
+/* Preserve a clear disabled signal on sidebar action buttons across utility variants. */
+.meshspace-app .meshspace-sidebar button.preset-action-secondary:disabled,
+.meshspace-app .meshspace-sidebar button.preset-action-remove:disabled {
+  opacity: .5 !important;
+  cursor: not-allowed;
+}
+
+/* Keep the empty inspector's copy and action legible on its light surface. */
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector {
+  border-color: #7354a6;
+  background: #f8f6ff;
+}
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector .meshspace-empty-eyebrow {
+  color: #65518d;
+}
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector h2 { color: #302a43; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector button {
+  border-color: #7354a6;
+  background: #ded5fb;
+  color: #382b60;
+}
+
+/* Keep the compact Studio label distinct on the light header. */
+.meshspace-app[data-theme="light"] .meshspace-studio-badge {
+  border-color: #8c849e;
+  background: #f7f6fa;
+  color: #696579;
 }

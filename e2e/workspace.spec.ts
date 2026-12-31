@@ -74,6 +74,72 @@ async function openInspectPanel(page: import('@playwright/test').Page) {
 async function openExplorePanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
 }
+function getColorContrastRatio(foreground: string, background: string) {
+  const luminance = (value: string) => {
+    const channels = value.match(/[\d.]+/g)?.map(Number);
+    if (!channels || channels.length < 3) throw new Error(`Unable to parse CSS color: ${value}`);
+    const linear = channels.slice(0, 3).map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045
+        ? normalized / 12.92
+        : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  const foregroundLuminance = luminance(foreground);
+  const backgroundLuminance = luminance(background);
+  return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+    (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+}
+
+async function getTextContrastRatio(locator: import('@playwright/test').Locator) {
+  return locator.evaluate((element) => {
+    type Rgba = { r: number; g: number; b: number; a: number };
+    const parseColor = (value: string): Rgba | null => {
+      const channels = value.match(/[\d.]+/g)?.map(Number);
+      if (!channels || channels.length < 3) return null;
+      return {
+        r: channels[0],
+        g: channels[1],
+        b: channels[2],
+        a: channels[3] ?? 1
+      };
+    };
+    const composite = (foreground: Rgba, background: Rgba): Rgba => ({
+      r: foreground.r * foreground.a + background.r * (1 - foreground.a),
+      g: foreground.g * foreground.a + background.g * (1 - foreground.a),
+      b: foreground.b * foreground.a + background.b * (1 - foreground.a),
+      a: 1
+    });
+    const luminance = (color: Rgba) => {
+      const linear = [color.r, color.g, color.b].map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+
+    let background: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+    const ancestors: Element[] = [];
+    for (let current: Element | null = element; current; current = current.parentElement) {
+      ancestors.push(current);
+    }
+    for (const ancestor of ancestors.reverse()) {
+      const layer = parseColor(getComputedStyle(ancestor).backgroundColor);
+      if (layer && layer.a > 0) background = composite(layer, background);
+    }
+
+    const foreground = parseColor(getComputedStyle(element).color);
+    if (!foreground) throw new Error('Unable to read the action text color.');
+    const foregroundLuminance = luminance(foreground);
+    const backgroundLuminance = luminance(background);
+    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+      (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+  });
+}
+
 test.describe('MeshSpace workspace', () => {
   test('provides a keyboard skip link to the main workspace', async ({ page }) => {
     await page.goto('./');
@@ -136,6 +202,230 @@ test.describe('MeshSpace workspace', () => {
     }));
     expect(headerWidth.scrollWidth).toBeLessThanOrEqual(headerWidth.clientWidth);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  });
+
+  test('keeps preset actions readable in the light theme', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await page.mouse.move(0, 0);
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
+    await expect(download).toBeVisible();
+    await expect(saveOffline).toBeVisible();
+    await expect(download).toHaveCSS('color', 'rgb(68, 57, 83)');
+    await expect(download).toHaveCSS('background-color', 'rgb(248, 246, 253)');
+    await expect(saveOffline).toHaveCSS('color', 'rgb(68, 57, 83)');
+    await expect(saveOffline).toHaveCSS('background-color', 'rgb(248, 246, 253)');
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
+
+    await saveOffline.click();
+    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
+    await expect(removeOffline).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(removeOffline).toHaveCSS('color', 'rgb(36, 88, 59)');
+    await expect(removeOffline).toHaveCSS('background-color', 'rgb(239, 248, 242)');
+    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('respects reduced-motion preferences for animations, transitions and scrolling', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+
+    const panelStack = page.locator('.meshspace-panel-stack').first();
+    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    await expect(panelStack).toBeVisible();
+    await expect(themeToggle).toBeVisible();
+
+    const motion = await page.evaluate(() => ({
+      panelAnimation: getComputedStyle(document.querySelector('.meshspace-panel-stack')!).animationDuration,
+      themeTransition: getComputedStyle(document.querySelector('.meshspace-theme-toggle')!).transitionDuration,
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior
+    }));
+    expect(Number.parseFloat(motion.panelAnimation)).toBeLessThanOrEqual(0.00002);
+    expect(Number.parseFloat(motion.themeTransition)).toBeLessThanOrEqual(0.00002);
+    expect(motion.scrollBehavior).toBe('auto');
+  });
+
+  test('keeps supporting light-theme copy and focus states readable', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    const activeModelName = page.getByTestId('active-model-name');
+    await expect(activeModelName).toBeVisible();
+    await expect(activeModelName).toHaveCSS('color', 'rgb(243, 241, 249)');
+    const activeModelColor = await activeModelName.evaluate((element) => getComputedStyle(element).color);
+    expect(getColorContrastRatio(activeModelColor, 'rgb(23, 26, 37)'), 'model label contrast on viewer gradient start').toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(activeModelColor, 'rgb(16, 19, 28)'), 'model label contrast on viewer gradient end').toBeGreaterThanOrEqual(4.5);
+    await openExplorePanel(page);
+
+    const search = page.getByRole('searchbox', { name: 'Search preset models' });
+    await expect(search).toBeVisible();
+    const placeholder = await search.evaluate((element) => ({
+      color: getComputedStyle(element, '::placeholder').color,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(placeholder.color, placeholder.background)).toBeGreaterThanOrEqual(4.5);
+
+    const badgeNote = page.locator('.meshspace-local-badge small');
+    const footerCopy = page.locator('.meshspace-footer span').nth(1);
+    const catalogueEyebrow = page.locator('.meshspace-sidebar p').filter({ hasText: 'Public catalogue' }).first();
+    const categoryMetadata = page.locator('.meshspace-preset-meta').first();
+    const studioBadge = page.locator('.meshspace-studio-badge');
+    await expect(studioBadge).toBeVisible();
+    expect(await getTextContrastRatio(studioBadge), 'Studio header badge contrast').toBeGreaterThanOrEqual(4.5);
+    const studioBoundary = await studioBadge.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(studioBoundary.border, studioBoundary.background), 'Studio badge boundary').toBeGreaterThanOrEqual(3);
+
+    await expect(badgeNote).toBeVisible();
+    await expect(footerCopy).toBeVisible();
+    await expect(catalogueEyebrow).toBeVisible();
+    await expect(categoryMetadata).toBeVisible();
+    for (const [label, copy] of [
+      ['privacy badge note', badgeNote],
+      ['footer copy', footerCopy],
+      ['catalogue eyebrow', catalogueEyebrow],
+      ['preset category metadata', categoryMetadata]
+    ] as const) {
+      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const selectedTab = page.getByRole('button', { name: 'Explore', exact: true });
+    await expect(selectedTab).toHaveAttribute('aria-pressed', 'true');
+    const selectedBoundary = await selectedTab.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      selectedBackground: getComputedStyle(element).backgroundColor,
+      parentBackground: getComputedStyle(element.parentElement as HTMLElement).backgroundColor
+    }));
+    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.selectedBackground)).toBeGreaterThanOrEqual(3);
+    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.parentBackground)).toBeGreaterThanOrEqual(3);
+
+    await search.focus();
+    const focusColors = await search.evaluate((element) => ({
+      outline: getComputedStyle(element).outlineColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(focusColors.outline, focusColors.background)).toBeGreaterThanOrEqual(3);
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    await download.hover();
+    await expect(download).toHaveCSS('color', 'rgb(48, 36, 71)');
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(0, 0);
+
+    // The starter sample is loaded by default, so the empty-inspector branch is
+    // a fallback state rather than the normal initial UI. Mount its real markup
+    // in the sidebar to verify the production theme selectors independently.
+    await page.locator('.meshspace-sidebar').evaluate((sidebar) => {
+      const fixture = document.createElement('section');
+      fixture.className = 'meshspace-empty-inspector';
+      fixture.dataset.testid = 'empty-inspector-contrast-fixture';
+      fixture.innerHTML = '<p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p><h2>Nothing to inspect yet</h2><p>Open a preset or import a model to see its dimensions, geometry and mesh visibility controls here.</p><button type="button">Browse models</button>';
+      sidebar.append(fixture);
+    });
+    const emptyInspector = page.locator('[data-testid="empty-inspector-contrast-fixture"]');
+    await expect(emptyInspector).toBeVisible();
+    const emptyEyebrow = emptyInspector.locator('.meshspace-empty-eyebrow');
+    const emptyHeading = emptyInspector.getByRole('heading', { name: 'Nothing to inspect yet' });
+    const emptyBody = emptyInspector.locator('p:not(.meshspace-empty-eyebrow)');
+    const browseModels = emptyInspector.getByRole('button', { name: 'Browse models' });
+    await expect(emptyEyebrow).toBeVisible();
+    await expect(emptyHeading).toBeVisible();
+    await expect(emptyBody).toBeVisible();
+    await expect(browseModels).toBeVisible();
+    for (const [label, copy] of [
+      ['empty inspector eyebrow', emptyEyebrow],
+      ['empty inspector heading', emptyHeading],
+      ['empty inspector body', emptyBody],
+      ['empty inspector action', browseModels]
+    ] as const) {
+      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+    }
+    const emptyActionBoundary = await browseModels.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(emptyActionBoundary.border, emptyActionBoundary.background)).toBeGreaterThanOrEqual(3);
+
+    await page.getByRole('button', { name: 'Explore', exact: true }).click();
+    await page.getByRole('button', { name: 'Open preset' }).first().click();
+    const sourceLink = page.getByRole('link', { name: 'View original source' });
+    await expect(sourceLink).toBeVisible();
+    expect(await getTextContrastRatio(sourceLink)).toBeGreaterThanOrEqual(4.5);
+
+    await page.getByRole('button', { name: 'Save offline' }).first().click();
+    const offlineStatus = page.getByText('Saved on this device for offline viewing', { exact: true });
+    await expect(offlineStatus).toBeVisible();
+    expect(await getTextContrastRatio(offlineStatus)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('keeps preset actions readable in dark mode and reviews the disabled save state', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fulfill({
+        status: 200,
+        contentType: 'model/gltf-binary',
+        body: glb
+      });
+    });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
+    await expect(download).toBeVisible();
+    await expect(saveOffline).toBeVisible();
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
+
+    await saveOffline.click();
+    const savingOffline = page.getByRole('button', { name: 'Saving…' }).first();
+    await expect(savingOffline).toBeDisabled();
+    await expect(savingOffline).toHaveText('Saving…');
+    await expect(savingOffline).toHaveCSS('opacity', '0.5');
+
+    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
+    await expect(removeOffline).toBeVisible();
+    await expect(removeOffline).toBeEnabled();
+    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('renders the interactive model and core workspace controls', async ({ page }) => {
