@@ -389,6 +389,89 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(offlineStatus)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('keeps Personal Library and Model Browser text readable in light theme', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+
+    await openInspectPanel(page);
+    const modelBrowser = page.getByRole('region', { name: 'Model browser' });
+    await expect(modelBrowser).toBeVisible();
+    const meshSearch = modelBrowser.locator('.meshspace-inspector-search');
+    await expect(meshSearch).toBeVisible();
+    const searchColors = await meshSearch.evaluate((element) => ({
+      placeholder: getComputedStyle(element, '::placeholder').color,
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderTopColor
+    }));
+    expect(getColorContrastRatio(searchColors.placeholder, searchColors.background), 'mesh search placeholder contrast').toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(searchColors.border, searchColors.background), 'mesh search boundary contrast').toBeGreaterThanOrEqual(3);
+
+    const bulkActions = modelBrowser.locator('.meshspace-inspector-bulk-action');
+    await expect(bulkActions).toHaveCount(2);
+    for (const control of await bulkActions.all()) {
+      await expect(control).toBeVisible();
+      const label = (await control.innerText()).trim();
+      expect(await getTextContrastRatio(control), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+      const boundary = await control.evaluate((element) => ({
+        border: getComputedStyle(element).borderTopColor,
+        background: getComputedStyle(element).backgroundColor
+      }));
+      expect(getColorContrastRatio(boundary.border, boundary.background), `${label} boundary contrast`).toBeGreaterThanOrEqual(3);
+    }
+    const partName = modelBrowser.locator('.meshspace-inspector-part-name').first();
+    await expect(partName).toBeVisible();
+    expect(await getTextContrastRatio(partName), 'mesh name contrast').toBeGreaterThanOrEqual(4.5);
+
+    await openMyModelsPanel(page);
+    const emptyMessage = page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.', { exact: true });
+    await expect(emptyMessage).toBeVisible();
+    expect(await getTextContrastRatio(emptyMessage), 'empty library message contrast').toBeGreaterThanOrEqual(4.5);
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'light-theme-library-model.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: glb
+    });
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+
+    const fileName = page.locator('.meshspace-library-file-name');
+    const loadedLabel = page.locator('.meshspace-library-loaded');
+    const modelName = page.locator('.meshspace-library-model-name');
+    const removeButton = page.locator('.meshspace-library-remove');
+    await expect(fileName).toBeVisible();
+    await expect(loadedLabel).toBeVisible();
+    await expect(modelName).toBeVisible();
+    await expect(removeButton).toBeVisible();
+
+    for (const [label, copy] of [
+      ['loaded file name', fileName],
+      ['loaded status', loadedLabel],
+      ['saved model name', modelName],
+      ['remove action', removeButton]
+    ] as const) {
+      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+    }
+
+    await removeButton.hover();
+    expect(await getTextContrastRatio(removeButton), 'remove hover contrast').toBeGreaterThanOrEqual(4.5);
+  });
+
+
+
   test('keeps preset actions readable in dark mode and reviews the disabled save state', async ({ page }) => {
     const glb = createTriangleGlb();
     await page.route('**/models/catalog.json', (route) => route.fulfill({

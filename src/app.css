@@ -246,3 +246,22 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
   background: #f7f6fa;
   color: #696579;
 }
+
+/* Keep saved-library and model-browser metadata readable on light sidebar cards. */
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-name,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-model-name,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-bulk-action,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-part-name { color: #443953; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-loaded { color: #24583b; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove { color: #625b70; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove:hover { color: #8a2838; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-row { background: #f7f6fa; }
+
+/* Keep the Model Browser search affordance and placeholder legible on its dark field. */
+.meshspace-app .meshspace-inspector-search { border-color: #898295 !important; }
+.meshspace-app .meshspace-inspector-search::placeholder { color: #bdb6c8; opacity: 1; }
+.meshspace-app .meshspace-inspector-search:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-bulk-action {
+  border-color: #80758f;
+  background: #f8f6fd;
+}
