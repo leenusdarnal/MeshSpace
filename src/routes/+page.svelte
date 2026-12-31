@@ -227,8 +227,6 @@
         const observer = new ResizeObserver(resize);
         observer.observe(viewport);
 
-        const timer = new three.Timer();
-        timer.connect(document);
         let scheduledRender = 0;
         let previousFrameTime = 0;
 
@@ -279,7 +277,6 @@
           document.removeEventListener('visibilitychange', handleVisibilityChange);
           controls.removeEventListener('change', requestRender);
           controls.removeEventListener('start', requestRender);
-          timer.dispose();
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
           renderer?.domElement.removeEventListener('pointerup', handleMeasurePointerUp);
