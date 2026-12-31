@@ -35,7 +35,6 @@
   let scene: THREE.Scene;
   let camera: THREE.OrthographicCamera;
   let controls: OrbitControlsType;
-  let loadModelFileFn: typeof import('../lib/models/import').loadModelFile | undefined;
   let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
   let modelImporterPromise: Promise<typeof import('../lib/models/import')> | undefined;
   let starterDesignModulesPromise: Promise<void> | undefined;
@@ -859,7 +858,6 @@
     if (!modelImporterPromise) {
       modelImporterPromise = import('../lib/models/import')
         .then((module) => {
-          loadModelFileFn = module.loadModelFile;
           disposeModelFn = module.disposeModel;
           return module;
         })
@@ -966,7 +964,7 @@
       if (previousObject) {
         scene.remove(previousObject);
         try {
-          disposeModelFn(previousObject);
+          importModule.disposeModel(previousObject);
         } catch {
           notice = 'New model opened, but the previous model resources could not all be released.';
         }
@@ -976,7 +974,7 @@
       setSectionEnabled(false);
       if (cadAnnotations) {
         scene.remove(cadAnnotations);
-        disposeModelFn(cadAnnotations);
+        importModule.disposeModel(cadAnnotations);
       }
       cadAnnotations = undefined;
       bangleWireframe = undefined;
