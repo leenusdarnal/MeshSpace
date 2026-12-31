@@ -626,8 +626,22 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
 
-    // OrbitControls may finish a short damping tail after rotation is paused.
-    await page.waitForTimeout(750);
+    // Wait for OrbitControls' damping tail to stop before measuring the idle state.
+    await page.waitForFunction(() => {
+      const state = window as Window & {
+        __meshspaceRafCalls: number;
+        __meshspaceLastObservedRafCalls?: number;
+        __meshspaceStableRafPolls?: number;
+      };
+      if (state.__meshspaceLastObservedRafCalls === state.__meshspaceRafCalls) {
+        state.__meshspaceStableRafPolls = (state.__meshspaceStableRafPolls ?? 0) + 1;
+      } else {
+        state.__meshspaceLastObservedRafCalls = state.__meshspaceRafCalls;
+        state.__meshspaceStableRafPolls = 0;
+      }
+      return (state.__meshspaceStableRafPolls ?? 0) >= 4;
+    }, null, { polling: 50, timeout: 4_000 });
+
     const pausedStart = await page.evaluate(
       () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
     );
