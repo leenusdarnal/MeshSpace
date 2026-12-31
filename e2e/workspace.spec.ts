@@ -633,7 +633,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('keeps the external model-source directory out of the initial panel until requested', async ({ page }) => {
     await page.goto('./');
-    const sourceToggle = page.getByRole('button', { name: /Browse \\d+ sources/ });
+    const sourceToggle = page.getByRole('button', { name: /Browse \d+ sources/ });
     await expect(sourceToggle).toBeVisible();
     await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeHidden();
