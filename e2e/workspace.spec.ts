@@ -204,6 +204,25 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('respects reduced-motion preferences for animations, transitions and scrolling', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+
+    const panelStack = page.locator('.meshspace-panel-stack').first();
+    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    await expect(panelStack).toBeVisible();
+    await expect(themeToggle).toBeVisible();
+
+    const motion = await page.evaluate(() => ({
+      panelAnimation: getComputedStyle(document.querySelector('.meshspace-panel-stack')!).animationDuration,
+      themeTransition: getComputedStyle(document.querySelector('.meshspace-theme-toggle')!).transitionDuration,
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior
+    }));
+    expect(Number.parseFloat(motion.panelAnimation)).toBeLessThanOrEqual(0.00002);
+    expect(Number.parseFloat(motion.themeTransition)).toBeLessThanOrEqual(0.00002);
+    expect(motion.scrollBehavior).toBe('auto');
+  });
+
   test('keeps supporting light-theme copy and focus states readable', async ({ page }) => {
     const glb = createTriangleGlb();
     await page.route('**/models/catalog.json', (route) => route.fulfill({
