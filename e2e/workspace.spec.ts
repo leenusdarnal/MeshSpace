@@ -410,9 +410,11 @@ test.describe('MeshSpace workspace', () => {
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();
-    for (const control of await modelBrowser.locator('.meshspace-inspector-bulk-action').all()) {
+    const bulkActions = modelBrowser.locator('.meshspace-inspector-bulk-action');
+    await expect(bulkActions).toHaveCount(2);
+    for (const control of await bulkActions.all()) {
       await expect(control).toBeVisible();
-      expect(await getTextContrastRatio(control), 'Show all/Hide all contrast').toBeGreaterThanOrEqual(4.5);
+      expect(await getTextContrastRatio(control), `${(await control.innerText()).trim()} contrast`).toBeGreaterThanOrEqual(4.5);
     }
     const partName = modelBrowser.locator('.meshspace-inspector-part-name').first();
     await expect(partName).toBeVisible();
