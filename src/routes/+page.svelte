@@ -1563,7 +1563,7 @@
             </div>
           {/if}
           {#if technicalView}
-            <div class="absolute left-3 top-[100px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
+            <div class="absolute left-3 top-[184px] z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5 sm:top-[100px]">
               {#if selectedDesign === 'plain-bangle'}
                 <span class="cad-measure measure-outer">OD <strong>65.00 mm</strong></span>
                 <span class="cad-measure measure-inner">ID <strong>58.00 mm</strong></span>
@@ -1589,7 +1589,9 @@
           {/if}
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
-          <div class="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
+          {#if !measureMode && !measurementResult && !sectionEnabled}
+            <div class="meshspace-orbit-hint pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
+          {/if}
           <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex gap-2">
             <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Pause rotation' : 'Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>Reset view</button>

@@ -353,3 +353,17 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
   background: #eee9fa;
   color: #382b60;
 }
+
+
+/* Keep mobile viewer guidance clear of the canvas action buttons. */
+@media (max-width: 640px) {
+  .meshspace-orbit-hint {
+    bottom: 4.75rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .meshspace-orbit-hint {
+    bottom: 8.25rem;
+  }
+}
