@@ -129,8 +129,9 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 .meshspace-app[data-theme="light"] .meshspace-brand-word { color: #282438; }
 .meshspace-app[data-theme="light"] .meshspace-theme-toggle { border-color: rgba(45,40,64,.16); background: #fff; color: #55427f; }
 .meshspace-app[data-theme="light"] .meshspace-main { color: #292638; }
-.meshspace-app[data-theme="light"] .meshspace-page-title,
-.meshspace-app[data-theme="light"] .meshspace-active-model { color: #292638; }
+.meshspace-app[data-theme="light"] .meshspace-page-title { color: #292638; }
+/* The viewer card stays dark in light mode, so its active model label stays light. */
+.meshspace-app[data-theme="light"] .meshspace-viewer-card .meshspace-active-model { color: #f3f1f9; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge { border-color: rgba(33,130,117,.2); background: #e8f5f1; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge strong { color: #245d55; }
 .meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #527e76; }
