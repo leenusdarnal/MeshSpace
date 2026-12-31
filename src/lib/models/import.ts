@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { awaitWithAbort } from './abortable';
+import { disposeThreeObject } from './dispose';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
@@ -638,54 +639,5 @@ export async function loadModelFile(
  * Textures and ImageBitmap instances need explicit cleanup as well as materials.
  */
 export function disposeModel(object: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
-  const skeletons = new Set<THREE.Skeleton>();
-
-  object.traverse((child) => {
-    if (
-      child instanceof THREE.Mesh ||
-      child instanceof THREE.Line ||
-      child instanceof THREE.Points
-    ) {
-      geometries.add(child.geometry);
-      const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
-      childMaterials.forEach((material) => materials.add(material));
-    }
-
-    if (child instanceof THREE.SkinnedMesh) {
-      // A Skeleton can be shared by multiple SkinnedMeshes. Dispose it once
-      // after the entire object tree has been inspected.
-      skeletons.add(child.skeleton);
-    }
-  });
-
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) textures.add(value);
-    }
-
-    const uniforms = (material as THREE.ShaderMaterial).uniforms;
-    if (uniforms) {
-      for (const uniform of Object.values(uniforms)) {
-        const value = uniform?.value;
-        if (value instanceof THREE.Texture) textures.add(value);
-      }
-    }
-  }
-
-  for (const texture of textures) {
-    const image = texture.image as { close?: () => void } | null;
-    if (image && typeof image.close === 'function') image.close();
-    texture.dispose();
-  }
-
-  // Skeleton.dispose() releases both the active and previous bone textures.
-  // It is required for skinned GLTF assets after Three.js has allocated GPU
-  // skinning resources; material traversal does not discover these textures.
-  skeletons.forEach((skeleton) => skeleton.dispose());
-
-  geometries.forEach((geometry) => geometry.dispose());
-  materials.forEach((material) => material.dispose());
+  disposeThreeObject(object, THREE);
 }
