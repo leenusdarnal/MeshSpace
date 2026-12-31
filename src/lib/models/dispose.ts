@@ -1,6 +1,6 @@
-import type * as THREE from 'three';
+import type * as THREE from "three";
 
-type ThreeRuntime = typeof import('three');
+type ThreeRuntime = typeof import("three");
 
 /**
  * Releases GPU resources owned by an object tree.
@@ -9,7 +9,7 @@ type ThreeRuntime = typeof import('three');
  */
 export function disposeThreeObject(
   object: THREE.Object3D,
-  three: ThreeRuntime
+  three: ThreeRuntime,
 ): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
@@ -52,7 +52,7 @@ export function disposeThreeObject(
 
   for (const texture of textures) {
     const image = texture.image as { close?: () => void } | null;
-    if (image && typeof image.close === 'function') image.close();
+    if (image && typeof image.close === "function") image.close();
     texture.dispose();
   }
 
