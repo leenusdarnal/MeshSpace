@@ -1244,6 +1244,7 @@
 </svelte:head>
 
 <div class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]" data-theme={theme}>
+  <a class="meshspace-skip-link" href="#home">Skip to main content</a>
   <header class="meshspace-header flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
       <span class="meshspace-brand-icon grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
@@ -1263,7 +1264,7 @@
     </div>
   </header>
 
-  <main id="home" class="meshspace-main mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
+  <main id="home" tabindex="-1" class="meshspace-main mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-9">
     <div class="meshspace-intro mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="meshspace-page-title text-2xl font-semibold tracking-[-.055em] sm:text-[32px]">3D model viewer</h1>

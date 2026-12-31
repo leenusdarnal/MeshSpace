@@ -14,7 +14,15 @@ body {
 button,input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); outline-offset: 3px; }
+button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid var(--ms-accent); outline-offset: 3px; }
+.meshspace-skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  transform: translateY(-160%); border: 1px solid #d8caff; border-radius: 10px;
+  padding: 12px 16px; background: #f4efff; color: #191727;
+  font-size: 14px; font-weight: 700; text-decoration: none;
+  box-shadow: 0 8px 24px #0005;
+}
+.meshspace-skip-link:focus { transform: translateY(0); }
 ::selection { background: rgba(196,181,253,.35); }
 .meshspace-app { position: relative; isolation: isolate; color: #f4f2fa; }
 .meshspace-header {
