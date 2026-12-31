@@ -100,7 +100,7 @@
             <div class="min-w-0 flex-1">
               <h3 class="truncate text-xs font-semibold text-[#e8e5ef]">{preset.name}</h3>
               <p class="mt-1 line-clamp-2 text-[10px] leading-4 text-[#aaa6b7]">{preset.description}</p>
-              <p class="mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
+              <p class="meshspace-preset-meta mt-1 text-[9px] uppercase tracking-[.1em] text-[#8f8b99]">{preset.category} · GLB · {formatBytes(preset.byteSize)}</p>
             </div>
           </div>
           <div class="mt-3 grid grid-cols-3 gap-2">
