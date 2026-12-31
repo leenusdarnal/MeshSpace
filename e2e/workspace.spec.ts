@@ -235,6 +235,15 @@ test.describe('MeshSpace workspace', () => {
     const footerCopy = page.locator('.meshspace-footer span').nth(1);
     const catalogueEyebrow = page.locator('.meshspace-sidebar p').filter({ hasText: 'Public catalogue' }).first();
     const categoryMetadata = page.locator('.meshspace-preset-meta').first();
+    const studioBadge = page.locator('.meshspace-studio-badge');
+    await expect(studioBadge).toBeVisible();
+    expect(await getTextContrastRatio(studioBadge), 'Studio header badge contrast').toBeGreaterThanOrEqual(4.5);
+    const studioBoundary = await studioBadge.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(studioBoundary.border, studioBoundary.background), 'Studio badge boundary').toBeGreaterThanOrEqual(3);
+
     await expect(badgeNote).toBeVisible();
     await expect(footerCopy).toBeVisible();
     await expect(catalogueEyebrow).toBeVisible();
