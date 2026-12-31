@@ -1044,6 +1044,13 @@ test.describe('MeshSpace workspace', () => {
       }
     }
 
+    const topCamera = page.getByRole('button', { name: 'Top', exact: true });
+    const cameraBounds = await topCamera.boundingBox();
+    expect(cameraBounds?.width ?? 0, 'Top camera touch target width').toBeGreaterThanOrEqual(24);
+    expect(cameraBounds?.height ?? 0, 'Top camera touch target height').toBeGreaterThanOrEqual(24);
+    await topCamera.tap();
+    await expect(topCamera).toHaveAttribute('aria-pressed', 'true');
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
