@@ -69,7 +69,7 @@
         oninput={(event) => onPartSearchChange(event.currentTarget.value)}
         placeholder="Find a mesh…"
         aria-label="Search model meshes"
-        class="mt-3 min-h-11 w-full rounded-lg border border-white/10 bg-[#101114] px-3 text-xs text-white placeholder:text-[#6f6b78]"
+        class="meshspace-inspector-search mt-3 min-h-11 w-full rounded-lg border border-white/10 bg-[#101114] px-3 text-xs text-white"
       />
     {/if}
     <ul class="mt-3 max-h-64 space-y-1 overflow-y-auto">
