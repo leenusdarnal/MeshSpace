@@ -131,6 +131,7 @@
       <div class="mt-3 flex justify-center">
         <button
           type="button"
+          aria-label="Show more presets"
           class="min-h-10 rounded-lg border border-white/10 px-4 text-xs font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
           onclick={() => (visibleCount = Math.min(visibleCount + PRESET_PAGE_SIZE, filteredPresets.length))}
         >
