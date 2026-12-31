@@ -208,3 +208,6 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 .meshspace-app[data-theme="light"] .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
 
 .meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-preset-meta { color: #6a6674; }
+/* Preserve a clear disabled signal on action buttons across utility variants. */
+.meshspace-app button.preset-action-secondary:disabled,
+.meshspace-app button.preset-action-remove:disabled { opacity: .5; }
