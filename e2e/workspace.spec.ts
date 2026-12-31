@@ -590,6 +590,48 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('renders only on demand when idle and animates only while rotation is enabled', async ({ page }) => {
+    await page.addInitScript(() => {
+      const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+      Object.defineProperty(window, '__meshspaceRafCalls', { value: 0, writable: true });
+      window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+        (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls += 1;
+        return originalRequestAnimationFrame(callback);
+      }) as typeof window.requestAnimationFrame;
+    });
+
+    await page.goto('./');
+    const autoRotate = page.getByRole('button', { name: 'Auto rotate', exact: true });
+    await expect(autoRotate).toBeEnabled();
+    await expect(page.locator('.meshspace-canvas canvas')).toBeVisible();
+
+    await page.waitForTimeout(500);
+    const idleStart = await page.evaluate(
+      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+    );
+    await page.waitForTimeout(700);
+    const idleEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+    );
+    expect(idleEnd - idleStart).toBeLessThanOrEqual(1);
+
+    await autoRotate.click();
+    await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeVisible();
+    await page.waitForTimeout(250);
+    const rotatingEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+    );
+    expect(rotatingEnd - idleEnd).toBeGreaterThan(2);
+
+    await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
+    await page.waitForTimeout(500);
+    const pausedEnd = await page.evaluate(
+      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+    );
+    expect(pausedEnd - rotatingEnd).toBeLessThanOrEqual(2);
+  });
+
   test('renders the interactive model and core workspace controls', async ({ page }) => {
     await page.goto('./');
     await expect(page).toHaveTitle('MeshSpace — 3D model workspace');
