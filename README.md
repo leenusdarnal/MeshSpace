@@ -22,6 +22,14 @@ MeshSpace is a mobile-first, browser-based 3D viewer built with SvelteKit 3, Sve
 - Saved models remain in the device-local IndexedDB library and can be reopened offline in the same browser profile. Offline support is not a backup; browser storage can still be cleared or evicted.
 - Browser storage is scoped to this site and browser profile, may be cleared or evicted, and is not a backup. Keep original files elsewhere.
 
+## Lightweight startup and discovery
+
+- The first view uses a procedural neutral sample mesh; it does not fetch a product-specific GLB.
+- Public model binaries are fetched only when a preset is opened. They are not included in the app-shell cache; users explicitly choose **Save offline** for an individual preset.
+- The Explore panel initially renders six curated preset cards. Additional presets appear in six-item increments, while search still filters the full catalogue.
+- The external model-source directory is collapsed until requested, so its provider cards are not rendered in the initial workspace.
+- Domain-specific bangle examples remain optional and do not replace the default neutral sample.
+
 ## Format limitations
 
 - GLB is the recommended format for a self-contained model.
