@@ -31,6 +31,7 @@
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
   let renderer: THREE.WebGLRenderer | undefined;
+  let invalidateRender: (() => void) | undefined;
   let floorGrid: THREE.GridHelper | undefined;
   let threeRuntime: typeof import('three') | undefined;
   let scene: THREE.Scene;
@@ -185,7 +186,8 @@
         controls.dampingFactor = 0.06;
         controls.minZoom = 0.45;
         controls.maxZoom = 8;
-        controls.autoRotate = true;
+        controls.autoRotate = false;
+        rotationEnabled = false;
         raycaster = new three.Raycaster();
         sectionPlane = new three.Plane(new three.Vector3(1, 0, 0), 0);
         controls.autoRotateSpeed = 0.8;
@@ -220,21 +222,63 @@
           const height = viewport.clientHeight;
           updateCameraFrustum(width, height);
           renderer.setSize(width, height);
+          invalidateRender?.();
         };
         const observer = new ResizeObserver(resize);
         observer.observe(viewport);
 
         const timer = new three.Timer();
         timer.connect(document);
-        renderer.setAnimationLoop((timestamp) => {
-          timer.update(timestamp);
-          controls.update(timer.getDelta());
-          renderer?.render(scene, camera);
-        });
+        let scheduledRender = 0;
+        let previousFrameTime = 0;
+
+        function renderFrame(timestamp: number) {
+          scheduledRender = 0;
+          if (destroyed || document.hidden || !renderer) {
+            previousFrameTime = 0;
+            return;
+          }
+
+          const delta = previousFrameTime === 0
+            ? 0
+            : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
+          previousFrameTime = timestamp;
+
+          const controlsMoving = controls.update(delta);
+          renderer.render(scene, camera);
+
+          if (controlsMoving || controls.autoRotate) requestRender();
+        }
+
+        function requestRender() {
+          if (destroyed || document.hidden || !renderer || scheduledRender !== 0) return;
+          scheduledRender = window.requestAnimationFrame(renderFrame);
+        }
+
+        const handleVisibilityChange = () => {
+          if (document.hidden) {
+            if (scheduledRender !== 0) window.cancelAnimationFrame(scheduledRender);
+            scheduledRender = 0;
+            previousFrameTime = 0;
+          } else {
+            requestRender();
+          }
+        };
+
+        controls.addEventListener('change', requestRender);
+        controls.addEventListener('start', requestRender);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        invalidateRender = requestRender;
+        requestRender();
         isReady = true;
 
         teardown = () => {
-          renderer?.setAnimationLoop(null);
+          if (scheduledRender !== 0) window.cancelAnimationFrame(scheduledRender);
+          scheduledRender = 0;
+          invalidateRender = undefined;
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          controls.removeEventListener('change', requestRender);
+          controls.removeEventListener('start', requestRender);
           timer.dispose();
           observer.disconnect();
           renderer?.domElement.removeEventListener('pointerdown', handleMeasurePointerDown);
@@ -364,6 +408,7 @@
     controls.update();
     controls.saveState();
     viewPreset = 'iso';
+    invalidateRender?.();
   }
 
   function setCameraView(view: 'iso' | 'top' | 'front' | 'right') {
@@ -394,6 +439,7 @@
     rotationEnabled = false;
     controls.update();
     viewPreset = view;
+    invalidateRender?.();
   }
 
   function selectSampleModel() {
@@ -553,6 +599,7 @@
     modelParts = modelParts.map((part) =>
       part.id === id ? { ...part, visible: mesh.visible } : part
     );
+    invalidateRender?.();
   }
 
   function setAllModelPartsVisible(visible: boolean) {
@@ -565,6 +612,7 @@
       });
     }
     modelParts = modelParts.map((part) => ({ ...part, visible }));
+    invalidateRender?.();
   }
 
   function toggleTechnicalView() {
@@ -580,6 +628,7 @@
         child.visible = technicalView && (sourceMesh?.visible ?? true);
       });
     }
+    invalidateRender?.();
   }
 
   function toggleMeasureMode() {
@@ -605,6 +654,7 @@
         ? 'Tap a point on the model to set the first endpoint.'
         : 'Tap point A to begin the three-point angle.'
       : 'Measurement mode paused. Your last measurement is kept.';
+    invalidateRender?.();
   }
 
   function handleMeasurePointerDown(event: PointerEvent) {
@@ -712,6 +762,7 @@
         measurePrompt = 'The angle needs three distinct points. Clear and choose different surface points.';
       }
     }
+    invalidateRender?.();
   }
 
   function setMeasurementType(type: 'distance' | 'angle') {
@@ -740,6 +791,7 @@
         ? 'Tap a point on the model to set the first endpoint.'
         : 'Tap point A to begin the three-point angle.'
       : 'Enable Measure, then pick points on the model.';
+    invalidateRender?.();
   }
 
   function applySectionPlane() {
@@ -752,6 +804,7 @@
     sectionPlane.normal.copy(normal);
     sectionPlane.constant = -sectionOffset;
     sectionPlaneHelper?.updateMatrixWorld(true);
+    invalidateRender?.();
   }
 
   function setSectionAxis(axis: 'x' | 'y' | 'z') {
@@ -827,6 +880,7 @@
       }
       sectionEnabled = false;
     }
+    invalidateRender?.();
   }
 
   function captureViewport() {
@@ -981,6 +1035,7 @@
       hasCadTools = false;
       selectedDesign = 'custom';
       activePreset = preset;
+      invalidateRender?.();
 
       const format = file.name.split('.').pop()?.toLowerCase();
       if (format === 'glb' || format === 'gltf') {
@@ -1238,6 +1293,7 @@
   function toggleRotation() {
     rotationEnabled = !rotationEnabled;
     controls.autoRotate = rotationEnabled;
+    invalidateRender?.();
   }
   function handleDrop(event: DragEvent) {
     event.preventDefault();
