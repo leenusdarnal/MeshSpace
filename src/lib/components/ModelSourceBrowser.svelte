@@ -50,8 +50,9 @@
     </button>
   </div>
 
-  {#if expanded}
-    <div id="model-source-browser-content" class="mt-4 border-t border-white/[.07] pt-4">
+  <div id="model-source-browser-content" hidden={!expanded}>
+    {#if expanded}
+      <div class="mt-4 border-t border-white/[.07] pt-4">
       <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.65fr)]">
         <label class="block">
           <span class="sr-only">Search model sources</span>
@@ -114,6 +115,7 @@
         Personal use is not a licence waiver. Follow each creator's terms, attribution requirements and
         download conditions. MeshSpace does not mirror these third-party files.
       </p>
-    </div>
-  {/if}
+      </div>
+    {/if}
+  </div>
 </section>
