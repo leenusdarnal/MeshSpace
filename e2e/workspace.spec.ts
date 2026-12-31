@@ -239,8 +239,13 @@ test.describe('MeshSpace workspace', () => {
     await expect(footerCopy).toBeVisible();
     await expect(catalogueEyebrow).toBeVisible();
     await expect(categoryMetadata).toBeVisible();
-    for (const copy of [badgeNote, footerCopy, catalogueEyebrow, categoryMetadata]) {
-      expect(await getTextContrastRatio(copy)).toBeGreaterThanOrEqual(4.5);
+    for (const [label, copy] of [
+      ['privacy badge note', badgeNote],
+      ['footer copy', footerCopy],
+      ['catalogue eyebrow', catalogueEyebrow],
+      ['preset category metadata', categoryMetadata]
+    ] as const) {
+      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
     }
 
     const selectedTab = page.getByRole('button', { name: 'Explore', exact: true });
