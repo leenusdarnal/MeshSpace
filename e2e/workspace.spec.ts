@@ -256,16 +256,33 @@ test.describe('MeshSpace workspace', () => {
     await expect(canvas).toHaveCSS('outline-color', 'rgb(196, 181, 253)');
   });
 
-  test('switches appearance and remembers the selected theme', async ({ page }) => {
+  test('switches appearance and remembers the selected theme', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
 
     const themeToggle = page.getByRole('button', { name: 'Choose appearance' });
     await expect(themeToggle).toBeVisible();
+    const themeBounds = await themeToggle.boundingBox();
+    expect(themeBounds?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(themeBounds?.height ?? 0).toBeGreaterThanOrEqual(44);
     await themeToggle.click();
+    for (const label of ['System', 'Light', 'Dark']) {
+      const bounds = await page.getByRole('button', { name: label, exact: true }).boundingBox();
+      expect(bounds?.height ?? 0, `${label} appearance touch target`).toBeGreaterThanOrEqual(44);
+    }
     await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
     await expect(themeToggle).toHaveAttribute('title', 'Appearance: Light');
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-light-theme-390.png'),
+      animations: 'disabled'
+    });
+    await themeToggle.click();
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-appearance-menu-390.png'),
+      animations: 'disabled'
+    });
+    await themeToggle.click();
     expect(await page.evaluate(() => localStorage.getItem('meshspace-theme'))).toBe('light');
 
     await page.reload();
@@ -283,7 +300,8 @@ test.describe('MeshSpace workspace', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });
 
-  test('follows the operating-system appearance until an explicit choice is made', async ({ page }) => {
+  test('follows the operating-system appearance until an explicit choice is made', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('./');
 
@@ -296,6 +314,10 @@ test.describe('MeshSpace workspace', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(app).toHaveAttribute('data-theme', 'light');
     await expect(documentRoot).toHaveAttribute('data-meshspace-theme', 'light');
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-system-light-390.png'),
+      animations: 'disabled'
+    });
 
     await page.getByRole('button', { name: 'Choose appearance' }).click();
     await page.getByRole('button', { name: 'Dark', exact: true }).click();

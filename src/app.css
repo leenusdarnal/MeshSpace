@@ -152,7 +152,7 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 .meshspace-appearance-choice {
   display: flex;
   width: 100%;
-  min-height: 2.35rem;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: space-between;
   padding: .5rem .6rem;
@@ -220,7 +220,7 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 @media (max-width: 640px) {
   .meshspace-header { padding-inline: .75rem; }
   .meshspace-header-actions { gap: .4rem; }
-  .meshspace-theme-toggle { width: 2.6rem; min-width: 2.6rem; min-height: 2.6rem; }
+  .meshspace-theme-toggle { width: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; }
   .meshspace-import-button { padding-inline: .8rem; }
 }
 @media (max-width: 380px) {
