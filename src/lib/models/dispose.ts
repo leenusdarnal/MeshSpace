@@ -7,7 +7,10 @@ type ThreeRuntime = typeof import('three');
  * This small helper is safe to load with the viewer; it does not import the
  * model parsers, format validators or import worker.
  */
-export function disposeThreeObject(object: THREE.Object3D, three: ThreeRuntime): void {
+export function disposeThreeObject(
+  object: THREE.Object3D,
+  three: ThreeRuntime
+): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
@@ -20,7 +23,9 @@ export function disposeThreeObject(object: THREE.Object3D, three: ThreeRuntime):
       child instanceof three.Points
     ) {
       geometries.add(child.geometry);
-      const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
+      const childMaterials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
       childMaterials.forEach((material) => materials.add(material));
     }
 
