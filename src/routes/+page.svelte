@@ -37,6 +37,9 @@
   let controls: OrbitControlsType;
   let loadModelFileFn: typeof import('../lib/models/import').loadModelFile | undefined;
   let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
+  let modelImporterPromise: Promise<typeof import('../lib/models/import')> | undefined;
+  let starterDesignModulesPromise: Promise<void> | undefined;
+  let starterDesignLoading = $state(false);
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
   let cadAnnotations: THREE.Group | undefined;
@@ -142,26 +145,16 @@
 
     async function initializeViewer() {
       try {
-        const [three, controlsModule, importModule, inspectorModule, bangleModule, twinHoopModule, environmentModule] = await Promise.all([
+        const [three, controlsModule, inspectorModule, environmentModule] = await Promise.all([
           import('three'),
           import('three/addons/controls/OrbitControls.js'),
-          import('../lib/models/import'),
           import('../lib/models/inspect'),
-          import('../lib/models/bangle'),
-          import('../lib/models/twin-gold-hoops'),
           import('three/addons/environments/RoomEnvironment.js')
         ]);
         if (destroyed) return;
 
         threeRuntime = three;
-        loadModelFileFn = importModule.loadModelFile;
-        disposeModelFn = importModule.disposeModel;
         inspectModelFn = inspectorModule.inspectModel;
-        createBanglePreviewFn = bangleModule.createBanglePreview;
-        createBangleWireframeFn = bangleModule.createBangleWireframe;
-        createCadAnnotationsFn = bangleModule.createBangleCadAnnotations;
-        createWrappedBangleFn = twinHoopModule.createWrappedGoldBangle;
-        createWrappedBangleWireframeFn = twinHoopModule.createWrappedGoldBangleWireframe;
 
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
@@ -448,12 +441,33 @@
     frameObject(sample);
   }
 
-  function selectStarterDesign(design: 'plain-bangle' | 'wrapped-gold-bangle') {
+  async function selectStarterDesign(design: 'plain-bangle' | 'wrapped-gold-bangle') {
+    if (!isReady || !threeRuntime || !inspectModelFn || !controls || starterDesignLoading) return;
+
+    starterDesignLoading = true;
+    error = '';
+    try {
+      await ensureStarterDesignModules();
+    } catch (cause) {
+      if (!workspaceDestroyed) {
+        error = cause instanceof Error
+          ? cause.message
+          : 'The optional sample design could not be loaded. Try again.';
+      }
+      starterDesignLoading = false;
+      return;
+    }
+
+    starterDesignLoading = false;
     if (
+      workspaceDestroyed ||
       !threeRuntime ||
       !inspectModelFn ||
       !createBanglePreviewFn ||
+      !createBangleWireframeFn ||
+      !createCadAnnotationsFn ||
       !createWrappedBangleFn ||
+      !createWrappedBangleWireframeFn ||
       !controls
     ) return;
 
@@ -484,8 +498,8 @@
     if (design === 'plain-bangle') {
       const bangle = createBanglePreviewFn();
       nextObject = bangle;
-      bangleWireframe = createBangleWireframeFn?.(bangle);
-      cadAnnotations = createCadAnnotationsFn?.();
+      bangleWireframe = createBangleWireframeFn(bangle);
+      cadAnnotations = createCadAnnotationsFn();
       selectedName = 'Plain Gold Bangle';
       measurementUnit = 'mm';
       modelDimensionNote = 'Image-based reconstruction of the supplied bangle. The preview matches its nominal dimensions and inspected GLB mesh density; the original GLB binary is not embedded.';
@@ -496,7 +510,7 @@
       // Keep the ring geometry and four wrap stations in the same local frame.
       wrappedBangle.rotation.x = 0;
       nextObject = wrappedBangle;
-      bangleWireframe = createWrappedBangleWireframeFn?.(wrappedBangle);
+      bangleWireframe = createWrappedBangleWireframeFn(wrappedBangle);
       selectedName = 'Wrapped Gold Bangle';
       measurementUnit = 'source';
       modelDimensionNote = 'Visual reconstruction from the reference photograph: one upright circular gold bangle with four clusters of three raised wrap strands. The model rests on the studio floor and opens in a steady near-front three-quarter view. No physical measurements were supplied, so dimensions are illustrative model units only.';
@@ -841,6 +855,49 @@
     }
   }
 
+  async function ensureModelImporter() {
+    if (!modelImporterPromise) {
+      modelImporterPromise = import('../lib/models/import')
+        .then((module) => {
+          loadModelFileFn = module.loadModelFile;
+          disposeModelFn = module.disposeModel;
+          return module;
+        })
+        .catch((cause) => {
+          modelImporterPromise = undefined;
+          throw cause;
+        });
+    }
+    return modelImporterPromise;
+  }
+
+  async function ensureStarterDesignModules() {
+    if (
+      createBanglePreviewFn &&
+      createBangleWireframeFn &&
+      createCadAnnotationsFn &&
+      createWrappedBangleFn &&
+      createWrappedBangleWireframeFn
+    ) return;
+
+    if (!starterDesignModulesPromise) {
+      starterDesignModulesPromise = Promise.all([
+        import('../lib/models/bangle'),
+        import('../lib/models/twin-gold-hoops')
+      ]).then(([bangleModule, twinHoopModule]) => {
+        createBanglePreviewFn = bangleModule.createBanglePreview;
+        createBangleWireframeFn = bangleModule.createBangleWireframe;
+        createCadAnnotationsFn = bangleModule.createBangleCadAnnotations;
+        createWrappedBangleFn = twinHoopModule.createWrappedGoldBangle;
+        createWrappedBangleWireframeFn = twinHoopModule.createWrappedGoldBangleWireframe;
+      }).catch((cause) => {
+        starterDesignModulesPromise = undefined;
+        throw cause;
+      });
+    }
+    await starterDesignModulesPromise;
+  }
+
   async function loadFile(
     file: File,
     saveToLibrary = true,
@@ -854,7 +911,7 @@
     presetFetchController = undefined;
     error = '';
     notice = '';
-    if (!isReady || !loadModelFileFn || !disposeModelFn || !inspectModelFn) {
+    if (!isReady || !inspectModelFn) {
       error = 'The 3D viewer is still preparing. Try importing again in a moment.';
       return;
     }
@@ -867,7 +924,10 @@
     importStatus = 'Preparing import…';
 
     try {
-      const object = await loadModelFileFn(file, {
+      const importModule = await ensureModelImporter();
+      if (workspaceDestroyed || controller.signal.aborted || importId !== importSequence) return;
+
+      const object = await importModule.loadModelFile(file, {
         signal: controller.signal,
         onProgress: (progress: ImportProgress) => {
           if (!workspaceDestroyed && importId === importSequence) importStatus = progress.message;
@@ -875,7 +935,7 @@
       });
 
       if (workspaceDestroyed || controller.signal.aborted || importId !== importSequence) {
-        disposeModelFn(object);
+        importModule.disposeModel(object);
         return;
       }
 
@@ -894,7 +954,7 @@
         modelStats = nextStats;
       } catch (cause) {
         scene.remove(object);
-        disposeModelFn(object);
+        importModule.disposeModel(object);
         if (previousObject) frameObject(previousObject);
         modelParts = previousParts;
         modelPartObjects.clear();
@@ -998,7 +1058,7 @@
   }
 
   async function loadPreset(preset: PresetModel) {
-    if (!isReady || !loadModelFileFn) {
+    if (!isReady || !inspectModelFn) {
       error = 'The 3D viewer is still preparing. Try opening this preset again in a moment.';
       return;
     }
@@ -1400,7 +1460,7 @@
           <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Explore sample designs.</h2>
           <p class="mt-1 text-xs leading-5 text-[#92909b]">Try an included example, or import your own model.</p>
           <div class="mt-4 space-y-2">
-            <button onclick={() => selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
+            <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
               <span class="min-w-0 flex-1">
                 <span class="block text-xs font-semibold text-[#e8e5ef]">Plain Gold Bangle</span>
@@ -1408,7 +1468,7 @@
               </span>
               {#if selectedDesign === 'plain-bangle'}<span class="text-[10px] text-[#c0b1ff]">Selected</span>{/if}
             </button>
-            <button onclick={() => selectStarterDesign('wrapped-gold-bangle')} aria-pressed={selectedDesign === 'wrapped-gold-bangle'} class="design-option" class:design-selected={selectedDesign === 'wrapped-gold-bangle'}>
+            <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('wrapped-gold-bangle')} aria-pressed={selectedDesign === 'wrapped-gold-bangle'} class="design-option" class:design-selected={selectedDesign === 'wrapped-gold-bangle'}>
               <span class="design-icon">◎</span>
               <span class="min-w-0 flex-1">
                 <span class="block text-xs font-semibold text-[#e8e5ef]">Wrapped Gold Bangle</span>
