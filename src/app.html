@@ -12,6 +12,20 @@
     <link rel="icon" href="%sveltekit.assets%/icons/meshspace.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%sveltekit.assets%/icons/meshspace-192.png" />
     <meta name="description" content="A calm, mobile-first workspace for viewing and inspecting 3D models." />
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          const saved = window.localStorage.getItem('meshspace-theme');
+          if (saved === 'light' || saved === 'dark' || saved === 'system') preference = saved;
+        } catch {
+          // The first paint still follows the operating-system preference.
+        }
+        const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
+        const resolvedTheme = preference === 'system' ? prefersLight ? 'light' : 'dark' : preference;
+        document.documentElement.dataset.meshspaceTheme = resolvedTheme;
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

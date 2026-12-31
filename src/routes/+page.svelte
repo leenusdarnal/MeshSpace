@@ -1392,20 +1392,6 @@
 
 <svelte:head>
   <title>MeshSpace — 3D model workspace</title>
-  <script is:inline>
-    (() => {
-      let preference = 'system';
-      try {
-        const saved = window.localStorage.getItem('meshspace-theme');
-        if (saved === 'light' || saved === 'dark' || saved === 'system') preference = saved;
-      } catch {
-        // The first paint still follows the operating-system preference.
-      }
-      const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
-      const resolvedTheme = preference === 'system' ? prefersLight ? 'light' : 'dark' : preference;
-      document.documentElement.dataset.meshspaceTheme = resolvedTheme;
-    })();
-  </script>
 </svelte:head>
 
 <div
