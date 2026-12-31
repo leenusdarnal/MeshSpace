@@ -1501,7 +1501,7 @@ test.describe('MeshSpace workspace', () => {
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -1517,7 +1517,7 @@ test.describe('MeshSpace workspace', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
 
     await expect(page).toHaveTitle(/MeshSpace/);
     await expect(page.getByTestId('active-model-name')).toBeVisible();
