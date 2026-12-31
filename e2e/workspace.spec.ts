@@ -908,12 +908,19 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
-  test('captures responsive acceptance evidence at desktop and mobile breakpoints', async ({ page }, testInfo) => {
+  test('captures responsive acceptance evidence at all documented widths', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
     await page.goto('./');
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     const widths = [
+      { width: 320, height: 740, label: 'mobile-320' },
+      { width: 360, height: 780, label: 'mobile-360' },
       { width: 390, height: 844, label: 'mobile-390' },
+      { width: 420, height: 900, label: 'mobile-420' },
+      { width: 640, height: 900, label: 'compact-640' },
       { width: 768, height: 900, label: 'tablet-768' },
+      { width: 1024, height: 900, label: 'tablet-1024' },
+      { width: 1280, height: 960, label: 'desktop-1280' },
       { width: 1440, height: 1000, label: 'desktop-1440' },
       { width: 1728, height: 1100, label: 'wide-1728' }
     ];
@@ -934,6 +941,16 @@ test.describe('MeshSpace workspace', () => {
         canvas: document.querySelector('canvas[aria-label^="Interactive 3D model viewport"]')?.getBoundingClientRect().toJSON()
       }));
       expect(dimensions.documentWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewportWidth);
+      const headerWidth = await page.locator('.meshspace-header').evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      }));
+      expect(headerWidth.scrollWidth, `header overflow at ${width}px`).toBeLessThanOrEqual(headerWidth.clientWidth);
+      const mainWidth = await page.locator('.meshspace-main').evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      }));
+      expect(mainWidth.scrollWidth, `main workspace overflow at ${width}px`).toBeLessThanOrEqual(mainWidth.clientWidth);
       expect(dimensions.canvas).toBeTruthy();
       expect(dimensions.canvas!.width).toBeGreaterThan(0);
       expect(dimensions.canvas!.width).toBeLessThanOrEqual(width);
@@ -956,6 +973,43 @@ test.describe('MeshSpace workspace', () => {
       path: testInfo.outputPath('responsive-mobile-measure-clip.png'),
       animations: 'disabled'
     });
+  });
+
+  test('truncates long imported model names without overflowing a narrow viewport', async ({ page }) => {
+    const fileName = 'a-very-long-imported-model-name-that-must-not-push-workspace-controls-off-screen.glb';
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'Import a model' })).toBeEnabled();
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: fileName,
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+    const activeModelName = page.getByTestId('active-model-name');
+    await expect(activeModelName).toHaveText(fileName);
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const nameStyle = await activeModelName.evaluate((element) => ({
+      overflow: getComputedStyle(element).overflow,
+      textOverflow: getComputedStyle(element).textOverflow,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth
+    }));
+    expect(nameStyle.overflow).toBe('hidden');
+    expect(nameStyle.textOverflow).toBe('ellipsis');
+    expect(nameStyle.whiteSpace).toBe('nowrap');
+    expect(nameStyle.scrollWidth).toBeGreaterThan(nameStyle.clientWidth);
+
+    const widths = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+      header: document.querySelector('.meshspace-header')!.scrollWidth,
+      headerClient: document.querySelector('.meshspace-header')!.clientWidth
+    }));
+    expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+    expect(widths.header).toBeLessThanOrEqual(widths.headerClient);
   });
 
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
