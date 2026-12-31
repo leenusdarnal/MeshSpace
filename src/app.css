@@ -172,3 +172,25 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 @media (max-width: 420px) {
   .meshspace-header-actions > div[aria-label] > span:nth-child(2) { display: none; }
 }
+
+/* Keep public preset actions readable when the workspace uses light surfaces. */
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary {
+  border-color: #c8c1d8;
+  background: #f8f6fd;
+  color: #443953;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary:hover {
+  border-color: #aa9bc9;
+  background: #eee9fa;
+  color: #302447;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove {
+  border-color: #9bc8ac;
+  background: #eff8f2;
+  color: #24583b;
+}
+.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove:hover {
+  border-color: #7db993;
+  background: #e2f3e8;
+  color: #1c4d32;
+}
