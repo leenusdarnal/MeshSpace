@@ -569,13 +569,23 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
-  test('opens the oval diamond and matching stack ring as the default model', async ({ page }) => {
+  test('starts with the lightweight neutral sample and loads preset binaries on demand', async ({ page }) => {
+    const modelRequests: string[] = [];
+    page.on('request', (request) => {
+      if (/\/models\/[^/]+\/model\.glb(?:$|\?)/.test(request.url())) {
+        modelRequests.push(request.url());
+      }
+    });
+
     await page.goto('./');
-    await expect(page.getByTestId('active-model-name')).toHaveText(
-      'Oval Diamond & Matching Stack Ring',
-      { timeout: 20_000 }
-    );
+    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+    expect(modelRequests).toHaveLength(0);
+
+    await page.getByRole('button', { name: 'Open preset' }).first().click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Tree Oak', { timeout: 15_000 });
+    expect(modelRequests).toHaveLength(1);
+    expect(modelRequests[0]).toContain('/models/kenney-tree-oak/model.glb');
   });
 
   test('switches workspace panels with pointer and keyboard input', async ({ page }) => {
@@ -605,17 +615,34 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
   });
 
-  test('shows the curated public catalog separately from private uploads', async ({ page }) => {
+  test('shows a concise preset list separately from the private library', async ({ page }) => {
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tree Oak' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Wheelchair' })).toBeVisible();
-    await expect(page.getByText('The public catalogue is ready for its first models.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Open Camping Tent' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Show more presets' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show more presets' }).click();
+    await expect(page.getByText('12 of 32 shown', { exact: true })).toBeVisible();
+
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+  });
+
+  test('keeps the external model-source directory out of the initial panel until requested', async ({ page }) => {
+    await page.goto('./');
+    const sourceToggle = page.getByRole('button', { name: /Browse \\d+ sources/ });
+    await expect(sourceToggle).toBeVisible();
+    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toHaveCount(0);
+
+    await sourceToggle.click();
+    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toBeVisible();
   });
 
   test('loads every curated Kenney preset without copying it into the private library', async ({ page }) => {
@@ -657,6 +684,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     const openButtons = page.getByRole('button', { name: 'Open preset' });
+    const showMore = page.getByRole('button', { name: 'Show more presets' });
+    while (await showMore.isVisible()) await showMore.click();
     await expect(openButtons).toHaveCount(presetNames.length);
 
     for (const [index, name] of presetNames.entries()) {
