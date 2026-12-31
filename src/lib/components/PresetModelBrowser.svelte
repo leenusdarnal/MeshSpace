@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PresetModel } from '../models/presets';
-  import ModelSourceBrowser from './ModelSourceBrowser.svelte';
+  import type { Component } from 'svelte';
 
   type PresetCacheBusyAction = 'save' | 'remove' | null;
 
@@ -39,6 +39,23 @@
     onSaveOffline: (preset: PresetModel) => void;
     onRemoveOffline: (preset: PresetModel) => void;
   } = $props();
+
+  let ModelSourceBrowserComponent = $state<Component | null>(null);
+  let sourceBrowserLoading = $state(false);
+  let sourceBrowserError = $state('');
+
+  async function openSourceBrowser() {
+    if (ModelSourceBrowserComponent || sourceBrowserLoading) return;
+    sourceBrowserLoading = true;
+    sourceBrowserError = '';
+    try {
+      ModelSourceBrowserComponent = (await import('./ModelSourceBrowser.svelte')).default;
+    } catch {
+      sourceBrowserError = 'The source directory could not be loaded. Try again.';
+    } finally {
+      sourceBrowserLoading = false;
+    }
+  }
 
   const INITIAL_PRESET_LIMIT = 6;
   const PRESET_PAGE_SIZE = 6;
@@ -150,4 +167,31 @@
   {/if}
 </section>
 
-<ModelSourceBrowser />
+{#if !ModelSourceBrowserComponent}
+  <section class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/[0.08] bg-[#17181d] p-4 sm:p-5">
+    <div class="min-w-0">
+      <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Additional resources</p>
+      <h2 class="mt-1 text-sm font-semibold text-[#f0edf7]">Third-party model sources</h2>
+      <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">An optional directory of external model libraries. Loaded only when requested.</p>
+      {#if sourceBrowserError}
+        <p class="mt-2 text-[10px] text-[#ffb2b2]" role="alert">{sourceBrowserError}</p>
+      {/if}
+    </div>
+    <button
+      type="button"
+      aria-expanded="false"
+      aria-controls="model-source-directory-content"
+      aria-busy={sourceBrowserLoading}
+      disabled={sourceBrowserLoading}
+      onclick={() => void openSourceBrowser()}
+      class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+    >
+      {sourceBrowserLoading ? 'Loading sources…' : sourceBrowserError ? 'Retry source directory' : 'Browse third-party sources'}
+    </button>
+  </section>
+{/if}
+<div id="model-source-directory-content" hidden={!ModelSourceBrowserComponent}>
+  {#if ModelSourceBrowserComponent}
+    <ModelSourceBrowserComponent />
+  {/if}
+</div>
