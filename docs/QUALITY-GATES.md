@@ -42,7 +42,7 @@ The observed pull-request workflow is **Verify MeshSpace**. Its recorded job inc
 
 The current PR #81 head `00cd4ef20faa10ee3887ea616403ed26cf1f2afa` passed the complete **Verify MeshSpace** run [52831290526](https://github.com/leenusdarnal/MeshSpace/actions/runs/52831290526) on 31 December 2026. Every recorded job step completed successfully, including changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and screenshot upload. The earlier formatting failures and their resolution are recorded in [Known failures](KNOWN-FAILURES.md).
 
-The branch-protection required-check configuration has not been independently verified. Do not claim a specific merge requirement based only on the workflow name.
+The active repository ruleset [Protect main](https://github.com/leenusdarnal/MeshSpace/rules/29378472) was inspected on 31 December 2026. It applies to `refs/heads/main`, blocks branch deletion and non-fast-forward updates, requires pull requests and requires the `verify` status check (GitHub Actions integration ID 15368). Strict up-to-date status checks are disabled. The ruleset allows merge, squash and rebase; it does not require an approving review or code-owner approval. Keep the workflow's required status context aligned with `verify` if the workflow/job name changes.
 
 ## Dependency audit policy
 
