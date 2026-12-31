@@ -202,6 +202,7 @@ test.describe('MeshSpace workspace', () => {
       });
     });
 
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
 
@@ -216,9 +217,7 @@ test.describe('MeshSpace workspace', () => {
     const savingOffline = page.getByRole('button', { name: 'Saving…' }).first();
     await expect(savingOffline).toBeDisabled();
     await expect(savingOffline).toHaveText('Saving…');
-    expect(
-      await savingOffline.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))
-    ).toBe(0.5);
+    await expect(savingOffline).toHaveCSS('opacity', '0.5');
 
     const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
     await expect(removeOffline).toBeVisible();
