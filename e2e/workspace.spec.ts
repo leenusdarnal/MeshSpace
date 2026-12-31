@@ -76,7 +76,7 @@ async function openExplorePanel(page: import('@playwright/test').Page) {
 }
 function getColorContrastRatio(foreground: string, background: string) {
   const luminance = (value: string) => {
-    const channels = value.match(/[\\d.]+/g)?.map(Number);
+    const channels = value.match(/[\d.]+/g)?.map(Number);
     if (!channels || channels.length < 3) throw new Error(`Unable to parse CSS color: ${value}`);
     const linear = channels.slice(0, 3).map((channel) => {
       const normalized = channel / 255;
