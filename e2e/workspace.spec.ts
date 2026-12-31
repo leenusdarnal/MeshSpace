@@ -337,7 +337,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(appearanceButton).toBeFocused();
 
     await appearanceButton.click();
-    await page.getByRole('heading', { level: 1, name: '3D model viewer' }).click();
+    await page.locator('.meshspace-main').click({ position: { x: 5, y: 5 } });
     await expect(appearanceButton).toHaveAttribute('aria-expanded', 'false');
 
     await appearanceButton.click();
