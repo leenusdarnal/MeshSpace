@@ -3,7 +3,6 @@
 
   const categories = ['All categories', ...new Set(modelSources.map((source) => source.category))];
 
-  let expanded = $state(false);
   let search = $state('');
   let category = $state('All categories');
 
@@ -26,33 +25,17 @@
   class="mt-4 rounded-[20px] border border-white/[0.08] bg-[#17181d] p-4 sm:p-5"
   aria-labelledby="model-source-browser-heading"
 >
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="min-w-0">
-      <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Additional resources</p>
-      <h2 id="model-source-browser-heading" class="mt-1 text-base font-semibold tracking-[-.03em] text-[#f0edf7]">
-        Model source directory
-      </h2>
-      <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">
-        Optional third-party catalogues. Their licences and downloads are managed by each provider.
-      </p>
-    </div>
-    <button
-      type="button"
-      aria-expanded={expanded}
-      aria-controls="model-source-browser-content"
-      onclick={() => (expanded = !expanded)}
-      class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
-    >
-      {expanded ? 'Hide sources' : `Browse ${modelSources.length} sources`}
-      <svg viewBox="0 0 20 20" class="size-3.5 transition-transform" class:rotate-180={expanded} fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="m4 7 6 6 6-6" />
-      </svg>
-    </button>
+  <div>
+    <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Additional resources</p>
+    <h2 id="model-source-browser-heading" class="mt-1 text-base font-semibold tracking-[-.03em] text-[#f0edf7]">
+      Model source directory
+    </h2>
+    <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">
+      Optional third-party catalogues. Their licences and downloads are managed by each provider.
+    </p>
   </div>
 
-  <div id="model-source-browser-content" hidden={!expanded}>
-    {#if expanded}
-      <div class="mt-4 border-t border-white/[.07] pt-4">
+  <div class="mt-4 border-t border-white/[.07] pt-4">
       <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.65fr)]">
         <label class="block">
           <span class="sr-only">Search model sources</span>
@@ -115,7 +98,5 @@
         Personal use is not a licence waiver. Follow each creator's terms, attribution requirements and
         download conditions. MeshSpace does not mirror these third-party files.
       </p>
-      </div>
-    {/if}
   </div>
 </section>
