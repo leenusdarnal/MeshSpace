@@ -78,7 +78,7 @@ async function getTextContrastRatio(locator: import('@playwright/test').Locator)
   return locator.evaluate((element) => {
     type Rgba = { r: number; g: number; b: number; a: number };
     const parseColor = (value: string): Rgba | null => {
-      const channels = value.match(/[\\d.]+/g)?.map(Number);
+      const channels = value.match(/[\d.]+/g)?.map(Number);
       if (!channels || channels.length < 3) return null;
       return {
         r: channels[0],
