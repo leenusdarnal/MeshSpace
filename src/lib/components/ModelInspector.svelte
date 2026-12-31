@@ -59,7 +59,7 @@
       <span class="text-[10px] tabular-nums text-[#aaa6b7]">{visibleCount}/{modelParts.length} visible</span>
     </div>
     <div class="mt-3 flex gap-2">
-      <button type="button" onclick={() => onSetAllPartsVisible(true)} class="min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Show all</button>
+      <button type="button" onclick={() => onSetAllPartsVisible(true)} class="meshspace-inspector-bulk-action min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Show all</button>
       <button type="button" onclick={() => onSetAllPartsVisible(false)} class="min-h-11 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-[#c9c5d2] transition hover:bg-white/10">Hide all</button>
     </div>
     {#if modelParts.length > 6}
@@ -82,7 +82,7 @@
             class="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-white/[.06]"
           >
             <span class="grid size-6 shrink-0 place-items-center rounded-md bg-white/[.05] text-[#a99bdf]">◇</span>
-            <span class="min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
+            <span class="meshspace-inspector-part-name min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
             <span class="text-[9px] uppercase tracking-[.08em] text-[#aaa6b7]">{part.visible ? 'Visible' : 'Hidden'}</span>
             <span class="text-[#aaa6b7]">{part.visible ? '◉' : '○'}</span>
           </button>
