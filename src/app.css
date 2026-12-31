@@ -121,9 +121,62 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 
-/* Appearance control and light workspace theme. The 3D viewport intentionally
-   retains its dark studio backdrop so model lighting stays consistent. */
+/* Appearance control and theme system. The 3D viewport stays dark in both themes. */
+.meshspace-app { color-scheme: dark; }
 .meshspace-header-actions { flex: 0 0 auto; }
+.meshspace-appearance-control { position: relative; flex: 0 0 auto; }
+.meshspace-appearance-menu {
+  position: absolute;
+  top: calc(100% + .5rem);
+  right: 0;
+  z-index: 80;
+  display: grid;
+  width: 10.5rem;
+  max-width: calc(100vw - 1.5rem);
+  gap: .2rem;
+  padding: .45rem;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: .9rem;
+  background: #1c1d26;
+  box-shadow: 0 16px 40px rgba(0,0,0,.35);
+}
+.meshspace-appearance-label {
+  padding: .35rem .55rem .25rem;
+  color: #aaa6b7;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.meshspace-appearance-choice {
+  display: flex;
+  width: 100%;
+  min-height: 2.35rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5rem .6rem;
+  border: 1px solid transparent;
+  border-radius: .6rem;
+  background: transparent;
+  color: #e8e5ef;
+  font-size: .8rem;
+  text-align: left;
+}
+.meshspace-appearance-choice:hover { background: rgba(196,181,253,.1); }
+.meshspace-appearance-choice[aria-pressed="true"] {
+  border-color: rgba(196,181,253,.28);
+  background: rgba(196,181,253,.14);
+  color: #d8ccff;
+}
+.meshspace-appearance-choice svg {
+  width: .9rem;
+  height: .9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .meshspace-theme-toggle {
   display: inline-grid; width: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
   place-items: center; border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
@@ -133,36 +186,36 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 .meshspace-theme-toggle:hover { transform: translateY(-1px); border-color: rgba(196,181,253,.5); background: rgba(196,181,253,.12); }
 .meshspace-theme-toggle svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .meshspace-import-short { display: none; }
-.meshspace-app[data-theme="light"] { color: #242331; background: #f4f3f8 !important; }
-.meshspace-app[data-theme="light"] .meshspace-header { background: rgba(250,249,253,.92); border-color: rgba(37,33,54,.1); }
-.meshspace-app[data-theme="light"] .meshspace-brand-word { color: #282438; }
-.meshspace-app[data-theme="light"] .meshspace-theme-toggle { border-color: rgba(45,40,64,.16); background: #fff; color: #55427f; }
-.meshspace-app[data-theme="light"] .meshspace-main { color: #292638; }
-.meshspace-app[data-theme="light"] .meshspace-page-title { color: #292638; }
+:root[data-meshspace-theme="light"] .meshspace-app { color-scheme: light; color: #242331; background: #f4f3f8 !important; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-header { background: rgba(250,249,253,.92); border-color: rgba(37,33,54,.1); }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-brand-word { color: #282438; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-theme-toggle { border-color: rgba(45,40,64,.16); background: #fff; color: #55427f; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-main { color: #292638; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-page-title { color: #292638; }
 /* The viewer card stays dark in light mode, so its active model label stays light. */
-.meshspace-app[data-theme="light"] .meshspace-viewer-card .meshspace-active-model { color: #f3f1f9; }
-.meshspace-app[data-theme="light"] .meshspace-local-badge { border-color: rgba(33,130,117,.2); background: #e8f5f1; }
-.meshspace-app[data-theme="light"] .meshspace-local-badge strong { color: #245d55; }
-.meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #527e76; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar section { border-color: #dedbe8; background: #fff; box-shadow: 0 8px 28px rgba(42,35,68,.06); }
-.meshspace-app[data-theme="light"] .meshspace-panel-nav { border-color: #dfdce8; background: #ebe9f1; box-shadow: none; }
-.meshspace-app[data-theme="light"] .meshspace-panel-nav button { color: #696579; }
-.meshspace-app[data-theme="light"] .meshspace-panel-nav button:hover { color: #322c46; background: rgba(75,61,111,.06); }
-.meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #d4c9f5; background: #ded5fb; color: #382b60; box-shadow: none; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"] { border-color: #dedbe8; background: #f7f6fa; color: #282438; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"]::placeholder { color: #888398; }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector { border-color: #d8d1eb; background: #f8f6ff; }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector h2 { color: #302a43; }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
-.meshspace-app[data-theme="light"] .meshspace-footer { border-color: #e0deea; color: #777286; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-white,
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#e8e5ef\] { color: #302a43; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#aaa6b7\],
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#92909b\] { color: #777286; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .border-white\/\[\.07\],
-.meshspace-app[data-theme="light"] .meshspace-sidebar .border-white\/10 { border-color: #e3e0eb; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .bg-white\/\[\.025\],
-.meshspace-app[data-theme="light"] .meshspace-sidebar .bg-white\/\[\.035\] { background: #f7f6fa; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-viewer-card .meshspace-active-model { color: #f3f1f9; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-local-badge { border-color: rgba(33,130,117,.2); background: #e8f5f1; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-local-badge strong { color: #245d55; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-local-badge small { color: #527e76; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar section { border-color: #dedbe8; background: #fff; box-shadow: 0 8px 28px rgba(42,35,68,.06); }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-panel-nav { border-color: #dfdce8; background: #ebe9f1; box-shadow: none; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-panel-nav button { color: #696579; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-panel-nav button:hover { color: #322c46; background: rgba(75,61,111,.06); }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-panel-nav button[aria-pressed="true"] { border-color: #d4c9f5; background: #ded5fb; color: #382b60; box-shadow: none; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar input[type="search"] { border-color: #dedbe8; background: #f7f6fa; color: #282438; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar input[type="search"]::placeholder { color: #888398; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector { border-color: #d8d1eb; background: #f8f6ff; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector h2 { color: #302a43; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-footer { border-color: #e0deea; color: #777286; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-white,
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#e8e5ef\] { color: #302a43; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#aaa6b7\],
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#92909b\] { color: #777286; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .border-white\/\[\.07\],
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .border-white\/10 { border-color: #e3e0eb; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .bg-white\/\[\.025\],
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .bg-white\/\[\.035\] { background: #f7f6fa; }
 @media (max-width: 640px) {
   .meshspace-header { padding-inline: .75rem; }
   .meshspace-header-actions { gap: .4rem; }
@@ -203,40 +256,40 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 }
 
 /* Keep public preset actions readable when the workspace uses light surfaces. */
-.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .preset-action-secondary {
   border-color: #c8c1d8;
   background: #f8f6fd;
   color: #443953;
 }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-secondary:hover {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .preset-action-secondary:hover {
   border-color: #aa9bc9;
   background: #eee9fa;
   color: #302447;
 }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .preset-action-remove {
   border-color: #9bc8ac;
   background: #eff8f2;
   color: #24583b;
 }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .preset-action-remove:hover {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .preset-action-remove:hover {
   border-color: #7db993;
   background: #e2f3e8;
   color: #1c4d32;
 }
 
 /* Keep supporting copy, search hints and focus states legible on light surfaces. */
-.meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #456d65; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"]::placeholder { color: #6b6679; }
-.meshspace-app[data-theme="light"] .meshspace-footer { color: #6b6679; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#a99bdf\] { color: #65518d; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#cfc4ff\] { color: #625080; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#9bdcb1\] { color: #396b50; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#8f8b99\] { color: #6a6674; }
-.meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #7354a6; }
-.meshspace-app[data-theme="light"] :is(button,input,a):focus-visible { outline-color: #65459d; }
-.meshspace-app[data-theme="light"] .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-local-badge small { color: #456d65; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar input[type="search"]::placeholder { color: #6b6679; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-footer { color: #6b6679; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#a99bdf\] { color: #65518d; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#cfc4ff\] { color: #625080; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#9bdcb1\] { color: #396b50; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .text-\[\#8f8b99\] { color: #6a6674; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-panel-nav button[aria-pressed="true"] { border-color: #7354a6; }
+:root[data-meshspace-theme="light"] .meshspace-app :is(button,input,a):focus-visible { outline-color: #65459d; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
 
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-preset-meta { color: #6a6674; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-preset-meta { color: #6a6674; }
 /* Preserve a clear disabled signal on sidebar action buttons across utility variants. */
 .meshspace-app .meshspace-sidebar button.preset-action-secondary:disabled,
 .meshspace-app .meshspace-sidebar button.preset-action-remove:disabled {
@@ -245,43 +298,57 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 }
 
 /* Keep the empty inspector's copy and action legible on its light surface. */
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector {
   border-color: #7354a6;
   background: #f8f6ff;
 }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector .meshspace-empty-eyebrow {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector .meshspace-empty-eyebrow {
   color: #65518d;
 }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector h2 { color: #302a43; }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
-.meshspace-app[data-theme="light"] .meshspace-empty-inspector button {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector h2 { color: #302a43; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-empty-inspector button {
   border-color: #7354a6;
   background: #ded5fb;
   color: #382b60;
 }
 
 /* Keep the compact Studio label distinct on the light header. */
-.meshspace-app[data-theme="light"] .meshspace-studio-badge {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-studio-badge {
   border-color: #8c849e;
   background: #f7f6fa;
   color: #696579;
 }
 
 /* Keep saved-library and model-browser metadata readable on light sidebar cards. */
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-name,
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-model-name,
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-bulk-action,
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-part-name { color: #443953; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-loaded { color: #24583b; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove { color: #625b70; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove:hover { color: #8a2838; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-row { background: #f7f6fa; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-file-name,
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-model-name,
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-inspector-bulk-action,
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-inspector-part-name { color: #443953; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-loaded { color: #24583b; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-remove { color: #625b70; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-remove:hover { color: #8a2838; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-file-row { background: #f7f6fa; }
 
 /* Keep the Model Browser search affordance and placeholder legible on its dark field. */
 .meshspace-app .meshspace-inspector-search { border-color: #898295 !important; }
 .meshspace-app .meshspace-inspector-search::placeholder { color: #bdb6c8; opacity: 1; }
 .meshspace-app .meshspace-inspector-search:focus-visible { outline: 2px solid #c0b1ff; outline-offset: 2px; }
-.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-bulk-action {
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-inspector-bulk-action {
   border-color: #80758f;
   background: #f8f6fd;
+}
+
+:root[data-meshspace-theme="light"] .meshspace-appearance-menu {
+  border-color: #dedbe8;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(42,35,68,.14);
+}
+:root[data-meshspace-theme="light"] .meshspace-appearance-label { color: #777286; }
+:root[data-meshspace-theme="light"] .meshspace-appearance-choice { color: #443953; }
+:root[data-meshspace-theme="light"] .meshspace-appearance-choice:hover { background: #f2effa; }
+:root[data-meshspace-theme="light"] .meshspace-appearance-choice[aria-pressed="true"] {
+  border-color: #d4c9f5;
+  background: #eee9fa;
+  color: #382b60;
 }

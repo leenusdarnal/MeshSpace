@@ -260,16 +260,18 @@ test.describe('MeshSpace workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
 
-    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    const themeToggle = page.getByRole('button', { name: 'Choose appearance' });
     await expect(themeToggle).toBeVisible();
     await themeToggle.click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
-    await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+    await expect(themeToggle).toHaveAttribute('title', 'Appearance: Light');
     expect(await page.evaluate(() => localStorage.getItem('meshspace-theme'))).toBe('light');
 
     await page.reload();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
-    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => localStorage.getItem('meshspace-theme'))).toBe('dark');
 
@@ -279,6 +281,67 @@ test.describe('MeshSpace workspace', () => {
     }));
     expect(headerWidth.scrollWidth).toBeLessThanOrEqual(headerWidth.clientWidth);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  });
+
+  test('follows the operating-system appearance until an explicit choice is made', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('./');
+
+    const app = page.locator('.meshspace-app');
+    const documentRoot = page.locator('html');
+    await expect(app).toHaveAttribute('data-theme-preference', 'system');
+    await expect(app).toHaveAttribute('data-theme', 'dark');
+    await expect(documentRoot).toHaveAttribute('data-meshspace-theme', 'dark');
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(app).toHaveAttribute('data-theme', 'light');
+    await expect(documentRoot).toHaveAttribute('data-meshspace-theme', 'light');
+
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    await expect(app).toHaveAttribute('data-theme-preference', 'dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(app).toHaveAttribute('data-theme', 'dark');
+
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Choose appearance' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Choose appearance' })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'System', exact: true }).click();
+    await expect(app).toHaveAttribute('data-theme-preference', 'system');
+    await expect(app).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('applies a saved appearance during the early page setup', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('meshspace-theme', 'light');
+    });
+    await page.goto('./');
+
+    await expect(page.locator('html')).toHaveAttribute('data-meshspace-theme', 'light');
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme-preference', 'light');
+  });
+
+  test('keeps appearance selection usable when browser storage is unavailable', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new Error('Browser storage is unavailable');
+        }
+      });
+    });
+    await page.goto('./');
+
+    const app = page.locator('.meshspace-app');
+    await expect(app).toHaveAttribute('data-theme-preference', 'system');
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
+    await expect(app).toHaveAttribute('data-theme', 'light');
+    await expect(app).toHaveAttribute('data-theme-preference', 'light');
   });
 
   test('keeps preset actions readable in the light theme', async ({ page }) => {
@@ -296,7 +359,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
-    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await page.mouse.move(0, 0);
 
     const download = page.getByRole('link', { name: 'Download GLB' }).first();
@@ -324,7 +388,7 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
 
     const panelStack = page.locator('.meshspace-panel-stack').first();
-    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    const themeToggle = page.getByRole('button', { name: 'Choose appearance' });
     await expect(panelStack).toBeVisible();
     await expect(themeToggle).toBeVisible();
 
@@ -353,7 +417,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
-    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
     const activeModelName = page.getByTestId('active-model-name');
     await expect(activeModelName).toBeVisible();
@@ -481,7 +546,8 @@ test.describe('MeshSpace workspace', () => {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
-    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
 
     await page.getByRole('button', { name: 'Open preset' }).click();
@@ -1630,12 +1696,13 @@ test.describe('MeshSpace workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
 
-    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    const themeToggle = page.getByRole('button', { name: 'Choose appearance' });
     await expect(themeToggle).toBeVisible();
     const themeBounds = await themeToggle.boundingBox();
     expect(themeBounds?.width ?? 0).toBeGreaterThanOrEqual(24);
     expect(themeBounds?.height ?? 0).toBeGreaterThanOrEqual(24);
     await themeToggle.tap();
+    await page.getByRole('button', { name: 'Light', exact: true }).tap();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
 
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });

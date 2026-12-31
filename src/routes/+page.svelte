@@ -107,15 +107,62 @@
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
   let workspacePanel = $state<'explore' | 'library' | 'inspect'>('explore');
+  type AppearancePreference = 'system' | 'dark' | 'light';
+
+  let themePreference = $state<AppearancePreference>('system');
   let theme = $state<'dark' | 'light'>('dark');
+  let systemPrefersLight = $state(false);
+  let appearanceMenuOpen = $state(false);
+  let appearanceControl: HTMLDivElement | undefined;
+  let appearanceButton: HTMLButtonElement | undefined;
+
+  function applyThemePreference() {
+    theme = themePreference === 'system'
+      ? systemPrefersLight ? 'light' : 'dark'
+      : themePreference;
+    document.documentElement.dataset.meshspaceTheme = theme;
+  }
+
+  function setThemePreference(preference: AppearancePreference) {
+    themePreference = preference;
+    try {
+      localStorage.setItem('meshspace-theme', preference);
+    } catch {
+      // The selection remains active for this session when storage is unavailable.
+    }
+    applyThemePreference();
+    appearanceMenuOpen = false;
+    appearanceButton?.focus();
+  }
+
+  function toggleAppearanceMenu() {
+    appearanceMenuOpen = !appearanceMenuOpen;
+  }
 
   onMount(() => {
+    const systemColorScheme = window.matchMedia('(prefers-color-scheme: light)');
+    systemPrefersLight = systemColorScheme.matches;
     try {
       const savedTheme = localStorage.getItem('meshspace-theme');
-      if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
+      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+        themePreference = savedTheme;
+      }
     } catch {
       // Keep the workspace usable when browser storage is unavailable.
     }
+    applyThemePreference();
+
+    const handleSystemColorSchemeChange = (event: MediaQueryListEvent) => {
+      systemPrefersLight = event.matches;
+      if (themePreference === 'system') applyThemePreference();
+    };
+    systemColorScheme.addEventListener('change', handleSystemColorSchemeChange);
+
+    function handleAppearancePointerDown(event: PointerEvent) {
+      if (!appearanceControl?.contains(event.target as Node)) appearanceMenuOpen = false;
+    }
+    document.addEventListener('pointerdown', handleAppearancePointerDown);
+
     void refreshLibrary();
     void refreshPresets();
     let destroyed = false;
@@ -128,6 +175,12 @@
     }
     function handleFullscreenKeydown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      if (appearanceMenuOpen) {
+        event.preventDefault();
+        appearanceMenuOpen = false;
+        appearanceButton?.focus();
+        return;
+      }
       if (fullscreenMode === 'expanded') {
         fullscreenMode = null;
         return;
@@ -351,6 +404,8 @@
       presetFetchController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
+      document.removeEventListener('pointerdown', handleAppearancePointerDown);
+      systemColorScheme.removeEventListener('change', handleSystemColorSchemeChange);
       if (document.fullscreenElement === viewport) {
         void document.exitFullscreen().catch(() => undefined);
       }
@@ -1314,10 +1369,6 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  function toggleTheme() {
-    theme = theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('meshspace-theme', theme); } catch { /* Session-only preference. */ }
-  }
 
   function resetView() {
     if (!activeObject) return;
@@ -1341,9 +1392,27 @@
 
 <svelte:head>
   <title>MeshSpace — 3D model workspace</title>
+  <script is:inline>
+    (() => {
+      let preference = 'system';
+      try {
+        const saved = window.localStorage.getItem('meshspace-theme');
+        if (saved === 'light' || saved === 'dark' || saved === 'system') preference = saved;
+      } catch {
+        // The first paint still follows the operating-system preference.
+      }
+      const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
+      const resolvedTheme = preference === 'system' ? prefersLight ? 'light' : 'dark' : preference;
+      document.documentElement.dataset.meshspaceTheme = resolvedTheme;
+    })();
+  </script>
 </svelte:head>
 
-<div class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]" data-theme={theme}>
+<div
+  class="meshspace-app min-h-screen w-full min-w-0 overflow-x-clip bg-[#101114] text-[#f2f1ed]"
+  data-theme={theme}
+  data-theme-preference={themePreference}
+>
   <a class="meshspace-skip-link" href="#home">Skip to main content</a>
   <header class="meshspace-header flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8">
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
@@ -1353,13 +1422,43 @@
     </a>
     <div class="meshspace-header-actions flex items-center gap-2">
       <OfflineStatus />
-      <button type="button" class="meshspace-theme-toggle" onclick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-        {#if theme === 'dark'}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-        {:else}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+      <div class="meshspace-appearance-control" bind:this={appearanceControl}>
+        <button
+          bind:this={appearanceButton}
+          type="button"
+          class="meshspace-theme-toggle"
+          onclick={toggleAppearanceMenu}
+          aria-label="Choose appearance"
+          aria-expanded={appearanceMenuOpen}
+          aria-controls="meshspace-appearance-menu"
+          title={`Appearance: ${themePreference === 'system' ? 'System' : themePreference === 'light' ? 'Light' : 'Dark'}`}
+        >
+          {#if themePreference === 'system'}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+          {:else if theme === 'light'}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+          {/if}
+        </button>
+        {#if appearanceMenuOpen}
+          <div id="meshspace-appearance-menu" class="meshspace-appearance-menu" role="group" aria-label="Appearance options">
+            <span class="meshspace-appearance-label">Appearance</span>
+            <button type="button" class="meshspace-appearance-choice" aria-pressed={themePreference === 'system'} onclick={() => setThemePreference('system')}>
+              System
+              {#if themePreference === 'system'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{/if}
+            </button>
+            <button type="button" class="meshspace-appearance-choice" aria-pressed={themePreference === 'light'} onclick={() => setThemePreference('light')}>
+              Light
+              {#if themePreference === 'light'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{/if}
+            </button>
+            <button type="button" class="meshspace-appearance-choice" aria-pressed={themePreference === 'dark'} onclick={() => setThemePreference('dark')}>
+              Dark
+              {#if themePreference === 'dark'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{/if}
+            </button>
+          </div>
         {/if}
-      </button>
+      </div>
       <button type="button" aria-label="Import a model" onclick={() => { workspacePanel = 'library'; fileInput.click(); }} disabled={!isReady} class="meshspace-import-button"><span class="meshspace-import-full">Import model</span><span class="meshspace-import-short">Import</span></button>
     </div>
   </header>

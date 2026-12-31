@@ -60,6 +60,8 @@ The empty inspector should explain what action makes it useful and provide a dir
 
 **Observed light-workspace values:** the light theme uses a pale neutral workspace (including `#f4f3f8`), dark ink (including `#242331`), white panel surfaces and restrained lavender selection styling.
 
+The workspace offers **Dark**, **Light** and **System** appearance choices. System is the default for a first visit and follows the operating-system colour preference, including changes made while the workspace remains open. Explicit choices are stored locally in the browser; when storage is unavailable, the selected appearance still applies for the current session. The compact header control opens a small choice panel rather than adding a permanent selector to the header.
+
 The light theme intentionally leaves the 3D studio viewport dark so model lighting and the visual environment remain stable. Preserve that distinction unless the product owner approves a different viewer-theme behavior.
 
 These values are captured from current source; they are not a complete semantic token system. Several components still use utility-class literals and component-specific colour values. Do not invent a second palette or undertake a broad token migration as part of an unrelated feature. When a shared token is genuinely needed, give it a semantic role and consolidate its consumers in a separately reviewable change.
