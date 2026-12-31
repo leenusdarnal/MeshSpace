@@ -722,9 +722,12 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     const openButtons = page.getByRole('button', { name: 'Open preset' });
-    const showMore = page.getByRole('button', { name: 'Show more presets', exact: true });
-    while (await showMore.isVisible()) {
+    await expect(openButtons).toHaveCount(6);
+    for (let visible = 6; visible < presetNames.length; visible += 6) {
+      const showMore = page.getByRole('button', { name: /Show more presets/ });
+      await expect(showMore).toBeVisible();
       await showMore.click();
+      await expect(openButtons).toHaveCount(Math.min(visible + 6, presetNames.length));
     }
     await expect(openButtons).toHaveCount(presetNames.length);
 
