@@ -592,12 +592,37 @@ test.describe('MeshSpace workspace', () => {
 
   test('renders only on demand when idle and animates only while rotation is enabled', async ({ page }) => {
     await page.addInitScript(() => {
-      const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
-      Object.defineProperty(window, '__meshspaceRafCalls', { value: 0, writable: true });
-      window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
-        (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls += 1;
-        return originalRequestAnimationFrame(callback);
-      }) as typeof window.requestAnimationFrame;
+      const state = window as Window & { __meshspaceDrawCalls: number };
+      Object.defineProperty(state, '__meshspaceDrawCalls', { value: 0, writable: true });
+
+      const prototypes = [
+        WebGLRenderingContext.prototype,
+        WebGL2RenderingContext.prototype
+      ];
+      const methods = [
+        'drawArrays',
+        'drawElements',
+        'drawArraysInstanced',
+        'drawElementsInstanced'
+      ] as const;
+
+      for (const prototype of prototypes) {
+        for (const method of methods) {
+          const descriptor = Object.getOwnPropertyDescriptor(prototype, method);
+          if (typeof descriptor?.value !== 'function') continue;
+          const original = descriptor.value as (...args: number[]) => unknown;
+          Object.defineProperty(prototype, method, {
+            ...descriptor,
+            value: function (
+              this: WebGLRenderingContext | WebGL2RenderingContext,
+              ...args: number[]
+            ) {
+              state.__meshspaceDrawCalls += 1;
+              return original.apply(this, args);
+            }
+          });
+        }
+      }
     });
 
     await page.goto('./');
@@ -607,49 +632,35 @@ test.describe('MeshSpace workspace', () => {
 
     await page.waitForTimeout(500);
     const idleStart = await page.evaluate(
-      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );
     await page.waitForTimeout(700);
     const idleEnd = await page.evaluate(
-      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );
-    expect(idleEnd - idleStart).toBeLessThanOrEqual(1);
+    expect(idleEnd - idleStart).toBe(0);
 
     await autoRotate.click();
     await expect(page.getByRole('button', { name: 'Pause rotation', exact: true })).toBeVisible();
     await page.waitForTimeout(250);
     const rotatingEnd = await page.evaluate(
-      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );
     expect(rotatingEnd - idleEnd).toBeGreaterThan(2);
 
     await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
 
-    // Wait for OrbitControls' damping tail to stop before measuring the idle state.
-    await page.waitForFunction(() => {
-      const state = window as Window & {
-        __meshspaceRafCalls: number;
-        __meshspaceLastObservedRafCalls?: number;
-        __meshspaceStableRafPolls?: number;
-      };
-      if (state.__meshspaceLastObservedRafCalls === state.__meshspaceRafCalls) {
-        state.__meshspaceStableRafPolls = (state.__meshspaceStableRafPolls ?? 0) + 1;
-      } else {
-        state.__meshspaceLastObservedRafCalls = state.__meshspaceRafCalls;
-        state.__meshspaceStableRafPolls = 0;
-      }
-      return (state.__meshspaceStableRafPolls ?? 0) >= 4;
-    }, null, { polling: 50, timeout: 4_000 });
-
+    // Allow the bounded post-rotation damping tail to finish before checking idle GPU work.
+    await page.waitForTimeout(2_000);
     const pausedStart = await page.evaluate(
-      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );
     await page.waitForTimeout(500);
     const pausedEnd = await page.evaluate(
-      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+      () => (window as Window & { __meshspaceDrawCalls: number }).__meshspaceDrawCalls
     );
-    expect(pausedEnd - pausedStart).toBeLessThanOrEqual(1);
+    expect(pausedEnd - pausedStart).toBe(0);
   });
 
   test('renders the interactive model and core workspace controls', async ({ page }) => {
