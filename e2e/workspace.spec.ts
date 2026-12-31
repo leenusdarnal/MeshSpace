@@ -668,21 +668,27 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
-  test('keeps the external model-source directory out of the initial panel until requested', async ({ page }) => {
+  test('loads the optional model-source code only when the directory is opened', async ({ page }) => {
+    const scriptRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'script') scriptRequests.push(request.url());
+    });
+
     await page.goto('./');
-    const sourceToggle = page.getByRole('button', { name: /Browse \d+ sources/ });
+    const sourceToggle = page.getByRole('button', { name: 'Browse third-party sources', exact: true });
     await expect(sourceToggle).toBeVisible();
     await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Sketchfab' })).toHaveCount(0);
+    const initialScriptRequests = scriptRequests.length;
 
     await sourceToggle.click();
-    const hideSources = page.getByRole('button', { name: 'Hide sources', exact: true });
-    await expect(hideSources).toHaveAttribute('aria-expanded', 'true');
+    const sourceDirectory = page.locator('#model-source-directory-content');
+    await expect(sourceDirectory).toBeVisible();
     await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sketchfab' })).toBeVisible();
+    await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptRequests);
   });
-
   test('loads every curated Kenney preset without copying it into the private library', async ({ page }) => {
     test.setTimeout(120_000);
     const presetNames = [
