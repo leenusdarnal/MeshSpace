@@ -625,11 +625,17 @@ test.describe('MeshSpace workspace', () => {
 
     await page.getByRole('button', { name: 'Pause rotation', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Auto rotate', exact: true })).toBeVisible();
+
+    // OrbitControls may finish a short damping tail after rotation is paused.
+    await page.waitForTimeout(750);
+    const pausedStart = await page.evaluate(
+      () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
+    );
     await page.waitForTimeout(500);
     const pausedEnd = await page.evaluate(
       () => (window as Window & { __meshspaceRafCalls: number }).__meshspaceRafCalls
     );
-    expect(pausedEnd - rotatingEnd).toBeLessThanOrEqual(2);
+    expect(pausedEnd - pausedStart).toBeLessThanOrEqual(1);
   });
 
   test('renders the interactive model and core workspace controls', async ({ page }) => {
