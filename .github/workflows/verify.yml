@@ -29,6 +29,10 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Temporary Prettier output diagnostic
+        run: |
+          npx prettier --write src/lib/models/dispose.ts
+          cat src/lib/models/dispose.ts
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=moderate
       - name: Install pinned Meshopt test encoder
