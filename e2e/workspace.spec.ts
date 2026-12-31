@@ -168,6 +168,29 @@ test.describe('MeshSpace workspace', () => {
     const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
     await expect(download).toBeVisible();
     await expect(saveOffline).toBeVisible();
+    const downloadStyle = await download.evaluate((element) => {
+      const app = element.closest('.meshspace-app');
+      const sidebar = element.closest('.meshspace-sidebar');
+      return {
+        theme: app?.getAttribute('data-theme'),
+        insideSidebar: Boolean(sidebar),
+        classes: element.getAttribute('class'),
+        color: getComputedStyle(element).color,
+        background: getComputedStyle(element).backgroundColor,
+        opacity: getComputedStyle(element).opacity,
+        ancestors: Array.from((() => {
+          const items: Element[] = [];
+          for (let current: Element | null = element; current; current = current.parentElement) items.push(current);
+          return items.reverse();
+        })()).map((node) => ({
+          tag: node.tagName,
+          classes: typeof node.className === 'string' ? node.className : '',
+          background: getComputedStyle(node).backgroundColor,
+          opacity: getComputedStyle(node).opacity
+        })).filter((node) => node.background !== 'rgba(0, 0, 0, 0)')
+      };
+    });
+    console.log('Light-theme preset action diagnostic:', JSON.stringify(downloadStyle));
     expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
     expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
 
