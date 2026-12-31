@@ -606,7 +606,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
-  test('starts with the lightweight neutral sample and loads preset binaries on demand', async ({ page }) => {
+  test('starts lightweight and loads GLB preset binaries without starting the OBJ/STL worker', async ({ page }) => {
     const modelRequests: string[] = [];
     const workerRequests: string[] = [];
     page.on('request', (request) => {
@@ -626,7 +626,7 @@ test.describe('MeshSpace workspace', () => {
 
     await page.getByRole('button', { name: 'Open preset' }).first().click();
     await expect(page.getByTestId('active-model-name')).toHaveText('Tree Oak', { timeout: 15_000 });
-    await expect.poll(() => workerRequests.length).toBeGreaterThan(0);
+    expect(workerRequests).toHaveLength(0);
     expect(modelRequests).toHaveLength(1);
     expect(modelRequests[0]).toContain('/models/kenney-tree-oak/model.glb');
   });
