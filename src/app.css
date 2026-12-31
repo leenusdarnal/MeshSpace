@@ -194,3 +194,15 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
   background: #e2f3e8;
   color: #1c4d32;
 }
+
+/* Keep supporting copy, search hints and focus states legible on light surfaces. */
+.meshspace-app[data-theme="light"] .meshspace-local-badge small { color: #456d65; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar input[type="search"]::placeholder { color: #6b6679; }
+.meshspace-app[data-theme="light"] .meshspace-footer { color: #6b6679; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#a99bdf\] { color: #65518d; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#cfc4ff\] { color: #625080; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#9bdcb1\] { color: #396b50; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .text-\[\#8f8b99\] { color: #6a6674; }
+.meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #7354a6; }
+.meshspace-app[data-theme="light"] :is(button,input,a):focus-visible { outline-color: #65459d; }
+.meshspace-app[data-theme="light"] .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
