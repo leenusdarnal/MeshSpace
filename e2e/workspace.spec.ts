@@ -856,12 +856,18 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
-  test('captures responsive acceptance evidence at desktop and mobile breakpoints', async ({ page }, testInfo) => {
+  test('captures responsive acceptance evidence at all documented widths', async ({ page }, testInfo) => {
     await page.goto('./');
     const viewport = page.getByRole('region', { name: '3D model viewport and drop target' });
     const widths = [
+      { width: 320, height: 740, label: 'mobile-320' },
+      { width: 360, height: 780, label: 'mobile-360' },
       { width: 390, height: 844, label: 'mobile-390' },
+      { width: 420, height: 900, label: 'mobile-420' },
+      { width: 640, height: 900, label: 'compact-640' },
       { width: 768, height: 900, label: 'tablet-768' },
+      { width: 1024, height: 900, label: 'tablet-1024' },
+      { width: 1280, height: 960, label: 'desktop-1280' },
       { width: 1440, height: 1000, label: 'desktop-1440' },
       { width: 1728, height: 1100, label: 'wide-1728' }
     ];
@@ -882,6 +888,11 @@ test.describe('MeshSpace workspace', () => {
         canvas: document.querySelector('canvas[aria-label^="Interactive 3D model viewport"]')?.getBoundingClientRect().toJSON()
       }));
       expect(dimensions.documentWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewportWidth);
+      const headerWidth = await page.locator('.meshspace-header').evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      }));
+      expect(headerWidth.scrollWidth, `header overflow at ${width}px`).toBeLessThanOrEqual(headerWidth.clientWidth);
       expect(dimensions.canvas).toBeTruthy();
       expect(dimensions.canvas!.width).toBeGreaterThan(0);
       expect(dimensions.canvas!.width).toBeLessThanOrEqual(width);
