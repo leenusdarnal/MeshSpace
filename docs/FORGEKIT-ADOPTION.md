@@ -46,9 +46,9 @@ Inspect before editing, preserve existing changes, scope work, test failure path
 
 **Status:** Adopted.
 
-The local package scripts and hosted `Verify MeshSpace` workflow are mapped. The complete workflow passed on the earlier PR #81 head `1c2bd2632136e7c12c7b3696fb27e8dee0d22969` in run [52836966035](https://github.com/leenusdarnal/MeshSpace/actions/runs/52836966035) on 31 December 2026. Every job step completed successfully, including production dependency audit, changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The responsive screenshots were inspected at 390px, 768px, 1440px and 1728px.
+The local package scripts and hosted `Verify MeshSpace` workflow are mapped. The complete workflow passed on the current PR #81 head `3b021da4ac9b996c87a8ed5e31c174555dbf0f3a` in run [52889724329](https://github.com/leenusdarnal/MeshSpace/actions/runs/52889724329) on 31 December 2026. Every job step completed successfully, including production dependency audit, changed-file formatting, catalog validation, unit/type verification, production preview build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The responsive screenshots were inspected at 390px, 768px, 1440px and 1728px.
 
-The active repository ruleset [Protect main](https://github.com/leenusdarnal/MeshSpace/rules/29378472) was inspected on 31 December 2026. It applies to `refs/heads/main`, blocks deletion and non-fast-forward updates, requires pull requests and the `verify` status check, and allows merge, squash and rebase. It does not require an approving review. The ruleset is now recorded in [Quality gates](QUALITY-GATES.md). The latest documentation evidence update still requires a fresh current-head run.
+The active repository ruleset [Protect main](https://github.com/leenusdarnal/MeshSpace/rules/29378472) was inspected on 31 December 2026. It applies to `refs/heads/main`, blocks deletion and non-fast-forward updates, requires pull requests and the `verify` status check, and allows merge, squash and rebase. It does not require an approving review. The ruleset is recorded in [Quality gates](QUALITY-GATES.md).
 
 ### 6. Security and supply-chain controls
 
