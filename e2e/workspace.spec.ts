@@ -240,6 +240,12 @@ test.describe('MeshSpace workspace', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Switch to light theme' }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    const activeModelName = page.getByTestId('active-model-name');
+    await expect(activeModelName).toBeVisible();
+    await expect(activeModelName).toHaveCSS('color', 'rgb(243, 241, 249)');
+    const activeModelColor = await activeModelName.evaluate((element) => getComputedStyle(element).color);
+    expect(getColorContrastRatio(activeModelColor, 'rgb(23, 26, 37)'), 'model label contrast on viewer gradient start').toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(activeModelColor, 'rgb(16, 19, 28)'), 'model label contrast on viewer gradient end').toBeGreaterThanOrEqual(4.5);
     await openExplorePanel(page);
 
     const search = page.getByRole('searchbox', { name: 'Search preset models' });
