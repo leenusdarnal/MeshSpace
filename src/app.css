@@ -206,3 +206,5 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 .meshspace-app[data-theme="light"] .meshspace-panel-nav button[aria-pressed="true"] { border-color: #7354a6; }
 .meshspace-app[data-theme="light"] :is(button,input,a):focus-visible { outline-color: #65459d; }
 .meshspace-app[data-theme="light"] .meshspace-canvas :is(button,input,a):focus-visible { outline-color: #c4b5fd; }
+
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-preset-meta { color: #6a6674; }
