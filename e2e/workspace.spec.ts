@@ -1012,6 +1012,41 @@ test.describe('MeshSpace workspace', () => {
     expect(widths.header).toBeLessThanOrEqual(widths.headerClient);
   });
 
+  test('supports touch navigation with usable primary hit targets @mobile', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Touch acceptance runs in Pixel 7 mobile emulation.');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    const themeToggle = page.getByRole('button', { name: 'Switch to light theme' });
+    await expect(themeToggle).toBeVisible();
+    const themeBounds = await themeToggle.boundingBox();
+    expect(themeBounds?.width ?? 0).toBeGreaterThanOrEqual(24);
+    expect(themeBounds?.height ?? 0).toBeGreaterThanOrEqual(24);
+    await themeToggle.tap();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+
+    const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
+    for (const [name, heading, pressed] of [
+      ['My models', 'Your models, close at hand.', 'My models'],
+      ['Inspect', 'Model geometry', 'Inspect'],
+      ['Explore', 'Preset models', 'Explore']
+    ] as const) {
+      const control = navigation.getByRole('button', { name, exact: true });
+      const bounds = await control.boundingBox();
+      expect(bounds?.width ?? 0, `${name} touch target width`).toBeGreaterThanOrEqual(24);
+      expect(bounds?.height ?? 0, `${name} touch target height`).toBeGreaterThanOrEqual(24);
+      await control.tap();
+      await expect(control).toHaveAttribute('aria-pressed', 'true');
+      if (name === 'Inspect') {
+        await expect(page.getByRole('region', { name: heading })).toBeVisible();
+      } else {
+        await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      }
+    }
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
