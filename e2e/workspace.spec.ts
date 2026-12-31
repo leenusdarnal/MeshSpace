@@ -74,6 +74,54 @@ async function openInspectPanel(page: import('@playwright/test').Page) {
 async function openExplorePanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
 }
+async function getTextContrastRatio(locator: import('@playwright/test').Locator) {
+  return locator.evaluate((element) => {
+    type Rgba = { r: number; g: number; b: number; a: number };
+    const parseColor = (value: string): Rgba | null => {
+      const channels = value.match(/[\\d.]+/g)?.map(Number);
+      if (!channels || channels.length < 3) return null;
+      return {
+        r: channels[0],
+        g: channels[1],
+        b: channels[2],
+        a: channels[3] ?? 1
+      };
+    };
+    const composite = (foreground: Rgba, background: Rgba): Rgba => ({
+      r: foreground.r * foreground.a + background.r * (1 - foreground.a),
+      g: foreground.g * foreground.a + background.g * (1 - foreground.a),
+      b: foreground.b * foreground.a + background.b * (1 - foreground.a),
+      a: 1
+    });
+    const luminance = (color: Rgba) => {
+      const linear = [color.r, color.g, color.b].map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+
+    let background: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+    const ancestors: Element[] = [];
+    for (let current: Element | null = element; current; current = current.parentElement) {
+      ancestors.push(current);
+    }
+    for (const ancestor of ancestors.reverse()) {
+      const layer = parseColor(getComputedStyle(ancestor).backgroundColor);
+      if (layer && layer.a > 0) background = composite(layer, background);
+    }
+
+    const foreground = parseColor(getComputedStyle(element).color);
+    if (!foreground) throw new Error('Unable to read the action text color.');
+    const foregroundLuminance = luminance(foreground);
+    const backgroundLuminance = luminance(background);
+    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+      (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+  });
+}
+
 test.describe('MeshSpace workspace', () => {
   test('switches appearance and remembers the selected theme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -98,6 +146,35 @@ test.describe('MeshSpace workspace', () => {
     }));
     expect(headerWidth.scrollWidth).toBeLessThanOrEqual(headerWidth.clientWidth);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  });
+
+  test('keeps preset actions readable in the light theme', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
+    await expect(download).toBeVisible();
+    await expect(saveOffline).toBeVisible();
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
+
+    await saveOffline.click();
+    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
+    await expect(removeOffline).toBeVisible();
+    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('renders the interactive model and core workspace controls', async ({ page }) => {
