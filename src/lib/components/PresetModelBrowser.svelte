@@ -40,6 +40,9 @@
     onRemoveOffline: (preset: PresetModel) => void;
   } = $props();
 
+  const INITIAL_PRESET_LIMIT = 6;
+  const PRESET_PAGE_SIZE = 6;
+  let visibleCount = $state(INITIAL_PRESET_LIMIT);
   let filteredPresets = $derived(
     presets.filter((preset) =>
       `${preset.name} ${preset.description} ${preset.category}`
@@ -47,6 +50,12 @@
         .includes(search.trim().toLowerCase())
     )
   );
+  let visiblePresets = $derived(filteredPresets.slice(0, visibleCount));
+
+  function updateSearch(value: string) {
+    visibleCount = INITIAL_PRESET_LIMIT;
+    onSearchChange(value);
+  }
 </script>
 
 <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="preset-models-heading">
@@ -61,7 +70,7 @@
       <span class="sr-only">Search preset models</span>
       <input
         value={search}
-        oninput={(event) => onSearchChange(event.currentTarget.value)}
+        oninput={(event) => updateSearch(event.currentTarget.value)}
         type="search"
         placeholder="Search presets…"
         aria-label="Search preset models"
@@ -89,7 +98,7 @@
     <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]">No presets match “{search}”. Try another search.</p>
   {:else}
     <ul class="mt-4 space-y-2">
-      {#each filteredPresets as preset (preset.id)}
+      {#each visiblePresets as preset (preset.id)}
         <li class="rounded-xl border border-white/[.07] bg-white/[.025] p-3">
           <div class="flex items-start gap-3">
             {#if preset.previewUrl}
@@ -118,6 +127,17 @@
         </li>
       {/each}
     </ul>
+    {#if visiblePresets.length < filteredPresets.length}
+      <div class="mt-3 flex justify-center">
+        <button
+          type="button"
+          class="min-h-10 rounded-lg border border-white/10 px-4 text-xs font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+          onclick={() => (visibleCount = Math.min(visibleCount + PRESET_PAGE_SIZE, filteredPresets.length))}
+        >
+          Show more presets <span class="ml-1 text-[#aaa6b7]">({filteredPresets.length - visiblePresets.length} remaining)</span>
+        </button>
+      </div>
+    {/if}
   {/if}
   {#if activePreset}
     <div class="mt-4 border-t border-white/[.07] pt-3" aria-label="Selected preset attribution">
