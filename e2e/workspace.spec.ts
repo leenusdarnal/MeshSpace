@@ -91,6 +91,28 @@ test.describe('MeshSpace workspace', () => {
     await expect(main).toBeFocused();
   });
 
+  test('keeps the skip link visible and in-bounds on a narrow viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('./');
+
+    const skipLink = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skipLink).toHaveAttribute('href', '#home');
+    await page.keyboard.press('Tab');
+    await expect(skipLink).toBeFocused();
+    await expect(skipLink).toBeVisible();
+
+    const bounds = await skipLink.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width };
+    });
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(320);
+    expect(bounds.width).toBeGreaterThan(0);
+
+    await skipLink.press('Enter');
+    await expect(page.locator('main#home')).toBeFocused();
+  });
+
   test('switches appearance and remembers the selected theme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
