@@ -14,6 +14,7 @@
   import type * as THREE from 'three';
   import type { OrbitControls as OrbitControlsType } from 'three/addons/controls/OrbitControls.js';
   import type { ModelStats } from '../lib/models/inspect';
+  import { disposeThreeObject } from '../lib/models/dispose';
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { loadPresetCatalog, type PresetModel } from '../lib/models/presets';
@@ -35,7 +36,6 @@
   let scene: THREE.Scene;
   let camera: THREE.OrthographicCamera;
   let controls: OrbitControlsType;
-  let disposeModelFn: typeof import('../lib/models/import').disposeModel | undefined;
   let modelImporterPromise: Promise<typeof import('../lib/models/import')> | undefined;
   let starterDesignModulesPromise: Promise<void> | undefined;
   let starterDesignLoading = $state(false);
@@ -247,12 +247,12 @@
           renderer?.domElement.remove();
           if (activeObject) {
             scene.remove(activeObject);
-            disposeModelFn?.(activeObject);
+            disposeThreeObject(activeObject, threeRuntime!);
             activeObject = undefined;
           }
           if (cadAnnotations) {
             scene.remove(cadAnnotations);
-            disposeModelFn?.(cadAnnotations);
+            disposeThreeObject(cadAnnotations, threeRuntime!);
             cadAnnotations = undefined;
           }
           environmentTexture?.dispose();
@@ -405,11 +405,11 @@
     controls.enabled = true;
     if (activeObject) {
       scene.remove(activeObject);
-      disposeModelFn?.(activeObject);
+      disposeThreeObject(activeObject, threeRuntime!);
     }
     if (cadAnnotations) {
       scene.remove(cadAnnotations);
-      disposeModelFn?.(cadAnnotations);
+      disposeThreeObject(cadAnnotations, threeRuntime!);
     }
 
     const geometry = new threeRuntime.IcosahedronGeometry(22, 1);
@@ -476,12 +476,12 @@
     controls.enabled = true;
     if (activeObject) {
       scene.remove(activeObject);
-      disposeModelFn?.(activeObject);
+      disposeThreeObject(activeObject, threeRuntime!);
       activeObject = undefined;
     }
     if (cadAnnotations) {
       scene.remove(cadAnnotations);
-      disposeModelFn?.(cadAnnotations);
+      disposeThreeObject(cadAnnotations, threeRuntime!);
       cadAnnotations = undefined;
     }
 
@@ -730,7 +730,7 @@
   function clearMeasurement() {
     if (measurementGroup) {
       scene?.remove(measurementGroup);
-      disposeModelFn?.(measurementGroup);
+      disposeThreeObject(measurementGroup, threeRuntime!);
       measurementGroup = undefined;
     }
     measurementPoints = [];
@@ -822,7 +822,7 @@
       sectionMaterialState.clear();
       if (sectionPlaneHelper) {
         scene.remove(sectionPlaneHelper);
-        disposeModelFn?.(sectionPlaneHelper);
+        disposeThreeObject(sectionPlaneHelper, threeRuntime!);
         sectionPlaneHelper = undefined;
       }
       sectionEnabled = false;
@@ -858,7 +858,6 @@
     if (!modelImporterPromise) {
       modelImporterPromise = import('../lib/models/import')
         .then((module) => {
-          disposeModelFn = module.disposeModel;
           return module;
         })
         .catch((cause) => {
@@ -933,7 +932,7 @@
       });
 
       if (workspaceDestroyed || controller.signal.aborted || importId !== importSequence) {
-        importModule.disposeModel(object);
+        disposeThreeObject(object, threeRuntime!);
         return;
       }
 
@@ -952,7 +951,7 @@
         modelStats = nextStats;
       } catch (cause) {
         scene.remove(object);
-        importModule.disposeModel(object);
+        disposeThreeObject(object, threeRuntime!);
         if (previousObject) frameObject(previousObject);
         modelParts = previousParts;
         modelPartObjects.clear();
@@ -964,7 +963,7 @@
       if (previousObject) {
         scene.remove(previousObject);
         try {
-          importModule.disposeModel(previousObject);
+          disposeThreeObject(previousObject, threeRuntime!);
         } catch {
           notice = 'New model opened, but the previous model resources could not all be released.';
         }
@@ -974,7 +973,7 @@
       setSectionEnabled(false);
       if (cadAnnotations) {
         scene.remove(cadAnnotations);
-        importModule.disposeModel(cadAnnotations);
+        disposeThreeObject(cadAnnotations, threeRuntime!);
       }
       cadAnnotations = undefined;
       bangleWireframe = undefined;
