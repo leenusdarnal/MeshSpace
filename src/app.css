@@ -211,3 +211,19 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
 /* Preserve a clear disabled signal on action buttons across utility variants. */
 .meshspace-app button.preset-action-secondary:disabled,
 .meshspace-app button.preset-action-remove:disabled { opacity: .5; }
+
+/* Keep the empty inspector's copy and action legible on its light surface. */
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector {
+  border-color: #7354a6;
+  background: #f8f6ff;
+}
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector .meshspace-empty-eyebrow {
+  color: #65518d;
+}
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector h2 { color: #302a43; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector p:not(.meshspace-empty-eyebrow) { color: #716b80; }
+.meshspace-app[data-theme="light"] .meshspace-empty-inspector button {
+  border-color: #7354a6;
+  background: #ded5fb;
+  color: #382b60;
+}
