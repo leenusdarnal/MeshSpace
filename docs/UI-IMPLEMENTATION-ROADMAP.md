@@ -32,7 +32,9 @@ This document turns the approved direction in [UI-REDESIGN.md](UI-REDESIGN.md) i
 - First visit does not flash an incorrect theme unnecessarily.
 - Both themes pass contrast and keyboard-focus review.
 - Theme selection does not cause horizontal overflow at 320, 360 and 390px.
-- E2E tests cover switching, persistence, system mode and storage failure.
+- E2E tests cover switching, persistence, system mode, early saved-theme initialization, menu keyboard dismissal and storage failure.
+
+**Implementation state:** the Dark / Light / System interaction and OS preference handling are being implemented as a focused appearance-system change. Keep this work in progress until its current-head workflow and rendered-state review pass.
 
 ### UI-2 — Preset catalogue redesign
 
