@@ -1248,7 +1248,7 @@
     <a href="#home" class="flex items-center gap-3 no-underline text-inherit" aria-label="MeshSpace home">
       <span class="meshspace-brand-icon grid size-9 place-items-center rounded-xl bg-[#b6a4ff] text-[#17151f]"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10"/></svg></span>
       <span class="meshspace-brand-word text-[17px] font-semibold tracking-[-0.04em]">meshspace</span>
-      <span class="hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
+      <span class="meshspace-studio-badge hidden rounded-full border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[.14em] text-[#aaa6b7] sm:inline">Studio</span>
     </a>
     <div class="meshspace-header-actions flex items-center gap-2">
       <OfflineStatus />
