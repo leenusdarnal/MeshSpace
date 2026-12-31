@@ -227,3 +227,10 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
   background: #ded5fb;
   color: #382b60;
 }
+
+/* Keep the compact Studio label distinct on the light header. */
+.meshspace-app[data-theme="light"] .meshspace-studio-badge {
+  border-color: #8c849e;
+  background: #f7f6fa;
+  color: #696579;
+}
