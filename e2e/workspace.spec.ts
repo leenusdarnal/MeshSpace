@@ -608,9 +608,13 @@ test.describe('MeshSpace workspace', () => {
 
   test('starts with the lightweight neutral sample and loads preset binaries on demand', async ({ page }) => {
     const modelRequests: string[] = [];
+    const workerRequests: string[] = [];
     page.on('request', (request) => {
       if (/\/models\/[^/]+\/model\.glb(?:$|\?)/.test(request.url())) {
         modelRequests.push(request.url());
+      }
+      if (request.url().includes('model-import.worker')) {
+        workerRequests.push(request.url());
       }
     });
 
@@ -618,9 +622,11 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
     expect(modelRequests).toHaveLength(0);
+    expect(workerRequests).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Open preset' }).first().click();
     await expect(page.getByTestId('active-model-name')).toHaveText('Tree Oak', { timeout: 15_000 });
+    await expect.poll(() => workerRequests.length).toBeGreaterThan(0);
     expect(modelRequests).toHaveLength(1);
     expect(modelRequests[0]).toContain('/models/kenney-tree-oak/model.glb');
   });
@@ -1057,6 +1063,21 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Remove offline' }).click();
     await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
     await context.setOffline(false);
+  });
+
+  test('loads optional bangle geometry only after a design is selected', async ({ page }) => {
+    const scriptRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'script') scriptRequests.push(request.url());
+    });
+
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    const initialScriptCount = scriptRequests.length;
+
+    await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Wrapped Gold Bangle');
+    await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptCount);
   });
 
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
