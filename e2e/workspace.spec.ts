@@ -858,6 +858,56 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('keeps preset actions readable and touch-sized across responsive card widths', async ({ page }, testInfo) => {
+    await page.goto('./');
+
+    const presetSection = page.locator('section[aria-labelledby="preset-models-heading"]');
+    await expect(presetSection.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+    const firstCard = presetSection.locator('li').first();
+    const actions = firstCard.locator('.preset-card-actions');
+    const open = actions.getByRole('button', { name: 'Open preset' });
+    const download = actions.getByRole('link', { name: 'Download GLB' });
+    const offline = actions.getByRole('button', { name: 'Save offline' });
+
+    for (const width of [320, 360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expect(open).toBeVisible();
+      await expect(download).toBeVisible();
+      await expect(offline).toBeVisible();
+
+      const bounds = await Promise.all([open.boundingBox(), download.boundingBox(), offline.boundingBox()]);
+      expect(bounds.every(Boolean)).toBe(true);
+
+      const metrics = await actions.locator(':scope > *').evaluateAll((elements) =>
+        elements.map((element) => {
+          const node = element as HTMLElement;
+          const rect = node.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+            clientWidth: node.clientWidth,
+            scrollWidth: node.scrollWidth,
+            whiteSpace: getComputedStyle(node).whiteSpace
+          };
+        })
+      );
+      expect(metrics).toHaveLength(3);
+      expect(metrics.every((item) => item.height >= 44)).toBe(true);
+      expect(metrics.every((item) => item.whiteSpace === 'nowrap')).toBe(true);
+      expect(metrics.every((item) => item.scrollWidth <= item.clientWidth + 1)).toBe(true);
+      expect(bounds[0]!.width).toBeGreaterThan(bounds[1]!.width * 1.8);
+      expect(Math.abs(bounds[1]!.width - bounds[2]!.width)).toBeLessThanOrEqual(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+      if ([320, 768, 1024, 1440].includes(width)) {
+        await page.screenshot({
+          path: testInfo.outputPath(`responsive-preset-actions-${width}.png`),
+          animations: 'disabled'
+        });
+      }
+    }
+  });
+
   test('loads the optional model-source code only when the directory is opened', async ({ page }) => {
     const scriptRequests: string[] = [];
     page.on('request', (request) => {
