@@ -1441,8 +1441,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
           {/if}
         </button>
-        {#if appearanceMenuOpen}
-          <div id="meshspace-appearance-menu" class="meshspace-appearance-menu" role="group" aria-label="Appearance options">
+        <div
+          id="meshspace-appearance-menu"
+          class="meshspace-appearance-menu"
+          role="group"
+          aria-label="Appearance options"
+          hidden={!appearanceMenuOpen}
+        >
             <span class="meshspace-appearance-label">Appearance</span>
             <button type="button" class="meshspace-appearance-choice" aria-pressed={themePreference === 'system'} onclick={() => setThemePreference('system')}>
               System
@@ -1456,8 +1461,7 @@
               Dark
               {#if themePreference === 'dark'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{/if}
             </button>
-          </div>
-        {/if}
+        </div>
       </div>
       <button type="button" aria-label="Import a model" onclick={() => { workspacePanel = 'library'; fileInput.click(); }} disabled={!isReady} class="meshspace-import-button"><span class="meshspace-import-full">Import model</span><span class="meshspace-import-short">Import</span></button>
     </div>

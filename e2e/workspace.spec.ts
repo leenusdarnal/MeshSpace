@@ -303,12 +303,22 @@ test.describe('MeshSpace workspace', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(app).toHaveAttribute('data-theme', 'dark');
 
-    await page.getByRole('button', { name: 'Choose appearance' }).click();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Choose appearance' })).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('button', { name: 'Choose appearance' })).toBeFocused();
+    const appearanceButton = page.getByRole('button', { name: 'Choose appearance' });
+    await appearanceButton.click();
+    const appearanceOptions = page.getByRole('group', { name: 'Appearance options' });
+    await expect(appearanceOptions).toBeVisible();
+    const appearanceAxe = await new AxeBuilder({ page }).include('.meshspace-appearance-control').analyze();
+    expect(appearanceAxe.violations).toEqual([]);
 
-    await page.getByRole('button', { name: 'Choose appearance' }).click();
+    await page.keyboard.press('Escape');
+    await expect(appearanceButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(appearanceButton).toBeFocused();
+
+    await appearanceButton.click();
+    await page.getByRole('heading', { level: 1, name: '3D model viewer' }).click();
+    await expect(appearanceButton).toHaveAttribute('aria-expanded', 'false');
+
+    await appearanceButton.click();
     await page.getByRole('button', { name: 'System', exact: true }).click();
     await expect(app).toHaveAttribute('data-theme-preference', 'system');
     await expect(app).toHaveAttribute('data-theme', 'light');

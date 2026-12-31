@@ -125,6 +125,7 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
 .meshspace-app { color-scheme: dark; }
 .meshspace-header-actions { flex: 0 0 auto; }
 .meshspace-appearance-control { position: relative; flex: 0 0 auto; }
+.meshspace-appearance-menu[hidden] { display: none; }
 .meshspace-appearance-menu {
   position: absolute;
   top: calc(100% + .5rem);
