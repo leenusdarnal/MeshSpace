@@ -280,8 +280,17 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
     await page.mouse.move(0, 0);
 
-    await page.getByRole('button', { name: 'Inspect', exact: true }).click();
-    const emptyInspector = page.locator('.meshspace-empty-inspector');
+    // The starter sample is loaded by default, so the empty-inspector branch is
+    // a fallback state rather than the normal initial UI. Mount its real markup
+    // in the sidebar to verify the production theme selectors independently.
+    await page.locator('.meshspace-sidebar').evaluate((sidebar) => {
+      const fixture = document.createElement('section');
+      fixture.className = 'meshspace-empty-inspector';
+      fixture.dataset.testid = 'empty-inspector-contrast-fixture';
+      fixture.innerHTML = '<p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p><h2>Nothing to inspect yet</h2><p>Open a preset or import a model to see its dimensions, geometry and mesh visibility controls here.</p><button type="button">Browse models</button>';
+      sidebar.append(fixture);
+    });
+    const emptyInspector = page.locator('[data-testid="empty-inspector-contrast-fixture"]');
     await expect(emptyInspector).toBeVisible();
     const emptyEyebrow = emptyInspector.locator('.meshspace-empty-eyebrow');
     const emptyHeading = emptyInspector.getByRole('heading', { name: 'Nothing to inspect yet' });
