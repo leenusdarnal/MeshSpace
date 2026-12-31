@@ -125,17 +125,31 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
   });
 
-  test('switches between Explore, My models and Inspect panels', async ({ page }) => {
+  test('switches workspace panels with pointer and keyboard input', async ({ page }) => {
     await page.goto('./');
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
     await expect(navigation.getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    await navigation.getByRole('button', { name: 'My models' }).click();
-    await expect(navigation.getByRole('button', { name: 'My models' })).toHaveAttribute('aria-pressed', 'true');
+
+    const myModels = navigation.getByRole('button', { name: 'My models' });
+    await myModels.focus();
+    await expect(myModels).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(myModels).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
-    await navigation.getByRole('button', { name: 'Inspect' }).click();
-    await expect(navigation.getByRole('button', { name: 'Inspect' })).toHaveAttribute('aria-pressed', 'true');
+
+    const inspect = navigation.getByRole('button', { name: 'Inspect' });
+    await inspect.focus();
+    await expect(inspect).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(inspect).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
+
+    const explore = navigation.getByRole('button', { name: 'Explore' });
+    await explore.focus();
+    await page.keyboard.press('Enter');
+    await expect(explore).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
   });
 
   test('shows the curated public catalog separately from private uploads', async ({ page }) => {
