@@ -213,10 +213,11 @@ test.describe('MeshSpace workspace', () => {
     expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
 
     await saveOffline.click();
-    await expect(saveOffline).toBeDisabled();
-    await expect(saveOffline).toHaveText('Saving…');
+    const savingOffline = page.getByRole('button', { name: 'Saving…' }).first();
+    await expect(savingOffline).toBeDisabled();
+    await expect(savingOffline).toHaveText('Saving…');
     expect(
-      await saveOffline.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))
+      await savingOffline.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))
     ).toBe(0.5);
 
     const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
