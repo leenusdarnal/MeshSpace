@@ -143,3 +143,18 @@ The desktop keyboard pass found a visible purple focus outline, a logical order 
 **Responsive screenshot evidence:** the passing [Verify MeshSpace run #322](https://github.com/leenusdarnal/MeshSpace/actions/runs/52836966035) and the later [run #334](https://github.com/leenusdarnal/MeshSpace/actions/runs/52905212147) uploaded responsive acceptance screenshots. The inspected set covers 390px (phone), 768px (tablet), 1440px (desktop) and 1728px (wide desktop); no obvious clipping or horizontal overflow was observed at those rendered widths. The 390px capture showed the camera and CAD controls stacked in two compact rows; the 768px capture preserved the viewer-first hierarchy with tool groups separated across the canvas. Additional automation and screenshots at every documented width (320, 360, 390, 420, 640, 768, 1024, 1280 and 1440 CSS pixels), plus the supplementary 1728px wide-screen capture, passed in [PR #84 run #339](https://github.com/leenusdarnal/MeshSpace/actions/runs/52906741753). The 11-image artifact was inspected with no visible viewport/header clipping. The evidence comes from the repository's Playwright acceptance suite.
 
 **Still not verified:** physical-device touch behavior, full assistive-technology/screen-reader behavior, manual keyboard traversal across every state and dialog, measured contrast across all controls and themes, browser zoom/enlarged text, and Lighthouse scores. The automated panel-keyboard check is not a substitute for those manual reviews. The follow-up browser session was read-only and did not create test records. Automated desktop/mobile/accessibility browser tests passed in run #322; automated results do not certify complete accessibility or real-device behavior.
+
+## Implementation update — 31 December 2026
+
+The following changes have since been merged into `main`:
+
+- PR [#80](https://github.com/leenusdarnal/MeshSpace/pull/80): skip-to-main navigation with a 320px focus/bounds regression.
+- PR [#81](https://github.com/leenusdarnal/MeshSpace/pull/81): keyboard Enter/Space activation coverage for the three workspace panel tabs and the ForgeKit engineering baseline.
+- PR [#82](https://github.com/leenusdarnal/MeshSpace/pull/82): preset action, supporting-copy, empty Inspect, Studio badge, viewer-label, disabled-state and reduced-motion contrast/behavior regressions.
+- PR [#84](https://github.com/leenusdarnal/MeshSpace/pull/84): responsive acceptance at 320, 360, 390, 420, 640, 768, 1024, 1280, 1440 and 1728 CSS-pixel widths, including a long imported filename.
+- PR [#86](https://github.com/leenusdarnal/MeshSpace/pull/86): Pixel 7 touch-emulation coverage for panel navigation, theme toggle and the Top camera preset.
+- PR [#87](https://github.com/leenusdarnal/MeshSpace/pull/87): measured light-theme contrast for Personal Library and Model Browser content, both bulk actions, mesh search placeholder and boundaries.
+
+PR #87's current-head [run #373](https://github.com/leenusdarnal/MeshSpace/actions/runs/52935621712) passed all 17 workflow steps, with 38 browser tests passed. The test asserts at least 4.5:1 for text and placeholder and at least 3:1 for relevant control boundaries. PR #86's current-head [run #366](https://github.com/leenusdarnal/MeshSpace/actions/runs/52916833326) passed all 17 workflow steps, with 37 browser tests passed and one skipped.
+
+These automated results do not change the manual verification status above: physical-device testing, full screen-reader/assistive-technology review, exhaustive keyboard traversal, browser zoom/enlarged text, and a completed reproducible Lighthouse score remain outstanding. Actual discovery of the root `AGENTS.md` by the active host is also not independently observable from the GitHub workflow.
