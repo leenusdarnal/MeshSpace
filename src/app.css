@@ -238,3 +238,13 @@ button:focus-visible,input:focus-visible { outline: 2px solid var(--ms-accent); 
   background: #f7f6fa;
   color: #696579;
 }
+
+/* Keep saved-library and model-browser metadata readable on light sidebar cards. */
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-name,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-model-name,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-bulk-action,
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-inspector-part-name { color: #443953; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-loaded { color: #24583b; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove { color: #625b70; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-remove:hover { color: #8a2838; }
+.meshspace-app[data-theme="light"] .meshspace-sidebar .meshspace-library-file-row { background: #f7f6fa; }
