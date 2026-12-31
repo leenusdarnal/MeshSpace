@@ -27,3 +27,11 @@ Before changing a path, dependency, workflow or behavior with a relevant entry, 
 ## Maintenance
 
 Add a lesson only when the trigger and cause are supported by evidence. Keep it actionable and concise. Record the preventive change and its verification; do not use this file as a chronological log of every transient CI run.
+
+## Model Browser search boundary cascade — 31 December 2026
+
+- **Trigger:** PR #87, library/Inspector contrast follow-up.
+- **Observed failure:** the rendered Model Browser search field boundary measured 1.27:1 against its dark input surface, despite a component-scoped border declaration. The utility-class border color won the cascade.
+- **Correction:** made the scoped search border declaration explicit with `!important`; retained the >=3:1 rendered boundary assertion and >=4.5:1 placeholder assertion.
+- **Verification:** current head `9a99bbb96268b31b16c0442ed3529bf234d19116` passed [Verify MeshSpace run #373](https://github.com/leenusdarnal/MeshSpace/actions/runs/52935621712), all 17 workflow steps and 38 browser tests.
+- **Quality-gate treatment:** no assertion threshold or CI check was weakened.
