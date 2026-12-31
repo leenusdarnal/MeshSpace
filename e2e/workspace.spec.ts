@@ -74,6 +74,24 @@ async function openInspectPanel(page: import('@playwright/test').Page) {
 async function openExplorePanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
 }
+function getColorContrastRatio(foreground: string, background: string) {
+  const luminance = (value: string) => {
+    const channels = value.match(/[\d.]+/g)?.map(Number);
+    if (!channels || channels.length < 3) throw new Error(`Unable to parse CSS color: ${value}`);
+    const linear = channels.slice(0, 3).map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045
+        ? normalized / 12.92
+        : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  const foregroundLuminance = luminance(foreground);
+  const backgroundLuminance = luminance(background);
+  return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+    (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+}
+
 async function getTextContrastRatio(locator: import('@playwright/test').Locator) {
   return locator.evaluate((element) => {
     type Rgba = { r: number; g: number; b: number; a: number };
@@ -184,6 +202,79 @@ test.describe('MeshSpace workspace', () => {
     await expect(removeOffline).toHaveCSS('color', 'rgb(36, 88, 59)');
     await expect(removeOffline).toHaveCSS('background-color', 'rgb(239, 248, 242)');
     expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('keeps supporting light-theme copy and focus states readable', async ({ page }) => {
+    const glb = createTriangleGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
+    await openExplorePanel(page);
+
+    const search = page.getByRole('searchbox', { name: 'Search preset models' });
+    await expect(search).toBeVisible();
+    const placeholder = await search.evaluate((element) => ({
+      color: getComputedStyle(element, '::placeholder').color,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(placeholder.color, placeholder.background)).toBeGreaterThanOrEqual(4.5);
+
+    const badgeNote = page.locator('.meshspace-local-badge small');
+    const footerCopy = page.locator('.meshspace-footer span').nth(1);
+    const catalogueEyebrow = page.locator('.meshspace-sidebar p').filter({ hasText: 'Public catalogue' }).first();
+    const categoryMetadata = page.locator('.meshspace-sidebar li p').last();
+    await expect(badgeNote).toBeVisible();
+    await expect(footerCopy).toBeVisible();
+    await expect(catalogueEyebrow).toBeVisible();
+    await expect(categoryMetadata).toBeVisible();
+    for (const copy of [badgeNote, footerCopy, catalogueEyebrow, categoryMetadata]) {
+      expect(await getTextContrastRatio(copy)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const selectedTab = page.getByRole('button', { name: 'Explore', exact: true });
+    await expect(selectedTab).toHaveAttribute('aria-pressed', 'true');
+    const selectedBoundary = await selectedTab.evaluate((element) => ({
+      border: getComputedStyle(element).borderTopColor,
+      selectedBackground: getComputedStyle(element).backgroundColor,
+      parentBackground: getComputedStyle(element.parentElement as HTMLElement).backgroundColor
+    }));
+    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.selectedBackground)).toBeGreaterThanOrEqual(3);
+    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.parentBackground)).toBeGreaterThanOrEqual(3);
+
+    await search.focus();
+    const focusColors = await search.evaluate((element) => ({
+      outline: getComputedStyle(element).outlineColor,
+      background: getComputedStyle(element).backgroundColor
+    }));
+    expect(getColorContrastRatio(focusColors.outline, focusColors.background)).toBeGreaterThanOrEqual(3);
+
+    const download = page.getByRole('link', { name: 'Download GLB' }).first();
+    await download.hover();
+    await expect(download).toHaveCSS('color', 'rgb(48, 36, 71)');
+    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(0, 0);
+
+    await page.getByRole('button', { name: 'Open preset' }).first().click();
+    const sourceLink = page.getByRole('link', { name: 'View original source' });
+    await expect(sourceLink).toBeVisible();
+    expect(await getTextContrastRatio(sourceLink)).toBeGreaterThanOrEqual(4.5);
+
+    await page.getByRole('button', { name: 'Save offline' }).first().click();
+    const offlineStatus = page.getByText('Saved on this device for offline viewing', { exact: true });
+    await expect(offlineStatus).toBeVisible();
+    expect(await getTextContrastRatio(offlineStatus)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('keeps preset actions readable in dark mode and reviews the disabled save state', async ({ page }) => {
