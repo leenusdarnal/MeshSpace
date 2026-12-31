@@ -45,6 +45,41 @@ function createTriangleGlb(generator = 'MeshSpace preset test'): Buffer {
   return glb;
 }
 
+function createMultiMeshGlb(meshCount = 7): Buffer {
+  const single = createTriangleGlb('MeshSpace multi-part inspector fixture');
+  const jsonLength = single.readUInt32LE(12);
+  const json = JSON.parse(single.subarray(20, 20 + jsonLength).toString().trim()) as {
+    nodes: Array<Record<string, unknown>>;
+    scenes: Array<{ nodes: number[] }>;
+  };
+  json.nodes = Array.from({ length: meshCount }, (_, index) => ({
+    name: `Mesh part ${index + 1}`,
+    mesh: 0,
+    translation: [index * 1.5, 0, 0]
+  }));
+  json.scenes = [{ nodes: json.nodes.map((_, index) => index) }];
+  const binaryHeader = 20 + jsonLength;
+  const binaryLength = single.readUInt32LE(binaryHeader);
+  const binary = single.subarray(binaryHeader + 8, binaryHeader + 8 + binaryLength);
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const paddedJsonLength = Math.ceil(jsonBytes.length / 4) * 4;
+  const jsonChunk = Buffer.alloc(paddedJsonLength, 0x20);
+  jsonBytes.copy(jsonChunk);
+  const totalLength = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const glb = Buffer.alloc(totalLength);
+  glb.writeUInt32LE(0x46546c67, 0);
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(totalLength, 8);
+  glb.writeUInt32LE(jsonChunk.length, 12);
+  glb.writeUInt32LE(0x4e4f534a, 16);
+  jsonChunk.copy(glb, 20);
+  const outputBinaryHeader = 20 + jsonChunk.length;
+  glb.writeUInt32LE(binary.length, outputBinaryHeader);
+  glb.writeUInt32LE(0x004e4942, outputBinaryHeader + 4);
+  binary.copy(glb, outputBinaryHeader + 8);
+  return glb;
+}
+
 function presetManifest(byteSize: number) {
   return {
     schemaVersion: 1,
@@ -432,7 +467,7 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('keeps Personal Library and Model Browser text readable in light theme', async ({ page }) => {
-    const glb = createTriangleGlb();
+    const glb = createMultiMeshGlb();
     await page.route('**/models/catalog.json', (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -449,6 +484,8 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Switch to light theme' }).click();
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
 
+    await page.getByRole('button', { name: 'Open preset' }).click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();
@@ -569,13 +606,23 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
-  test('opens the oval diamond and matching stack ring as the default model', async ({ page }) => {
+  test('starts with the lightweight neutral sample and loads preset binaries on demand', async ({ page }) => {
+    const modelRequests: string[] = [];
+    page.on('request', (request) => {
+      if (/\/models\/[^/]+\/model\.glb(?:$|\?)/.test(request.url())) {
+        modelRequests.push(request.url());
+      }
+    });
+
     await page.goto('./');
-    await expect(page.getByTestId('active-model-name')).toHaveText(
-      'Oval Diamond & Matching Stack Ring',
-      { timeout: 20_000 }
-    );
+    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
+    expect(modelRequests).toHaveLength(0);
+
+    await page.getByRole('button', { name: 'Open preset' }).first().click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Tree Oak', { timeout: 15_000 });
+    expect(modelRequests).toHaveLength(1);
+    expect(modelRequests[0]).toContain('/models/kenney-tree-oak/model.glb');
   });
 
   test('switches workspace panels with pointer and keyboard input', async ({ page }) => {
@@ -605,19 +652,43 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
   });
 
-  test('shows the curated public catalog separately from private uploads', async ({ page }) => {
+  test('shows a concise preset list separately from the private library', async ({ page }) => {
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tree Oak' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Wheelchair' })).toBeVisible();
-    await expect(page.getByText('The public catalogue is ready for its first models.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Open Camping Tent' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Show more presets' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show more presets' }).click();
+    await expect(page.getByText('12 of 32 shown', { exact: true })).toBeVisible();
+
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
   });
 
+  test('loads the optional model-source code only when the directory is opened', async ({ page }) => {
+    const scriptRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'script') scriptRequests.push(request.url());
+    });
+
+    await page.goto('./');
+    const sourceToggle = page.getByRole('button', { name: 'Browse third-party sources', exact: true });
+    await expect(sourceToggle).toBeVisible();
+    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toHaveCount(0);
+    const initialScriptRequests = scriptRequests.length;
+
+    await sourceToggle.click();
+    const sourceDirectory = page.locator('#model-source-directory-content');
+    await expect(sourceDirectory).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toBeVisible();
+    await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptRequests);
+  });
   test('loads every curated Kenney preset without copying it into the private library', async ({ page }) => {
     test.setTimeout(120_000);
     const presetNames = [
@@ -657,6 +728,13 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     const openButtons = page.getByRole('button', { name: 'Open preset' });
+    await expect(openButtons).toHaveCount(6);
+    for (let visible = 6; visible < presetNames.length; visible += 6) {
+      const showMore = page.getByRole('button', { name: /Show more presets/ });
+      await expect(showMore).toBeVisible();
+      await showMore.click();
+      await expect(openButtons).toHaveCount(Math.min(visible + 6, presetNames.length));
+    }
     await expect(openButtons).toHaveCount(presetNames.length);
 
     for (const [index, name] of presetNames.entries()) {
@@ -777,7 +855,20 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('inspects model geometry and controls mesh visibility', async ({ page }) => {
+    const glb = createMultiMeshGlb();
+    await page.route('**/models/catalog.json', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(presetManifest(glb.byteLength))
+    }));
+    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: glb
+    }));
     await page.goto('./');
+    await page.getByRole('button', { name: 'Open preset' }).click();
+    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
 
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
@@ -1472,7 +1563,7 @@ test.describe('MeshSpace workspace', () => {
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -1488,7 +1579,7 @@ test.describe('MeshSpace workspace', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
-    await expect(page.getByText('32 presets', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
 
     await expect(page).toHaveTitle(/MeshSpace/);
     await expect(page.getByTestId('active-model-name')).toBeVisible();

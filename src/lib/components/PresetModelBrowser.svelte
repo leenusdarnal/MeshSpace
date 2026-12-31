@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PresetModel } from '../models/presets';
-  import ModelSourceBrowser from './ModelSourceBrowser.svelte';
+  import type { Component } from 'svelte';
 
   type PresetCacheBusyAction = 'save' | 'remove' | null;
 
@@ -40,6 +40,26 @@
     onRemoveOffline: (preset: PresetModel) => void;
   } = $props();
 
+  let ModelSourceBrowserComponent = $state<Component | null>(null);
+  let sourceBrowserLoading = $state(false);
+  let sourceBrowserError = $state('');
+
+  async function openSourceBrowser() {
+    if (ModelSourceBrowserComponent || sourceBrowserLoading) return;
+    sourceBrowserLoading = true;
+    sourceBrowserError = '';
+    try {
+      ModelSourceBrowserComponent = (await import('./ModelSourceBrowser.svelte')).default;
+    } catch {
+      sourceBrowserError = 'The source directory could not be loaded. Try again.';
+    } finally {
+      sourceBrowserLoading = false;
+    }
+  }
+
+  const INITIAL_PRESET_LIMIT = 6;
+  const PRESET_PAGE_SIZE = 6;
+  let visibleCount = $state(INITIAL_PRESET_LIMIT);
   let filteredPresets = $derived(
     presets.filter((preset) =>
       `${preset.name} ${preset.description} ${preset.category}`
@@ -47,12 +67,18 @@
         .includes(search.trim().toLowerCase())
     )
   );
+  let visiblePresets = $derived(filteredPresets.slice(0, visibleCount));
+
+  function updateSearch(value: string) {
+    visibleCount = INITIAL_PRESET_LIMIT;
+    onSearchChange(value);
+  }
 </script>
 
 <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="preset-models-heading">
   <div class="flex items-center justify-between gap-2">
     <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Public catalogue</p>
-    <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] tabular-nums text-[#aaa6b7]">{presets.length} presets</span>
+    <span class="rounded-full border border-white/10 px-2 py-1 text-[10px] tabular-nums text-[#aaa6b7]">{visiblePresets.length} of {filteredPresets.length} shown</span>
   </div>
   <h2 id="preset-models-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Preset models</h2>
   <p class="mt-1 text-xs leading-5 text-[#92909b]">Reviewed public models maintained in this repository. They stay separate from your private uploads.</p>
@@ -61,7 +87,7 @@
       <span class="sr-only">Search preset models</span>
       <input
         value={search}
-        oninput={(event) => onSearchChange(event.currentTarget.value)}
+        oninput={(event) => updateSearch(event.currentTarget.value)}
         type="search"
         placeholder="Search presets…"
         aria-label="Search preset models"
@@ -89,7 +115,7 @@
     <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]">No presets match “{search}”. Try another search.</p>
   {:else}
     <ul class="mt-4 space-y-2">
-      {#each filteredPresets as preset (preset.id)}
+      {#each visiblePresets as preset (preset.id)}
         <li class="rounded-xl border border-white/[.07] bg-white/[.025] p-3">
           <div class="flex items-start gap-3">
             {#if preset.previewUrl}
@@ -118,6 +144,18 @@
         </li>
       {/each}
     </ul>
+    {#if visiblePresets.length < filteredPresets.length}
+      <div class="mt-3 flex justify-center">
+        <button
+          type="button"
+          aria-label="Show more presets"
+          class="min-h-10 rounded-lg border border-white/10 px-4 text-xs font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+          onclick={() => (visibleCount = Math.min(visibleCount + PRESET_PAGE_SIZE, filteredPresets.length))}
+        >
+          Show more presets <span class="ml-1 text-[#aaa6b7]">({filteredPresets.length - visiblePresets.length} remaining)</span>
+        </button>
+      </div>
+    {/if}
   {/if}
   {#if activePreset}
     <div class="mt-4 border-t border-white/[.07] pt-3" aria-label="Selected preset attribution">
@@ -129,4 +167,31 @@
   {/if}
 </section>
 
-<ModelSourceBrowser />
+{#if !ModelSourceBrowserComponent}
+  <section class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/[0.08] bg-[#17181d] p-4 sm:p-5">
+    <div class="min-w-0">
+      <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Additional resources</p>
+      <h2 class="mt-1 text-sm font-semibold text-[#f0edf7]">Third-party model sources</h2>
+      <p class="mt-1 text-[10px] leading-4 text-[#aaa6b7]">An optional directory of external model libraries. Loaded only when requested.</p>
+      {#if sourceBrowserError}
+        <p class="mt-2 text-[10px] text-[#ffb2b2]" role="alert">{sourceBrowserError}</p>
+      {/if}
+    </div>
+    <button
+      type="button"
+      aria-expanded="false"
+      aria-controls="model-source-directory-content"
+      aria-busy={sourceBrowserLoading}
+      disabled={sourceBrowserLoading}
+      onclick={() => void openSourceBrowser()}
+      class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-[#d7d2e4] transition hover:border-[#c0b1ff66] hover:bg-white/[.04] disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+    >
+      {sourceBrowserLoading ? 'Loading sources…' : sourceBrowserError ? 'Retry source directory' : 'Browse third-party sources'}
+    </button>
+  </section>
+{/if}
+<div id="model-source-directory-content" hidden={!ModelSourceBrowserComponent}>
+  {#if ModelSourceBrowserComponent}
+    <ModelSourceBrowserComponent />
+  {/if}
+</div>
