@@ -467,7 +467,7 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('keeps Personal Library and Model Browser text readable in light theme', async ({ page }) => {
-    const glb = createTriangleGlb();
+    const glb = createMultiMeshGlb();
     await page.route('**/models/catalog.json', (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
