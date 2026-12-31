@@ -410,11 +410,27 @@ test.describe('MeshSpace workspace', () => {
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();
+    const meshSearch = modelBrowser.locator('.meshspace-inspector-search');
+    await expect(meshSearch).toBeVisible();
+    const searchColors = await meshSearch.evaluate((element) => ({
+      placeholder: getComputedStyle(element, '::placeholder').color,
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderTopColor
+    }));
+    expect(getColorContrastRatio(searchColors.placeholder, searchColors.background), 'mesh search placeholder contrast').toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(searchColors.border, searchColors.background), 'mesh search boundary contrast').toBeGreaterThanOrEqual(3);
+
     const bulkActions = modelBrowser.locator('.meshspace-inspector-bulk-action');
     await expect(bulkActions).toHaveCount(2);
     for (const control of await bulkActions.all()) {
       await expect(control).toBeVisible();
-      expect(await getTextContrastRatio(control), `${(await control.innerText()).trim()} contrast`).toBeGreaterThanOrEqual(4.5);
+      const label = (await control.innerText()).trim();
+      expect(await getTextContrastRatio(control), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
+      const boundary = await control.evaluate((element) => ({
+        border: getComputedStyle(element).borderTopColor,
+        background: getComputedStyle(element).backgroundColor
+      }));
+      expect(getColorContrastRatio(boundary.border, boundary.background), `${label} boundary contrast`).toBeGreaterThanOrEqual(3);
     }
     const partName = modelBrowser.locator('.meshspace-inspector-part-name').first();
     await expect(partName).toBeVisible();
