@@ -997,7 +997,7 @@ test.describe('MeshSpace workspace', () => {
         "Plain Gold Bangle",
         "Wrapped Gold Bangle",
       ] as const) {
-        await page.getByRole("button", { name: design, exact: true }).click();
+        await page.getByRole("button", { name: design }).click();
         await expect(page.getByTestId("active-model-name")).toHaveText(design);
         await expect(canvas).toBeVisible();
 
