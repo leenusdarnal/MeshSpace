@@ -15,6 +15,12 @@ The verification workflow now exercises the production build at these CSS viewpo
 
 The browser test also captures the mobile measurement + clipping state. PNGs are uploaded as the `meshspace-responsive-acceptance` workflow artifact and retained for seven days. These are Chromium software-rendered screenshots, not physical-device screenshots or proof of GPU-specific behavior.
 
+## Latest hosted acceptance evidence — 1 January 2027
+
+The current main commit after PR #111 passed verification run [#53162425784](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784): 19 unit-test files / 199 tests, 46 Playwright tests passed (2 skipped), production dependency audit found 0 vulnerabilities, Svelte/type check reported 0 errors and 14 warnings, and the production build plus desktop/mobile/Axe browser suite passed. GitHub Pages deployment [#53162425833](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425833) completed successfully. Responsive screenshot artifact [#18409684770](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784/artifacts/18409684770) records the automated acceptance captures.
+
+A further Playwright change in the current release-acceptance PR adds four native-mobile screenshots: Plain Gold Bangle and Wrapped Gold Bangle in both Dark and Light themes. These are visual evidence for review, not an automated photometric brightness pass/fail test. The merged shared studio-lighting change in PR #111 raises the global environment intensity and balanced key/fill/rim baseline without altering the approved wristwatch pose or the bangle geometries/material definitions.
+
 ## Physical Android acceptance — partially verified
 
 **Verified by user on 13 December 2026**
