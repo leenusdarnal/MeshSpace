@@ -1057,8 +1057,9 @@ test.describe('MeshSpace workspace', () => {
       expect(bounds!.width, `viewer canvas width at ${width}px`).toBeGreaterThan(0);
       expect(bounds!.height, `viewer canvas height at ${width}px`).toBeGreaterThan(0);
       const cardBounds = await viewerCard.boundingBox();
+      const headerHeight = await page.locator('.meshspace-header').evaluate((header) => header.getBoundingClientRect().height);
       expect(cardBounds, `viewer card should remain visible at ${width}px`).not.toBeNull();
-      expect(cardBounds!.y, `viewer card should sit below the sticky header at ${width}px`).toBeGreaterThanOrEqual(60);
+      expect(cardBounds!.y, `viewer card should sit below the sticky header at ${width}px`).toBeGreaterThanOrEqual(headerHeight + 8);
 
       await page.evaluate(
         () =>
