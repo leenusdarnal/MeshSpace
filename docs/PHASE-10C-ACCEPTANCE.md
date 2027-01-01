@@ -114,13 +114,28 @@ These automated checks do not establish physical Android force-close/relaunch, a
 
 ## Latest responsive sample-viewer evidence — 1 January 2027
 
-The Wrapped Gold Bangle narrow-screen sample-selection regression is fixed and merged:
+PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) fixed narrow-screen
+Wrapped Gold Bangle framing and merged as `df85614495eca269501ee71fda2f661333883964`.
+The sample-specific framing is retained by Reset view. Sample selection returns
+the viewer below the sticky header using its measured height.
 
-- PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) merged as `df85614495eca269501ee71fda2f661333883964`; related issue #113 is closed.
-- The sample-specific camera framing is retained by Reset view. Selecting the sample returns the viewer to the visible area below the sticky header; the scroll offset uses the actual header height when controls wrap.
-- The Playwright regression captures and checks 320, 360, 390 and 420 CSS-pixel widths. It asserts that the viewer card is below the measured sticky-header boundary.
-- Current-head PR verification [#503](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832) passed. The four responsive screenshots in [artifact #18417015777](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832/artifacts/18417015777) were visually reviewed; the complete bangle is visible at all four widths.
-- Post-merge verification [#504](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462586) and Pages deployment [#192](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462643) passed on the PR #114 merge commit.
-- PR [#116](https://github.com/leenusdarnal/MeshSpace/pull/116) records this evidence in the roadmap and merged as `33157caec6ef907b6f194d33ebe634536ed53fb0`. Its complete current-head verification [#506](https://github.com/leenusdarnal/MeshSpace/actions/runs/53178575435) passed, including browser/accessibility tests and screenshot upload.
+The Playwright regression checks 320, 360, 390 and 420 CSS-pixel widths. PR
+verification [#503](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832)
+passed, and the four screenshots in
+[artifact #18417015777](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832/artifacts/18417015777)
+were visually reviewed. The complete bangle is visible at all four widths.
 
-**Evidence boundary:** these are automated Chromium responsive captures and reviewed screenshots. They do not establish physical Android layout/GPU behavior, touch gesture quality, saved-model offline recovery, low-memory recovery, manual screen-reader/keyboard acceptance or device performance. The existing physical-device and manual accessibility checklists above remain open. Main verification [#507](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753933) and Pages deployment [#193](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753965) are post-PR #116 checks; record their final outcomes separately when completed.
+Post-merge verification [#504](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462586)
+and Pages deployment [#192](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462643)
+passed. PR [#116](https://github.com/leenusdarnal/MeshSpace/pull/116) records the
+roadmap evidence and merged as `33157caec6ef907b6f194d33ebe634536ed53fb0`;
+its current-head verification [#506](https://github.com/leenusdarnal/MeshSpace/actions/runs/53178575435)
+also passed the full workflow.
+
+**Evidence boundary:** these are automated Chromium captures and reviewed
+screenshots. They do not establish physical Android layout/GPU behavior, touch
+gesture quality, saved-model offline recovery, low-memory recovery, manual
+screen-reader/keyboard acceptance or device performance. Those checks remain
+open. Post-PR #116 main verification [#507](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753933)
+and Pages deployment [#193](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753965)
+are tracked separately.
