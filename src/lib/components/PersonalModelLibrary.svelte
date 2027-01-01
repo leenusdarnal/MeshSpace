@@ -93,7 +93,7 @@
       <p role="status" aria-live="polite" class="py-3 text-xs leading-5 text-[#aaa6b7]">Loading your models…</p>
     {:else if savedModels.length === 0}
       <div class="py-3">
-        <p class="text-xs font-medium text-[#d9d6e0]">No saved models yet.</p>
+        <p class="text-xs font-medium text-[#e8e5ef]">No saved models yet.</p>
         <p class="mt-2 text-[9px] uppercase tracking-[.12em] text-[#aaa6b7]">GLB · GLTF · OBJ · STL</p>
       </div>
     {:else}
