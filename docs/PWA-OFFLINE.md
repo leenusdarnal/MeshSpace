@@ -93,3 +93,20 @@ The Phase 3 private-library flow has automated acceptance for these scenarios:
 - Quota failures and aborted save/list/get/delete transactions have unit coverage and preserve recoverable storage state.
 
 **Limits:** IndexedDB is origin/profile-local, is not a backup and may be cleared or evicted by the browser/OS. These tests do not claim first-ever offline launch, cross-device sync, physical Android force-close or airplane-mode relaunch, or low-memory behavior. Those checks remain separate Phase 10C device acceptance.
+
+## Phase 5 PWA shell and offline delivery — expanded automated acceptance
+
+Automated regression coverage now includes:
+
+- Manifest install identity, relative GitHub Pages scope/start URL, standalone display modes, orientation, categories, real 192/512 raster icons plus vector fallback, and browser/manifest theme-color consistency.
+- Service-worker interception only for same-origin GET navigation, app assets, and the bundled startup model. POST/PUT/PATCH, cross-origin requests, unrelated fetches and non-cacheable media bypass the worker.
+- Only successful same-origin basic responses are added to Cache Storage; failed and opaque responses are not persisted.
+- Activation cleanup deletes stale `meshspace-shell-*` versions and the retired public-preset cache while preserving the active version and unrelated caches.
+- Install-prompt accepted state and failed-prompt accessible error handling.
+- Offline connectivity indicator on offline reload and return to the service-worker-controlled online-ready state.
+- First-use wristwatch asset is present in the versioned shell Cache Storage after successful online load; a private user-imported GLB remains in IndexedDB and is absent from Cache Storage.
+- Existing offline app-shell reload and saved-model reopen tests continue to run.
+
+The service-worker policy is shared by the worker implementation and pure unit tests to keep cache boundaries explicit and regression-testable.
+
+**Device evidence boundary:** manual Android installation, standalone launch and basic offline app-shell use were user-verified previously on POCO X5 Pro / Android 14 / Brave for Android. This automated suite does not claim physical-device force-close/airplane-mode restart with saved personal models, low-memory recovery or browser cache-eviction behavior.
