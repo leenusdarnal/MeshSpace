@@ -16,6 +16,7 @@
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from '../lib/models/viewer-layout';
+  import { orientWristwatchForViewer } from '../lib/models/showcase-orientation';
 
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
@@ -607,7 +608,7 @@
       const sourceBounds = new threeRuntime.Box3().setFromObject(wristwatch);
       const sourceCenter = sourceBounds.getCenter(new threeRuntime.Vector3());
       wristwatch.position.sub(sourceCenter);
-      wristwatch.rotation.x = -Math.PI / 2;
+      orientWristwatchForViewer(wristwatch);
       wristwatch.name = 'Grab3D Gold Wristwatch · CC0';
       activeObject = wristwatch;
       scene.add(wristwatch);
