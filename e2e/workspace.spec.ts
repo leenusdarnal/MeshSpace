@@ -785,6 +785,13 @@ test.describe('MeshSpace workspace', () => {
     await browser.getByRole('button', { name: 'Show all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(visibilitySummary).toHaveText(`${totalParts}/${totalParts} visible`);
+
+    const meshSearch = browser.getByRole('searchbox', { name: 'Search model meshes' });
+    await meshSearch.fill('mesh-that-does-not-exist');
+    await expect(browser.getByText('No meshes match “mesh-that-does-not-exist”.')).toBeVisible();
+    await expect(meshToggle).toBeHidden();
+    await browser.getByRole('button', { name: 'Clear search' }).click();
+    await expect(meshToggle).toBeVisible();
   });
 
 
