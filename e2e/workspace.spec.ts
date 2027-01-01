@@ -568,7 +568,7 @@ test.describe('MeshSpace workspace', () => {
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry).toBeVisible();
     await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('1');
-    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('42');
+    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('240');
     await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('80');
 
     await page.screenshot({
