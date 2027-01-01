@@ -748,7 +748,9 @@
     if (window.matchMedia('(max-width: 640px)').matches) {
       const viewerCard = viewport.closest<HTMLElement>('.meshspace-viewer-card');
       if (viewerCard) {
-        const top = viewerCard.getBoundingClientRect().top + window.scrollY - 76;
+        const stickyHeader = document.querySelector<HTMLElement>('.meshspace-header');
+        const headerHeight = stickyHeader?.getBoundingClientRect().height ?? 64;
+        const top = viewerCard.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
         window.scrollTo({
           top: Math.max(0, top),
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
