@@ -13,13 +13,13 @@ This document records observed UI defects and the evidence used to verify fixes.
 
 ## Target capture matrix
 
-| Viewport | Evidence class | Required states | Status |
-| --- | --- | --- | --- |
-| 390 × 844 | Native mobile | Default, sample selector, My Models, Inspect, Measure, Clip, import feedback, light/dark | Pending fresh review |
-| 768 × 900 | Tablet/narrow desktop | Default, sample selector, Inspect and viewer controls | Pending fresh review |
-| 1440 × 1000 | Desktop | Default, sample selector, library, inspector and both themes | Pending fresh review |
-| 1728 × 1100 | Wide desktop | Default, sample selector, inspector and toolbar spacing | Pending fresh review |
-| POCO X5 Pro / Android 14 / Brave for Android | Physical device | Theme, touch, import, local library, offline and model performance | Partial: install, standalone launch and offline app-shell reopening previously user-verified; remaining checks pending |
+| Viewport                                     | Evidence class        | Required states                                                                          | Status                                                                                                                 |
+| -------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 390 × 844                                    | Native mobile         | Default, sample selector, My Models, Inspect, Measure, Clip, import feedback, light/dark | Pending fresh review                                                                                                   |
+| 768 × 900                                    | Tablet/narrow desktop | Default, sample selector, Inspect and viewer controls                                    | Pending fresh review                                                                                                   |
+| 1440 × 1000                                  | Desktop               | Default, sample selector, library, inspector and both themes                             | Pending fresh review                                                                                                   |
+| 1728 × 1100                                  | Wide desktop          | Default, sample selector, inspector and toolbar spacing                                  | Pending fresh review                                                                                                   |
+| POCO X5 Pro / Android 14 / Brave for Android | Physical device       | Theme, touch, import, local library, offline and model performance                       | Partial: install, standalone launch and offline app-shell reopening previously user-verified; remaining checks pending |
 
 ## Initial screenshot-derived observations
 
@@ -29,23 +29,23 @@ The initial observations included a crowded narrow-screen header, long preset br
 
 ## Audit findings log
 
-| ID | Finding | Severity | Evidence | Status | Fix / retest |
-| --- | --- | --- | --- | --- | --- |
-| UIQ-001 | Theme selection and accessible appearance control | High | Initial screenshots and subsequent appearance implementation | Implemented in PR #93; automated checks passed | Manual contrast, full keyboard and screen-reader review remains in UI-7 |
-| UIQ-002 | Public catalogue increased browsing length and repeated actions | High | User screenshots and old catalogue implementation | Retired by product decision ADR 0005 on 1 January 2027 | Public catalogue, third-party model directory and bundled public model files removed in the current change |
-| UIQ-003 | Header density at phone widths | Medium | User screenshots; desktop-site captures kept separate | Automated responsive screenshots reviewed in prior runs at 320–1728px; current branch requires a fresh run | Recheck import and appearance controls at 320/360/390px |
-| UIQ-004 | Viewer toolbar competes with canvas on narrow screens | Medium | PR #93/#94 responsive captures at 320/360/390px | Implemented in PR #94; automated bounding-box regressions passed | Include in final physical-device review |
-| UIQ-005 | Built-in sample design selector should remain visually connected to Explore | Medium | Initial sample/catalogue hierarchy review | Pending fresh sample-only review | Keep one compact sample selector and ensure it does not compete with the viewer |
-| UIQ-006 | Public preset-card action wrapping | Medium | PR #92/#95 screenshots | No longer applicable; preset cards were removed by ADR 0005 | Do not recreate preset card actions under the sample-only scope |
+| ID      | Finding                                                                     | Severity | Evidence                                                     | Status                                                                                                     | Fix / retest                                                                                               |
+| ------- | --------------------------------------------------------------------------- | -------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| UIQ-001 | Theme selection and accessible appearance control                           | High     | Initial screenshots and subsequent appearance implementation | Implemented in PR #93; automated checks passed                                                             | Manual contrast, full keyboard and screen-reader review remains in UI-7                                    |
+| UIQ-002 | Public catalogue increased browsing length and repeated actions             | High     | User screenshots and old catalogue implementation            | Retired by product decision ADR 0005 on 1 January 2027                                                     | Public catalogue, third-party model directory and bundled public model files removed in the current change |
+| UIQ-003 | Header density at phone widths                                              | Medium   | User screenshots; desktop-site captures kept separate        | Automated responsive screenshots reviewed in prior runs at 320–1728px; current branch requires a fresh run | Recheck import and appearance controls at 320/360/390px                                                    |
+| UIQ-004 | Viewer toolbar competes with canvas on narrow screens                       | Medium   | PR #93/#94 responsive captures at 320/360/390px              | Implemented in PR #94; automated bounding-box regressions passed                                           | Include in final physical-device review                                                                    |
+| UIQ-005 | Built-in sample design selector should remain visually connected to Explore | Medium   | Initial sample/catalogue hierarchy review                    | Pending fresh sample-only review                                                                           | Keep one compact sample selector and ensure it does not compete with the viewer                            |
+| UIQ-006 | Public preset-card action wrapping                                          | Medium   | PR #92/#95 screenshots                                       | No longer applicable; preset cards were removed by ADR 0005                                                | Do not recreate preset card actions under the sample-only scope                                            |
 
 ## Verification log
 
 Add entries with date, commit/PR, device or viewport, test performed, result and evidence link. Do not write “passed” without actual observed results.
 
-| Date | Commit / PR | Evidence class | Test | Result | Evidence |
-| --- | --- | --- | --- | --- | --- |
-| 2026-12-13 | Main before PR #72 | Automated | Main verification run #269 | Passed | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072559 |
-| 2026-12-13 | Main before PR #72 | Deployment | GitHub Pages deployment #153 | Passed | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072581 |
+| Date       | Commit / PR        | Evidence class | Test                         | Result | Evidence                                                           |
+| ---------- | ------------------ | -------------- | ---------------------------- | ------ | ------------------------------------------------------------------ |
+| 2026-12-13 | Main before PR #72 | Automated      | Main verification run #269   | Passed | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072559 |
+| 2026-12-13 | Main before PR #72 | Deployment     | GitHub Pages deployment #153 | Passed | https://github.com/leenusdarnal/MeshSpace/actions/runs/49143072581 |
 
 ## Manual review checklist
 
