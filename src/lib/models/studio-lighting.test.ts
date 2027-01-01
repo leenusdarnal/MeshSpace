@@ -17,7 +17,9 @@ describe("studio lighting configuration", () => {
     ).toBe(true);
     expect(STUDIO_LIGHTING.hemisphere.intensity).toBeLessThan(0.7);
     expect(STUDIO_LIGHTING.environmentIntensity).toBeLessThanOrEqual(0.7);
-    expect(STUDIO_LIGHTING.directional.every((light) => light.target[2] < 0)).toBe(true);
+    expect(
+      STUDIO_LIGHTING.directional.every((light) => light.target[2] < 0),
+    ).toBe(true);
     expect(STUDIO_LIGHTING.toneMappingExposure).toBe(1);
     expect(STUDIO_LIGHTING.environmentRotation).toEqual([0, 0, 0]);
   });
