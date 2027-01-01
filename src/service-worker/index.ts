@@ -7,8 +7,8 @@ import {
   shouldCacheResponse,
   shouldDeleteCache,
   shouldHandleServiceWorkerRequest,
-  SHELL_CACHE_PREFIX,
-  LEGACY_PRESET_CACHE_NAME
+  CACHEABLE_DESTINATIONS,
+  SHELL_CACHE_PREFIX
 } from '../lib/pwa/service-worker-policy';
 
 const CACHE_NAME = `${SHELL_CACHE_PREFIX}${version}`;
