@@ -1,3 +1,65 @@
+# MeshSpace — Current whole-app UI/UX review
+
+**Date:** 1 January 2027  
+**Live site:** https://leenusdarnal.github.io/MeshSpace/  
+**Scope:** Current sample-only product after PR #97. One route (`/`), three workspace panels (Explore, My models, Inspect), viewer toolbar, personal library, geometry inspector, measurement, clipping, import, theme and offline states inventoried.
+
+**Evidence summary:** 1 critical, 1 serious, 1 moderate, 0 minor findings. This is a source-and-screenshot review, not a complete interactive or measured approval. No application code was changed.
+
+## Executive assessment
+
+The product's job is clear: a private, lightweight 3D model workspace. The existing dark viewer, restrained violet accent and three-panel structure should be retained. The public preset catalogue remains removed; the only built-in designs are the neutral starter and the two bangle samples. Personal imports remain local.
+
+The most important issue is the initial sample's appearance: the captured phone screenshot shows a nearly solid black silhouette occupying the viewport rather than a legible sample model. This undermines the primary task and should be investigated before cosmetic refinement. The screenshot alone cannot establish whether this is a material, lighting, geometry or capture/rendering issue, so the cause remains unverified.
+
+## Findings
+
+### Critical — Initial sample is not visually legible
+**Evidence:** Inferred from the current 412 × 823 mobile screenshot. The main viewer shows a large, nearly black silhouette with no readable surface detail; the sample is not recognisable as a bangle.  
+**Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/ViewerCanvas.svelte`.  
+**Fix:** Verify the actual default procedural sample and its material/lighting pipeline in a real browser, then correct the root cause so the sample has visible geometry and readable highlights in both themes. Do not mask a geometry or renderer defect with CSS.  
+**Proof required:** Compare the neutral sample and both bangle samples at the same camera angle in light/dark themes and at phone/desktop sizes; verify normal orientation, material response, framing and reset view.
+
+### Serious — Repeated explanatory copy competes with the workspace
+**Evidence:** Better Design comprehension check found a serious focus issue: 56 words of explanatory prose are present across the workspace. Examples include “Choose a built-in example or import your own model”, the privacy paragraph, the empty-library explanation and the empty-inspector explanation.  
+**Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/PersonalModelLibrary.svelte`.  
+**Fix:** Keep essential privacy and first-use guidance, but remove repeated explanations once the user understands the workspace; move secondary details into concise contextual help and retain task-specific empty-state actions.
+
+### Moderate — Mobile viewport overlays compete with the model
+**Evidence:** Inferred from the 412 × 823 screenshot. Camera controls and the Measure/Clip/Full screen toolbar sit over the canvas, reducing the unobstructed area around the sample. The controls have touch-sized targets, so this is a layout trade-off rather than a confirmed tap-target failure.  
+**Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/ViewerToolbar.svelte`.  
+**Fix:** Keep the essential controls reachable but make the mobile overlay more compact and collapsible, and ensure the model remains visible when the tool sheet is expanded. Recheck at 320, 375, 390 and 412 CSS px.
+
+## Design and UX guidance
+
+- Keep the viewport as the dominant surface and make the current model/sample identity clear.
+- Preserve the three existing workspace destinations: Explore, My models and Inspect.
+- Keep the primary import action easy to find; keep less-used controls quieter.
+- Retain 44px-class touch targets, visible keyboard focus and accessible names for icon-only controls.
+- Preserve local-only model storage and the existing offline boundary.
+- Do not add a catalogue, categories, filters, extra dashboard cards or new navigation.
+- No runtime dependency or design-system installation is recommended for this review. Better Design's existing-screen search returned no catalogue matches; its guidance was to preserve the current design and fix the specific issues instead.
+
+## Coverage and limitations
+
+**Source and feature-map coverage:** The current feature map lists the single `/` route and the Explore, My models, Inspect, viewer, measure, clip and offline flows. Source inspected for the main page, viewer toolbar and personal model library. The feature map and existing review rules were read.
+
+**Completed checks:** Current production deployment workflow status verified successful; mobile screenshot captured at 412 × 823; workspace copy checked with Better Design; route and component structure inspected.
+
+**Not completed:** Interactive five-perspective first-visit walks (the Browser Use connection had insufficient credits); keyboard-only traversal and Escape/focus-return tests; upload/open/delete workflows with disposable test files; direct measurement of spacing at 1440, 1728, 390 and 320 widths; measured contrast ratios; full screen-reader/axe pass; reliable desktop screenshot (the desktop capture was visibly corrupted); browser-based inspection of every panel state; physical-device validation. Lighthouse mobile and desktop audits were started but had not returned results at the time of this report. No score is assigned because the app was not fully measured.
+
+**Screens checked:** `/` initial workspace screenshot and source.  
+**Screens/states not visually reached:** Explore sample selection, My models saved/empty states beyond source, Inspect populated/empty states, measurement, clipping, import progress/error/success, offline/install prompts, fullscreen and theme switching. These are listed in the feature map but were not all walked in a live interactive session.
+
+## Next review gate
+
+1. Investigate the black-looking starter sample first.
+2. Reduce repeated explanatory copy without removing privacy information or helpful empty-state actions.
+3. Rework mobile overlay only if a real browser pass confirms the viewport is unnecessarily obscured.
+4. Repeat the full interactive, keyboard, spacing, contrast and device review before assigning a quality score.
+
+---
+
 > **Historical audit:** This review was prepared before the sample-only product-scope decision (ADR 0005, 1 January 2027). Its preset-card, model-source and public-catalogue recommendations are superseded and must not be treated as current tasks. The current scope is built-in sample designs plus private local model imports. Use [UI-IMPLEMENTATION-ROADMAP.md](../docs/UI-IMPLEMENTATION-ROADMAP.md), [UI-QUALITY-AUDIT.md](../docs/UI-QUALITY-AUDIT.md) and [ADR 0005](../docs/decisions/0005-built-in-samples-only.md) for current direction.
 
 # MeshSpace — Whole-app UI audit and ForgeKit-aligned improvement plan
