@@ -28,6 +28,7 @@ const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
 type GltfDocument = {
   asset?: { version?: string };
+  extensionsUsed?: string[];
   extensionsRequired?: string[];
   buffers?: Array<{ uri?: string; byteLength?: number }>;
   bufferViews?: Array<{
@@ -61,10 +62,18 @@ type GltfDocument = {
   }>;
 };
 
-async function createGltfLoader(): Promise<GLTFLoader> {
-  // Keep the decoder in its own lazy-loaded chunk; it is not needed for OBJ/STL.
+async function createGltfLoader(useMeshoptDecoder: boolean): Promise<GLTFLoader> {
+  const loader = new GLTFLoader();
+  if (!useMeshoptDecoder) return loader;
+
+  // Only pay the decoder download cost for assets that actually declare Meshopt.
   const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return loader.setMeshoptDecoder(MeshoptDecoder);
+}
+
+function documentUsesMeshopt(document: GltfDocument): boolean {
+  return (document.extensionsUsed ?? []).includes('EXT_meshopt_compression') ||
+    (document.extensionsRequired ?? []).includes('EXT_meshopt_compression');
 }
 
 type SupportedModelFormat = 'glb' | 'gltf' | 'obj' | 'stl';
@@ -585,10 +594,10 @@ export async function loadModelFile(
     const buffer = await file.arrayBuffer();
     throwIfAborted(options.signal);
     reportProgress(options, 'validating', 'Validating GLB structure and embedded resources…');
-    ensureValidGlb(buffer);
+    const document = ensureValidGlb(buffer);
     throwIfAborted(options.signal);
     reportProgress(options, 'parsing', 'Parsing GLB scene and embedded images…');
-    const loader = await createGltfLoader();
+    const loader = await createGltfLoader(documentUsesMeshopt(document));
     throwIfAborted(options.signal);
     object = (await awaitWithAbort(
       loader.parseAsync(buffer, ''),
@@ -605,10 +614,10 @@ export async function loadModelFile(
     const text = await file.text();
     throwIfAborted(options.signal);
     reportProgress(options, 'validating', 'Validating GLTF structure and embedded resources…');
-    ensureSelfContainedGltf(text);
+    const document = ensureSelfContainedGltf(text);
     throwIfAborted(options.signal);
     reportProgress(options, 'parsing', 'Parsing GLTF scene and embedded images…');
-    const loader = await createGltfLoader();
+    const loader = await createGltfLoader(documentUsesMeshopt(document));
     throwIfAborted(options.signal);
     object = (await awaitWithAbort(
       loader.parseAsync(text, ''),
