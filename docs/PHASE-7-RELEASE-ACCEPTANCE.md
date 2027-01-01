@@ -14,14 +14,14 @@
 
 The main verification workflow runs the production build in Chromium and exercises these viewport profiles:
 
-| Profile | Viewport | Automated coverage |
-| --- | ---: | --- |
-| Native mobile | 390 × 844 | Canvas, workspace, Axe and no horizontal overflow |
-| Tablet | 768 × 900 | Main workspace regions and no horizontal overflow |
-| Desktop | 1440 × 1000 | Main workspace regions and no horizontal overflow |
-| Wide desktop | 1728 × 1100 | Main workspace regions and no horizontal overflow |
+| Profile              |              Viewport | Automated coverage                                                         |
+| -------------------- | --------------------: | -------------------------------------------------------------------------- |
+| Native mobile        |             390 × 844 | Canvas, workspace, Axe and no horizontal overflow                          |
+| Tablet               |             768 × 900 | Main workspace regions and no horizontal overflow                          |
+| Desktop              |           1440 × 1000 | Main workspace regions and no horizontal overflow                          |
+| Wide desktop         |           1728 × 1100 | Main workspace regions and no horizontal overflow                          |
 | Narrow mobile stress | 320 / 360 / 390 × 844 | Toolbar separation, orbit hint, action controls and no horizontal overflow |
-| Short mobile | 390 × 667 | Bottom-sheet bounds remain inside the viewer |
+| Short mobile         |             390 × 667 | Bottom-sheet bounds remain inside the viewer                               |
 
 The responsive screenshot artifact [#18409684770](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784/artifacts/18409684770) was uploaded by the current main verification run. It contains Chromium software-rendered captures; it is not a physical-device screenshot or evidence of GPU-specific rendering.
 
