@@ -1451,7 +1451,6 @@
         <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="sample-designs-heading">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
           <h2 id="sample-designs-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Sample designs</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]"></p>
           <div class="mt-4 space-y-2">
             <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
@@ -1532,7 +1531,7 @@
                 <section class="meshspace-empty-inspector">
                   <p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p>
                   <h2>Nothing to inspect yet</h2>
-                  <p>Choose a sample or import a model to inspect its geometry here.</p>
+                  <p>Choose a model to inspect.</p>
                   <button type="button" onclick={() => (workspacePanel = 'explore')}>Browse sample designs</button>
                 </section>
               {/if}
