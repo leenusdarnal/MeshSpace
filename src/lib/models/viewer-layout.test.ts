@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultCameraPosition, getGroundGridY } from './viewer-layout';
+import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from './viewer-layout';
 
 describe('viewer ground plane placement', () => {
   it('keeps the grid just below a bangle-sized model', () => {
@@ -18,6 +18,32 @@ describe('viewer ground plane placement', () => {
     expect(() => getGroundGridY(Number.NaN, 10)).toThrow(RangeError);
     expect(() => getGroundGridY(-1, Number.POSITIVE_INFINITY)).toThrow(RangeError);
     expect(() => getGroundGridY(-1, 0)).toThrow(RangeError);
+  });
+});
+
+describe('viewer floor grid scale', () => {
+  it('scales the floor footprint directly with compact model dimensions', () => {
+    expect(getFloorGridDimensions(20)).toEqual({ size: 80, divisions: 16 });
+  });
+
+  it('expands the floor with bangle and larger model dimensions', () => {
+    const bangleGrid = getFloorGridDimensions(65);
+    const largerGrid = getFloorGridDimensions(120);
+
+    expect(bangleGrid.size).toBe(260);
+    expect(bangleGrid.divisions).toBe(52);
+    expect(largerGrid.size).toBeGreaterThan(bangleGrid.size);
+    expect(largerGrid.divisions).toBeGreaterThan(bangleGrid.divisions);
+  });
+
+  it('caps line complexity for very large imported models', () => {
+    expect(getFloorGridDimensions(1000)).toEqual({ size: 4000, divisions: 240 });
+  });
+
+  it('rejects invalid floor-grid dimensions', () => {
+    expect(() => getFloorGridDimensions(0)).toThrow(RangeError);
+    expect(() => getFloorGridDimensions(Number.NaN)).toThrow(RangeError);
+    expect(() => getFloorGridDimensions(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });
 
