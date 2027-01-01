@@ -1,6 +1,6 @@
 # 0005 — Built-in sample designs only
 
-- **Status:** Accepted
+- **Status:** Accepted; narrowly amended by [ADR 0006 — Local CC0 first-run showcase model](0006-local-cc0-startup-showcase.md)
 - **Date:** 1 January 2027
 - **Supersedes:** [ADR 0004 — Curated preset model catalog and contribution workflow](0004-curated-preset-model-catalog.md)
 
@@ -12,11 +12,11 @@ The public preset catalogue, third-party model-source directory and preset-speci
 
 MeshSpace will provide:
 
-- A lightweight neutral procedural sample as the default first-run model.
+- A single locally bundled CC0 first-run showcase model, as defined in ADR 0006.
 - The existing optional built-in sample designs, loaded only when selected.
 - User-controlled import of supported model files and the private, browser-local IndexedDB library.
 
-MeshSpace will not provide a public preset catalogue, bundled public model binaries, third-party model-source directory, in-app public model discovery, public model contribution workflow, catalogue preview thumbnails or preset-specific offline model cache.
+MeshSpace will not provide a public preset catalogue, third-party model-source directory, in-app public model discovery, public model contribution workflow, catalogue preview thumbnails or preset-specific offline model cache. The one local CC0 startup showcase defined by ADR 0006 is a narrow exception to the previous blanket prohibition on bundled public model binaries; it is not discoverable or selectable as a catalogue item.
 
 Personal imports remain private and device-local. They are not uploaded, placed in a shared catalogue or written into Cache Storage. The service worker continues to cache the application shell and same-origin application assets only. The retired preset Cache Storage namespace is deleted during service-worker activation; IndexedDB personal-model data is not affected.
 
