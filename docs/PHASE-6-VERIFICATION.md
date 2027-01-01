@@ -30,6 +30,8 @@ CI runs Playwright serially with retries disabled. A browser test must pass on i
 - Axe is an automated audit, not a complete WCAG conformance certification. Manual keyboard, screen-reader, contrast and physical-device checks remain part of release QA.
 - The file picker, actual imported-file formats, browser install prompt and Android standalone launch require separate manual/device acceptance.
 
-## Evidence
+## Latest hosted evidence — 1 January 2027
 
-The Phase 6 pull request and its CI checks are the authoritative implementation and verification record. Phase 6 remains in progress until all required checks pass and the remaining manual acceptance items are explicitly recorded.
+The current main verification [#53162425784](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784) completed successfully after PR #111. It passed 19 unit-test files / 199 tests, 46 Playwright tests (2 skipped), formatting, production dependency audit (0 vulnerabilities), production build, and desktop/mobile/Axe browser tests. Svelte/type verification reported 0 errors and 14 warnings. The responsive screenshot artifact is [#18409684770](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784/artifacts/18409684770).
+
+**Status:** Automated Phase 6 gates are verified. Axe and Playwright evidence does not certify full WCAG conformance. Manual screen-reader, full keyboard-only, contrast and physical-browser reviews remain open under Phase 10C.
