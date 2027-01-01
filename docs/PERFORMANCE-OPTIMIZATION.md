@@ -10,11 +10,11 @@ Improve mobile GPU efficiency and reduce first-install work without sacrificing 
 
 The viewer now uses a capped device pixel ratio based on viewport width:
 
-| Viewport width | Maximum pixel ratio |
-| --- | ---: |
-| Under 640 px | 1.25 |
-| 640–1023 px | 1.4 |
-| 1024 px and wider | 1.5 |
+| Viewport width    | Maximum pixel ratio |
+| ----------------- | ------------------: |
+| Under 640 px      |                1.25 |
+| 640–1023 px       |                 1.4 |
+| 1024 px and wider |                 1.5 |
 
 The cap is applied during renderer initialization and recalculated when the viewer container resizes. This reduces high-density mobile drawing-buffer pixels while retaining a higher desktop cap. It does not change model geometry, camera framing, or model orientation.
 
@@ -42,6 +42,7 @@ The model importer and optional bangle design modules remain dynamically importe
 Do not infer Lighthouse improvements from code changes alone. Compare fresh mobile and desktop Lighthouse runs against the previously recorded baseline using the same deployed URL and audit configuration.
 
 Record:
+
 - Performance, Accessibility, Best Practices and PWA scores.
 - FCP, LCP, TBT, CLS, Speed Index, server response time, and total transfer size.
 - Any new failed audits and their impact.
