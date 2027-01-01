@@ -59,14 +59,38 @@
 
   const INITIAL_PRESET_LIMIT = 6;
   const PRESET_PAGE_SIZE = 6;
+  type PresetSort = 'featured' | 'name-asc' | 'name-desc' | 'category';
   let visibleCount = $state(INITIAL_PRESET_LIMIT);
-  let filteredPresets = $derived(
-    presets.filter((preset) =>
-      `${preset.name} ${preset.description} ${preset.category}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
+  let selectedCategory = $state('all');
+  let selectedSort = $state<PresetSort>('featured');
+  let categories = $derived(
+    [...new Set(presets.map((preset) => preset.category))].sort((a, b) =>
+      a.localeCompare(b, 'en', { sensitivity: 'base' })
     )
   );
+  let filteredPresets = $derived.by(() => {
+    const query = search.trim().toLowerCase();
+    const matching = presets.filter((preset) => {
+      const matchesSearch = `${preset.name} ${preset.description} ${preset.category}`
+        .toLowerCase()
+        .includes(query);
+      const matchesCategory = selectedCategory === 'all' || preset.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+    const compareNames = (a: PresetModel, b: PresetModel) =>
+      a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id);
+
+    if (selectedSort === 'name-asc') matching.sort(compareNames);
+    if (selectedSort === 'name-desc') matching.sort((a, b) => compareNames(b, a));
+    if (selectedSort === 'category') {
+      matching.sort(
+        (a, b) =>
+          a.category.localeCompare(b.category, 'en', { sensitivity: 'base' }) ||
+          compareNames(a, b)
+      );
+    }
+    return matching;
+  });
   let visiblePresets = $derived(filteredPresets.slice(0, visibleCount));
 
   function updateSearch(value: string) {
@@ -94,6 +118,42 @@
         class="min-h-10 w-full rounded-xl border border-white/10 bg-[#101114] px-3 text-xs text-white placeholder:text-[#6f6b78] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
       />
     </label>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <label class="min-w-0">
+        <span class="mb-1 block text-[9px] font-semibold uppercase tracking-[.12em] text-[#8f8b99]">Category</span>
+        <select
+          aria-label="Filter presets by category"
+          value={selectedCategory}
+          onchange={(event) => {
+            selectedCategory = event.currentTarget.value;
+            visibleCount = INITIAL_PRESET_LIMIT;
+          }}
+          class="min-h-10 w-full min-w-0 rounded-lg border border-white/10 bg-[#101114] px-2 text-[10px] text-[#e8e5ef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+        >
+          <option value="all">All categories</option>
+          {#each categories as category}
+            <option value={category}>{category.charAt(0).toUpperCase() + category.slice(1)}</option>
+          {/each}
+        </select>
+      </label>
+      <label class="min-w-0">
+        <span class="mb-1 block text-[9px] font-semibold uppercase tracking-[.12em] text-[#8f8b99]">Sort by</span>
+        <select
+          aria-label="Sort presets"
+          value={selectedSort}
+          onchange={(event) => {
+            selectedSort = event.currentTarget.value as PresetSort;
+            visibleCount = INITIAL_PRESET_LIMIT;
+          }}
+          class="min-h-10 w-full min-w-0 rounded-lg border border-white/10 bg-[#101114] px-2 text-[10px] text-[#e8e5ef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c0b1ff]"
+        >
+          <option value="featured">Featured</option>
+          <option value="name-asc">Name A–Z</option>
+          <option value="name-desc">Name Z–A</option>
+          <option value="category">Category</option>
+        </select>
+      </label>
+    </div>
   {/if}
   {#if loading}
     <p class="mt-4 rounded-xl bg-white/[.035] p-3 text-xs text-[#aaa6b7]" role="status">Loading the public model catalogue…</p>
