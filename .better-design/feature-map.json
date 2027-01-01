@@ -9,23 +9,16 @@
       "flows": [
         {
           "id": "explore",
-          "name": "Explore models",
+          "name": "Choose a built-in sample design",
           "states": [
-            "preset-loading",
-            "preset-error",
-            "preset-empty",
-            "preset-no-results",
-            "preset-list",
-            "preset-attribution",
-            "source-search",
-            "source-filter",
-            "source-no-results",
-            "sample-designs"
+            "neutral-sample-default",
+            "sample-design-list",
+            "sample-design-loading",
+            "plain-bangle-selected",
+            "wrapped-bangle-selected",
+            "sample-design-error"
           ],
-          "components": [
-            "PresetModelBrowser.svelte",
-            "ModelSourceBrowser.svelte"
-          ]
+          "components": []
         },
         {
           "id": "library",
@@ -101,13 +94,11 @@
         },
         {
           "id": "offline",
-          "name": "Use models offline",
+          "name": "Use personal models offline",
           "states": [
             "offline-status",
-            "offline-save-progress",
-            "offline-saved",
-            "offline-remove-progress",
-            "offline-removed",
+            "personal-model-saved",
+            "personal-model-reopened",
             "install-available"
           ],
           "components": ["OfflineStatus.svelte"]
@@ -121,6 +112,8 @@
     "src/app.css"
   ],
   "reviewNotes": [
+    "MeshSpace has a built-in sample selector, but no public preset catalogue or third-party model-source browser.",
+    "Personal imports remain local to IndexedDB and are separate from built-in samples.",
     "Zoomed-out screenshots supplied by the owner are desktop-mode evidence, not mobile layout evidence.",
     "Measure mobile, intermediate and desktop using CSS viewport widths, and record browser zoom separately."
   ]
