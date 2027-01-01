@@ -9,7 +9,7 @@ Make the browser-based 3D viewer feel like a focused, approachable studio on des
 - MeshSpace remains a general-purpose, model-agnostic 3D viewer.
 - SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4 and Three.js remain the approved stack.
 - Personal model files remain in the browser; no upload endpoint or account backend is introduced.
-- Import formats, size limits, viewer tools, measurement/clipping behavior, offline boundaries and catalog licensing remain unchanged.
+- Import formats, size limits, viewer tools, measurement/clipping behavior and local-first offline boundaries remain unchanged. MeshSpace does not ship a public model catalogue.
 - The dark 3D viewport remains visually stable in both light and dark application themes so model lighting and presentation are predictable.
 - UI redesign work must preserve keyboard access, reduced-motion support and existing import/offline guarantees.
 
@@ -37,23 +37,17 @@ Use a polished, professional 3D studio language: graphite surfaces, restrained v
 - Preserve the 3D canvas/studio treatment unless a separate model-view background control is designed and validated.
 - Avoid flash-of-wrong-theme where feasible without compromising SvelteKit hydration or accessibility.
 
-### Explore: preset catalogue
+### Explore: built-in sample designs
 
-- Make browsing the 32-model catalogue faster and less vertically repetitive.
-- Use compact responsive cards with useful model previews, name, category and concise metadata.
-- Provide a grid/list density switch where it improves browsing at desktop/tablet widths; use a sensible single-column or compact grid on phones.
-- Add category filtering and deterministic sorting (for example: name and category); retain search across name, description and category.
-- Keep primary card action focused on opening a preset. Place Save offline and attribution details in a clear secondary-action area without repeating oversized buttons on every card.
-- Show honest loading, unavailable, empty-search and offline states.
-- Do not add remote model upload or turn personal files into public catalogue entries.
+- Keep the neutral procedural model as the first-run experience.
+- Offer only the built-in sample designs that ship as application code; load optional geometry only when selected.
+- Keep built-in samples separate from imported personal models. Selecting a sample never adds it to My models.
+- Keep the sample-design selector compact and understandable on phones and desktop.
+- Do not add a public model catalogue, third-party model-source directory, remote model upload or server-side model storage.
 
-### Model previews and thumbnails
+### Model previews
 
-- Prefer real, locally hosted preview assets generated from or supplied with the curated model, with a documented asset/licence path.
-- Keep previews lightweight and lazy-load them; avoid loading full 3D model files just to paint catalogue cards.
-- Provide stable category/format fallbacks when a preview is unavailable.
-- Ensure thumbnails have useful alternative text where informative; mark decorative previews appropriately.
-- Preserve the catalogue's self-contained GLB and attribution contract. Preview additions must pass asset-size, licence and GitHub Pages base-path checks.
+No public model thumbnails or preview catalogue is included. Do not add per-card preview assets or generate a thumbnail gallery unless the product owner changes this scope.
 
 ### Viewer and tool controls
 
@@ -67,7 +61,7 @@ Use a polished, professional 3D studio language: graphite surfaces, restrained v
 
 ### My models: private library
 
-- Make locally saved models visually distinct from public presets.
+- Make locally saved models visually distinct from the built-in sample designs.
 - Show file name, format, file size and useful preview where available.
 - Keep open/remove actions clear and avoid accidental deletion.
 - Communicate that personal models are stored on this device/browser and are not uploaded.
@@ -83,7 +77,7 @@ Use a polished, professional 3D studio language: graphite surfaces, restrained v
 
 ## Preserved behaviour
 
-Camera presets, auto rotation, reset, fullscreen, image export, measurement, clipping, preset search/open/offline caching, private library save/reopen/remove, mesh inspection/visibility, sample designs, drag-and-drop and picker import, cancellation and validation feedback.
+Camera presets, auto rotation, reset, fullscreen, image export, measurement, clipping, built-in sample selection, private library save/reopen/remove, mesh inspection/visibility, sample designs, drag-and-drop and picker import, cancellation and validation feedback.
 
 ## Responsive evidence rules
 
@@ -100,13 +94,12 @@ Camera presets, auto rotation, reset, fullscreen, image export, measurement, cli
 3. Viewport remains dominant on desktop and has no horizontal overflow on narrow screens.
 4. Controls retain accessible names, visible focus states and touch-sized hit areas.
 5. Dark, light and system theme choices work, persist correctly and cover all workspace UI states.
-6. Catalogue search, filters, sorting and grid/list density work at supported widths.
-7. Catalogue thumbnails load efficiently, have fallbacks and comply with licence/base-path requirements.
+6. The built-in sample selector works at supported widths and loads optional geometry only after selection.
 8. Viewer controls and mobile tool tray do not overlap or obscure the model or each other.
 9. My Models clearly communicates device-local storage and retains safe open/remove behaviour.
 10. Personal imports remain local; no model payload reaches a server.
 11. Reduced-motion preference is respected.
-12. Existing import/offline/preset/viewer/accessibility E2E coverage passes, with new tests for theme and catalogue interactions.
+12. Existing import/offline/viewer/accessibility E2E coverage passes, with sample-only startup tests and no public model asset requests.
 13. Production build and GitHub Actions verification pass before merge.
 14. Visual evidence is reviewed at all target widths; physical-device and screen-reader checks are reported separately when unavailable.
 
