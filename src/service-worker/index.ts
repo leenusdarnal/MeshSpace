@@ -1,18 +1,18 @@
-import { version } from "$app/env";
-import { assets, immutable, prerendered } from "$app/manifest";
-import { asset, resolve } from "$app/paths";
-import { self } from "$app/service-worker";
-import { shouldPrecacheAsset } from "../lib/models/service-worker-cache-policy";
+import { version } from '$app/env';
+import { assets, immutable, prerendered } from '$app/manifest';
+import { asset, resolve } from '$app/paths';
+import { self } from '$app/service-worker';
+import { shouldPrecacheAsset } from '../lib/models/service-worker-cache-policy';
 import {
-  shouldCacheResponse,
-  shouldDeleteCache,
-  shouldHandleServiceWorkerRequest,
   CACHEABLE_DESTINATIONS,
   SHELL_CACHE_PREFIX,
-} from "../lib/pwa/service-worker-policy";
+  shouldCacheResponse,
+  shouldDeleteCache,
+  shouldHandleServiceWorkerRequest
+} from '../lib/pwa/service-worker-policy';
 
 const CACHE_NAME = `${SHELL_CACHE_PREFIX}${version}`;
-const APP_SHELL = resolve("");
+const APP_SHELL = resolve('');
 const PRECACHE_URLS = [
   ...new Set([
     ...immutable.map(({ path }) => resolve(path)),
@@ -21,55 +21,49 @@ const PRECACHE_URLS = [
       // service-worker installation and shell activation.
       .filter(({ path }) => shouldPrecacheAsset(path))
       .map(({ path }) => asset(path)),
-    ...prerendered.map(({ path }) => resolve(path.replace(/^\/+/, ""))),
-    APP_SHELL,
-  ]),
+    ...prerendered.map(({ path }) => resolve(path.replace(/^\/+/, ''))),
+    APP_SHELL
+  ])
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
       await cache.addAll(PRECACHE_URLS);
       await self.skipWaiting();
-    })(),
+    })()
   );
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const cacheNames = await caches.keys();
       await Promise.all([
         ...cacheNames
           .filter((name) => shouldDeleteCache(name, CACHE_NAME))
-          .map((name) => caches.delete(name)),
+          .map((name) => caches.delete(name))
       ]);
       await self.clients.claim();
-    })(),
+    })()
   );
 });
 
-self.addEventListener("fetch", (event) => {
+self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  const wristwatchAsset = new URL(
-    asset("models/wristwatch.glb"),
-    self.location.origin,
-  );
+  const wristwatchAsset = new URL(asset('models/wristwatch.glb'), self.location.origin);
 
-  if (
-    !shouldHandleServiceWorkerRequest({
-      method: request.method,
-      requestOrigin: url.origin,
-      scopeOrigin: self.location.origin,
-      mode: request.mode,
-      destination: request.destination,
-      pathname: url.pathname,
-      startupModelPath: wristwatchAsset.pathname,
-    })
-  )
-    return;
+  if (!shouldHandleServiceWorkerRequest({
+    method: request.method,
+    requestOrigin: url.origin,
+    scopeOrigin: self.location.origin,
+    mode: request.mode,
+    destination: request.destination,
+    pathname: url.pathname,
+    startupModelPath: wristwatchAsset.pathname
+  })) return;
   if (url.pathname === wristwatchAsset.pathname) {
     event.respondWith(
       (async () => {
@@ -88,20 +82,17 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         } catch {
-          return new Response(
-            "The bundled sample model is not available offline yet.",
-            {
-              status: 503,
-              headers: { "Content-Type": "text/plain; charset=utf-8" },
-            },
-          );
+          return new Response('The bundled sample model is not available offline yet.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
         }
-      })(),
+      })()
     );
     return;
   }
 
-  if (request.mode === "navigate") {
+  if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -122,15 +113,12 @@ self.addEventListener("fetch", (event) => {
           const appShell = await cache.match(APP_SHELL);
           if (appShell) return appShell;
 
-          return new Response(
-            "MeshSpace is offline. Reconnect once to load the workspace.",
-            {
-              status: 503,
-              headers: { "Content-Type": "text/plain; charset=utf-8" },
-            },
-          );
+          return new Response('MeshSpace is offline. Reconnect once to load the workspace.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
         }
-      })(),
+      })()
     );
     return;
   }
@@ -154,11 +142,11 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       } catch {
-        return new Response("This MeshSpace asset is not available offline.", {
+        return new Response('This MeshSpace asset is not available offline.', {
           status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       }
-    })(),
+    })()
   );
 });
