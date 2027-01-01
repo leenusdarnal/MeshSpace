@@ -79,4 +79,3 @@ Playwright.
 - [ ] **Step 4: Run formatting, dependency audit, unit/type checks and build.**
 - [ ] **Step 5: Run Playwright desktop, mobile and accessibility tests.**
 - [ ] **Step 6: Merge only after CI passes and verify Pages deployment.**
-
