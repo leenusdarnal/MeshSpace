@@ -1,25 +1,31 @@
 import { Group, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { restoreModelOrientation, rotateModelAroundLocalAxis } from "./model-orientation";
+import {
+  restoreModelOrientation,
+  rotateModelAroundLocalAxis,
+} from "./model-orientation";
 
 describe("model orientation controls", () => {
   it.each([
     ["x", new Vector3(0, 1, 0), new Vector3(0, 0, 1)],
     ["y", new Vector3(0, 0, 1), new Vector3(1, 0, 0)],
     ["z", new Vector3(1, 0, 0), new Vector3(0, 1, 0)],
-  ] as const)("rotates the model around its local %s axis", (axis, source, expected) => {
-    const model = new Group();
-    model.position.set(12, 24, 36);
+  ] as const)(
+    "rotates the model around its local %s axis",
+    (axis, source, expected) => {
+      const model = new Group();
+      model.position.set(12, 24, 36);
 
-    rotateModelAroundLocalAxis(model, axis);
+      rotateModelAroundLocalAxis(model, axis);
 
-    const rotated = source.applyQuaternion(model.quaternion);
-    expect(rotated.x).toBeCloseTo(expected.x);
-    expect(rotated.y).toBeCloseTo(expected.y);
-    expect(rotated.z).toBeCloseTo(expected.z);
-    expect(model.position.toArray()).toEqual([12, 24, 36]);
-    expect(model.quaternion.length()).toBeCloseTo(1);
-  });
+      const rotated = source.applyQuaternion(model.quaternion);
+      expect(rotated.x).toBeCloseTo(expected.x);
+      expect(rotated.y).toBeCloseTo(expected.y);
+      expect(rotated.z).toBeCloseTo(expected.z);
+      expect(model.position.toArray()).toEqual([12, 24, 36]);
+      expect(model.quaternion.length()).toBeCloseTo(1);
+    },
+  );
 
   it("composes successive turns in model-local space", () => {
     const model = new Group();
@@ -50,6 +56,8 @@ describe("model orientation controls", () => {
   it("rejects invalid rotation amounts", () => {
     const model = new Group();
     expect(() => rotateModelAroundLocalAxis(model, "x", 0)).toThrow(RangeError);
-    expect(() => rotateModelAroundLocalAxis(model, "y", Number.NaN)).toThrow(RangeError);
+    expect(() => rotateModelAroundLocalAxis(model, "y", Number.NaN)).toThrow(
+      RangeError,
+    );
   });
 });
