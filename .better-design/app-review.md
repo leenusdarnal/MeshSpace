@@ -24,6 +24,10 @@ The earlier mobile capture appeared inconsistent with the current neutral-sample
 **Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/PersonalModelLibrary.svelte`.  
 **Implementation:** Removed the redundant sample prompt and empty-library instruction, shortened the inspector prompt, simplified the library heading, and retained the privacy and backup caveat in the `Storage details` disclosure.
 
+### Resolved — Empty-library title lacked light-theme contrast
+**Evidence:** The first CI browser run measured the new “No saved models yet.” title at 1.43:1 in light theme, below the 4.5:1 text requirement.  
+**Implementation:** Replaced the un-mapped foreground with the existing theme-aware `text-[#e8e5ef]` token; the light theme maps it to a dark foreground. CI retest is pending.
+
 ### Moderate — Mobile viewer tool sheet obscures too much of the canvas when activated
 **Evidence:** Source review showed that activating Measure or Clip automatically expanded the bottom tool sheet. This could obscure the model before a user asked to reveal the configuration panel.  
 **Screen/file:** `/`, `src/routes/+page.svelte`.  
