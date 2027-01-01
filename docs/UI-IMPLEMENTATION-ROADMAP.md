@@ -12,6 +12,18 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 - Do not mark visual acceptance complete based on a successful build alone.
 - Keep the 3D canvas performant; optional sample geometry must remain lazy-loaded.
 
+## Phase 1 — Performance optimization
+
+**Status:** Implementation in progress; Lighthouse before/after evidence is required before marking this phase complete.
+
+- Keep Three.js, the model importer, and optional bangle design modules code-split; optional sample geometry remains lazy-loaded.
+- Cap the WebGL drawing-buffer pixel ratio by viewport class (mobile 1.25, tablet 1.4, desktop 1.5) and recalculate it when the viewer resizes.
+- Render the twelve decorative strands of the Wrapped Gold Bangle as one `InstancedMesh`, preserving their transforms/material and reducing their draw calls from twelve to one.
+- Defer the 1.2 MB bundled wristwatch GLB from service-worker installation precache. Cache it on its first successful same-origin fetch and serve the cached copy offline afterward.
+- Preserve the local-first workflow, both bangle samples, and the confirmed wristwatch default orientation.
+- Verify production dependency audit, unit/type checks, production build, and desktop/mobile/accessibility browser tests.
+- Capture comparable mobile and desktop Lighthouse results after deployment. Report Performance, TBT, LCP, CLS, Speed Index, and transfer size against the previous baseline; do not claim a score improvement without those measurements.
+
 ## Work packages
 
 ### UI-1 — Appearance system
