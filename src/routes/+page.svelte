@@ -15,7 +15,7 @@
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
-  import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
+  import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from '../lib/models/viewer-layout';
 
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
@@ -244,7 +244,13 @@
         const frontSoftbox = new three.DirectionalLight(0xffffff, 1.5);
         frontSoftbox.position.set(0, -2, 8);
         scene.add(frontSoftbox);
-        floorGrid = new three.GridHelper(180, 36, 0x42404b, 0x292830);
+        floorGrid = new three.GridHelper(180, 36, 0x92b8c5, 0x587888);
+        const floorGridMaterials = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
+        for (const material of floorGridMaterials) {
+          material.transparent = true;
+          material.opacity = 0.74;
+          material.depthWrite = false;
+        }
         scene.add(floorGrid);
 
         selectSampleModel();
@@ -438,6 +444,31 @@
     camera.updateProjectionMatrix();
   }
 
+  function updateFloorGrid(bounds: THREE.Box3, maxDimension: number) {
+    if (!threeRuntime || !floorGrid) return;
+
+    const { size, divisions } = getFloorGridDimensions(maxDimension);
+    const nextGrid = new threeRuntime.GridHelper(size, divisions, 0x92b8c5, 0x587888);
+    nextGrid.position.y = getGroundGridY(bounds.min.y, maxDimension);
+    const nextMaterials = Array.isArray(nextGrid.material) ? nextGrid.material : [nextGrid.material];
+    for (const material of nextMaterials) {
+      material.transparent = true;
+      material.opacity = 0.74;
+      material.depthWrite = false;
+    }
+
+    const previousGrid = floorGrid;
+    scene.remove(previousGrid);
+    previousGrid.geometry.dispose();
+    const previousMaterials = Array.isArray(previousGrid.material)
+      ? previousGrid.material
+      : [previousGrid.material];
+    for (const material of previousMaterials) material.dispose();
+
+    floorGrid = nextGrid;
+    scene.add(nextGrid);
+  }
+
   function frameObject(object: THREE.Object3D) {
     if (!threeRuntime) return;
     const box = new threeRuntime.Box3().setFromObject(object);
@@ -460,7 +491,7 @@
     camera.up.set(0, 1, 0);
     // Keep the grid just below the model, with clearance scaled to its size.
     const groundedBounds = new threeRuntime.Box3().setFromObject(object);
-    if (floorGrid) floorGrid.position.y = getGroundGridY(groundedBounds.min.y, maxDim);
+    updateFloorGrid(groundedBounds, maxDim);
 
     // Keep the circular face dominant while revealing a little tube depth.
     const cameraPosition = getDefaultCameraPosition(maxDim);
