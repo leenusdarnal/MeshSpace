@@ -28,10 +28,27 @@ function createHoop(
   body.receiveShadow = true;
   hoop.add(body);
 
+  // All twelve decorative strands share one geometry and one material. An
+  // InstancedMesh preserves their individual transforms while reducing twelve
+  // draw calls to one, which is especially helpful on mobile GPUs.
+  const wrapGeometry = new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 32, 128);
+  const wrapInstances = new THREE.InstancedMesh(
+    wrapGeometry,
+    wrapMaterial,
+    WRAP_STATIONS.length * WRAP_OFFSETS.length
+  );
+  wrapInstances.name = 'Triple wrap strands · 12 instances';
+  wrapInstances.castShadow = true;
+  wrapInstances.receiveShadow = true;
+  wrapInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+
   const radial = new THREE.Vector3();
   const tangent = new THREE.Vector3();
   const centre = new THREE.Vector3();
   const ringNormal = new THREE.Vector3(0, 0, 1);
+  const transform = new THREE.Object3D();
+  const strandNames: string[] = [];
+  let instanceIndex = 0;
 
   WRAP_STATIONS.forEach((station, stationIndex) => {
     WRAP_OFFSETS.forEach((offset, wrapIndex) => {
@@ -40,29 +57,28 @@ function createHoop(
       tangent.set(-Math.sin(angle), Math.cos(angle), 0);
       centre.copy(radial).multiplyScalar(HOOP_MAJOR_RADIUS);
 
-      // A closed wire torus wraps the complete cross-section of the bangle.
-      // The wider wire diameter and calculated spacing leave a hairline gap
-      // between adjacent strands while keeping all three coils distinct.
-      const wire = new THREE.Mesh(
-        new THREE.TorusGeometry(WRAP_RADIUS, WRAP_WIRE_RADIUS, 32, 128),
-        wrapMaterial
-      );
-      wire.name = 'Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1);
-      wire.position.copy(centre);
-      wire.quaternion.setFromUnitVectors(ringNormal, tangent);
-      wire.castShadow = true;
-      wire.receiveShadow = true;
-      hoop.add(wire);
+      transform.position.copy(centre);
+      transform.quaternion.setFromUnitVectors(ringNormal, tangent);
+      transform.scale.set(1, 1, 1);
+      transform.updateMatrix();
+      wrapInstances.setMatrixAt(instanceIndex, transform.matrix);
+      strandNames.push('Triple wrap ' + (stationIndex + 1) + ' · strand ' + (wrapIndex + 1));
+      instanceIndex += 1;
     });
   });
+
+  wrapInstances.userData.strandNames = strandNames;
+  wrapInstances.instanceMatrix.needsUpdate = true;
+  wrapInstances.computeBoundingSphere();
+  hoop.add(wrapInstances);
 
   return hoop;
 }
 
 /**
  * Image-based single-bangle reconstruction. The loop is shown upright by the
- * viewer so the triple-coil clusters remain visible in the reference pose.
- * Scale is illustrative; the supplied images contain no physical dimensions.
+ * viewer so the triple-coil clusters remain visible. Scale is illustrative;
+ * the supplied images contain no physical dimensions.
  */
 export function createWrappedGoldBangle(): THREE.Group {
   const group = new THREE.Group();
@@ -89,7 +105,7 @@ export function createWrappedGoldBangle(): THREE.Group {
   return group;
 }
 
-/** Adds a hidden wireframe overlay for the single bangle body. */
+/** Adds a hidden wireframe overlay for the single main bangle body. */
 export function createWrappedGoldBangleWireframe(model: THREE.Group): THREE.Group {
   const wireframes = new THREE.Group();
   wireframes.name = 'Wrapped gold bangle wireframe overlay';
