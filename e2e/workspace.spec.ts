@@ -693,6 +693,69 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('No saved models yet.')).toBeVisible();
   });
 
+  test('keeps session-only imports available when IndexedDB is blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'indexedDB', {
+        configurable: true,
+        get() {
+          throw new DOMException('Storage is blocked by browser policy.', 'SecurityError');
+        }
+      });
+    });
+    await page.goto('./');
+    await openMyModelsPanel(page);
+
+    await expect(
+      page.getByRole('status').filter({ hasText: 'IndexedDB is unavailable in this browser' })
+    ).toBeVisible();
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'session-only-triangle.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+
+    await expect(page.getByTestId('active-model-name')).toHaveText('session-only-triangle.glb');
+    await expect(
+      page.getByText(/Model opened, but could not be saved locally:/)
+    ).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
+  });
+
+  test('recovers when a saved library entry was removed in another tab', async ({ page }) => {
+    await page.goto('./');
+    await openMyModelsPanel(page);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'stale-library-entry.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: createTriangleGlb()
+    });
+    await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+
+    await page.evaluate(async () => {
+      const request = indexedDB.open('meshspace-library', 1);
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = database.transaction('models', 'readwrite');
+      transaction.objectStore('models').clear();
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+    });
+
+    await page.getByRole('button', { name: 'Open stale-library-entry.glb' }).click();
+    await expect(
+      page.getByText('That saved model is no longer available in this browser.')
+    ).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
+    await expect(page.getByTestId('active-model-name')).toHaveText('stale-library-entry.glb');
+  });
+
   test('reopens a personal model after an offline app-shell reload', async ({ page, context }) => {
     await page.goto('./');
 
