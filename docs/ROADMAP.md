@@ -16,6 +16,14 @@ Verified paths include:
 
 Automated browser coverage does not prove backup, cross-device sync, first-visit offline launch, physical Android force-close/airplane-mode relaunch, or low-memory device behavior. Browser storage can be cleared or evicted; users must keep original model files as backups. These physical-device checks remain tracked in Phase 10C.
 
+## Phase 5 — PWA shell and offline delivery acceptance
+
+Automated acceptance covers the installable manifest and icons, GitHub Pages-relative start/scope paths, service-worker GET/same-origin request boundaries, mutation and third-party bypass, successful-response cache rules, versioned shell-cache cleanup, install-prompt acceptance/failure, connectivity-state feedback, first-use startup wristwatch caching, and exclusion of private imported model bytes from Cache Storage.
+
+End-to-end offline acceptance also reloads the app shell without network access, checks the startup wristwatch, reopens a saved IndexedDB model, and restores the online/offline-ready indicator.
+
+The existing user-verified physical Android record covers installation, standalone launch and basic offline app-shell use on POCO X5 Pro / Android 14 / Brave for Android. Force-close plus airplane-mode restart with a saved personal model, low-memory recovery and device-specific cache eviction remain outside hosted CI and tracked in Phase 10C.
+
 ## Current phase status
 
 | Phase | Scope | Status |
@@ -25,7 +33,7 @@ Automated browser coverage does not prove backup, cross-device sync, first-visit
 | 2 | Supported-format import and validation | **Automated acceptance verified** on 1 January 2027: GLB, self-contained GLTF, OBJ and STL paths are covered by importer, resource-budget, buffer-validation, worker and browser regressions. GLB/GLTF reject external buffer/image URIs before loader parsing; Meshopt decoding is enabled. STEP/STP remain explicitly unsupported. Physical-device import/performance acceptance remains in Phase 10C. |
 | 3 | Private local model library | **Automated acceptance complete:** IndexedDB save/list/reopen/delete, same-origin browser-profile storage, no-upload network regression, offline app-shell reload with both startup model and saved personal model, session-only import when IndexedDB is blocked, stale-entry recovery, quota/transaction rollback and cross-tab database reconnection are covered. Physical-device force-close/offline relaunch and low-memory checks remain separate acceptance work. |
 | 4 | Viewer controls and inspection | **Automated acceptance complete:** camera presets, model/mesh visibility, distance/angle math, X/Y/Z clipping controls, clipping close/reset, PNG export signature, responsive tool controls and inspector draw-range/material-group counts are covered. Surface picking and sectioning remain visual mesh operations, not tolerance-certified CAD/B-rep operations. |
-| 5 | PWA shell and offline app delivery | Implemented: manifest, install metadata, service-worker app-shell cache and offline navigation fallback. Basic Android PWA install, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android on 13 December 2026. Extended personal-library and low-memory device checks remain open. |
+| 5 | PWA shell and offline app delivery | **Automated acceptance expanded:** manifest identity/icons/base path, same-origin GET interception, mutation/cross-origin bypass, successful-response cache rules, versioned-cache cleanup, accepted/failed install prompts, offline connectivity status, first-use wristwatch caching and private-model exclusion from Cache Storage are covered. Physical Android force-close/offline relaunch and low-memory checks remain open. |
 | 6 | Automated unit, browser and accessibility checks | Implemented: unit, Svelte/TypeScript, Playwright, responsive and Axe checks run in Verify MeshSpace. Manual keyboard and screen-reader checks remain separate acceptance work. |
 | 7 | GitHub Pages release and responsive smoke QA | Deployment is automated and the latest main deployment was verified. Physical-device visual and interaction acceptance remains partial. |
 | 8 | Import safety, resilience and release hardening | Implemented through importer validation, resource budgets, cancellation, worker parsing for OBJ/STL, Meshopt fixture coverage and Three.js resource disposal. Remaining acceptance includes independently sourced complex decoder fixtures, representative device benchmarks and low-memory mobile checks. |
