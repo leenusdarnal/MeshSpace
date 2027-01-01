@@ -8,7 +8,7 @@ MeshSpace is a static, local-first 3D viewer. The PWA layer caches the applicati
 
 - `static/manifest.webmanifest` defines the installable standalone application. Relative `start_url` and `scope` keep it compatible with the GitHub Pages `/MeshSpace` subpath.
 - `static/icons/meshspace-192.png` and `static/icons/meshspace-512.png` provide the standard install icon sizes; `static/icons/meshspace.svg` supplies a scalable maskable fallback.
-- `src/service-worker/index.ts` uses SvelteKit 3 service-worker APIs to precache immutable build output, static assets and prerendered pages.
+- `src/service-worker/index.ts` uses SvelteKit 3 service-worker APIs to precache immutable build output, static assets and prerendered pages. The 1.2 MB bundled wristwatch GLB is deliberately excluded from install precache and cached on its first successful same-origin fetch; it is then available offline.
 - The neutral procedural starter model does not require a model-file request. Optional built-in sample geometry is loaded only after the user selects that sample.
 - Navigation is network-first and falls back to the cached app shell when the network is unavailable.
 - Same-origin scripts, styles, images, fonts and the manifest are cache-first. Other origins and non-GET requests are not intercepted.
@@ -19,7 +19,7 @@ MeshSpace is a static, local-first 3D viewer. The PWA layer caches the applicati
 
 - Personal imported model files remain in IndexedDB; they are never sent to the repository, uploaded or put in Cache Storage.
 - Built-in samples are application code, not a shared model library. They do not create remote model requests or write public model binaries into browser storage.
-- The service worker caches application assets only. It does not cache imported model files or create a public model-download cache.
+- The service worker caches application assets, including the single bundled startup wristwatch after first use. User-imported personal model files are stored only in IndexedDB and are never put in Cache Storage; no public model-download cache is created.
 - Browser storage may be cleared or evicted. Offline support is not a backup and does not provide cross-device access.
 - The first successful online visit is required to install the service worker and populate its precache.
 - A browser with WebGL disabled or unsupported cannot render 3D models offline or online.
@@ -79,3 +79,17 @@ PR #64 adds an automated controlled-offline reload test. The test imports a disp
 PR #65 adds a separate browser regression that observes outbound requests during private-model import/save and asserts that no POST, PUT or PATCH request is made. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395), post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791) passed.
 
 **Evidence boundary:** the reload regression starts after service-worker control has been established; it is not a physical Android force-close/relaunch test or first-visit offline startup test. The mutation-request assertion covers POST/PUT/PATCH during the exercised import/save flow, not every conceivable exfiltration mechanism. The Android user's previously reported installation, standalone launch and app-shell offline checks remain distinct from these CI results.
+
+## Phase 3 private-library resilience acceptance — 1 January 2027
+
+The Phase 3 private-library flow has automated acceptance for these scenarios:
+
+- A supported user model is saved in IndexedDB with metadata and original bytes, listed, reopened and removed.
+- A private saved model and the bundled startup wristwatch are available after an app-shell reload with network disabled, provided the service worker had already been installed/controlled and the model had been successfully fetched online once.
+- The personal import/save regression observes no POST, PUT or PATCH and no request containing the fixture payload.
+- When IndexedDB access throws a browser-policy `SecurityError`, the viewer still imports the selected model for the current session and displays a clear local-save warning.
+- When a saved row has disappeared in another tab, opening it refreshes the list, reports that the record is unavailable, and keeps the currently displayed model.
+- A database connection invalidated by another context deleting the database is discarded; subsequent operations reopen the local database rather than reusing the closed connection.
+- Quota failures and aborted save/list/get/delete transactions have unit coverage and preserve recoverable storage state.
+
+**Limits:** IndexedDB is origin/profile-local, is not a backup and may be cleared or evicted by the browser/OS. These tests do not claim first-ever offline launch, cross-device sync, physical Android force-close or airplane-mode relaunch, or low-memory behavior. Those checks remain separate Phase 10C device acceptance.
