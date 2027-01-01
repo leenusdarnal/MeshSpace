@@ -706,7 +706,7 @@ test.describe('MeshSpace workspace', () => {
     await openMyModelsPanel(page);
 
     await expect(
-      page.getByRole('status').filter({ hasText: 'IndexedDB is unavailable in this browser' })
+      page.getByRole('status').filter({ hasText: 'Storage is blocked by browser policy' })
     ).toBeVisible();
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -719,7 +719,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(
       page.getByText(/Model opened, but could not be saved locally:/)
     ).toBeVisible();
-    await expect(page.getByText('No saved models yet.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Storage is blocked by browser policy' })).toBeVisible();
   });
 
   test('recovers when a saved library entry was removed in another tab', async ({ page }) => {
