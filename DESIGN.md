@@ -161,7 +161,6 @@ PR #87's current-head [run #373](https://github.com/leenusdarnal/MeshSpace/actio
 
 These automated results do not change the manual verification status above: physical-device testing, full screen-reader/assistive-technology review, exhaustive keyboard traversal, browser zoom/enlarged text, and a completed reproducible Lighthouse score remain outstanding. Actual discovery of the root `AGENTS.md` by the active host is also not independently observable from the GitHub workflow.
 
-
 ## Current product scope — 1 January 2027
 
 MeshSpace now ships only its neutral procedural starter and the built-in optional sample designs. The public preset catalogue, bundled Kenney model files, third-party model-source directory, catalogue thumbnail plan, contribution flow and preset-specific offline cache have been removed. This scope change is recorded in [ADR 0005](docs/decisions/0005-built-in-samples-only.md). Personal model imports and the IndexedDB library remain supported and local-first. Do not use the historic catalogue screenshots and contrast findings above as acceptance evidence for the new sample-only panel; capture and review the current panel under the UI quality audit.
