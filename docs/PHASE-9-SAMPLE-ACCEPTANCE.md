@@ -1,6 +1,6 @@
 # Phase 9 — Built-in samples and private-model workflow acceptance
 
-**Status:** Core sample-only implementation and automated workflow acceptance are complete. Final rendered visual review of the bangle lighting is being added to the browser evidence; physical-device acceptance remains in Phase 10C.
+**Status:** Core sample-only implementation and automated acceptance are complete. Live rendered desktop visual review on 1 January 2027 confirmed both bangle designs are clearly illuminated in Light and Dark appearances; wristwatch highlights remained controlled in the inspected Light state. Physical-device acceptance remains in Phase 10C.
 
 ## Product scope
 
@@ -23,7 +23,7 @@ The startup model provenance and sample-only product boundary are recorded in AD
 
 ## New rendered sample acceptance captures
 
-The current acceptance branch adds a Playwright test to load both bangle designs in Dark and Light themes at a 390 × 844 native mobile viewport and upload four rendered screenshots as CI artifacts. This proves the sample-selection/render path and provides human-review evidence. It is not an image brightness classifier and does not by itself prove metallic appearance quality.
+The merged PR #112 adds a Playwright test to load both bangle designs in Dark and Light themes at a 390 × 844 viewport and upload four rendered screenshots. Main verification [#53167848368](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368) passed with 199 unit tests and 47 browser tests (2 skipped); screenshot artifact [#18413616129](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368/artifacts/18413616129). Manual desktop browser inspection also reviewed the actual rendered wristwatch and both bangle models in Light appearance, and both bangles in Dark appearance. Both bangle surfaces were visibly gold, not black; all wrap stations remained distinct. The watch's inspected highlights were controlled. This is a human visual review, not an automated brightness classifier or physical Android GPU test.
 
 ## Explicitly preserved
 
@@ -34,4 +34,4 @@ The current acceptance branch adds a Playwright test to load both bangle designs
 
 ## Remaining manual acceptance
 
-Review the four rendered sample screenshots for visible gold body and wraps, controlled watch highlights, orientation, framing and contrast. Confirm the same on the physical POCO X5 Pro / Android 14 / Brave for Android when available. Keep UIQ-007 open until the actual rendered sample states are inspected.
+Physical Android review remains: confirm the same lighting on POCO X5 Pro / Android 14 / Brave for Android, and check touch/orbit framing. Preserve the approved wristwatch default/reset orientation. The desktop rendered-lighting finding is closed; physical-device acceptance is not.
