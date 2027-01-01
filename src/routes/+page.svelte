@@ -1,13 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { asset } from '$app/paths';
-  import type { AssetPath } from '$app/types';
   import OfflineStatus from '../lib/components/OfflineStatus.svelte';
   import ViewerToolbar from '../lib/components/ViewerToolbar.svelte';
   import ViewerCanvas from '../lib/components/ViewerCanvas.svelte';
   import MeasurementPanel from '../lib/components/MeasurementPanel.svelte';
   import ClippingPanel from '../lib/components/ClippingPanel.svelte';
-  import PresetModelBrowser from '../lib/components/PresetModelBrowser.svelte';
   import PersonalModelLibrary from '../lib/components/PersonalModelLibrary.svelte';
   import ModelInspector from '../lib/components/ModelInspector.svelte';
   import ImportFeedback from '../lib/components/ImportFeedback.svelte';
@@ -17,14 +14,6 @@
   import { disposeThreeObject } from '../lib/models/dispose';
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
-  import { loadPresetCatalog, type PresetModel } from '../lib/models/presets';
-  import {
-    getPresetBytes,
-    isPresetSavedOffline,
-    prunePresetCache,
-    removePresetOffline,
-    savePresetOffline
-  } from '../lib/models/preset-cache';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getGroundGridY } from '../lib/models/viewer-layout';
 
@@ -89,20 +78,10 @@
   let modelParts = $state<Array<{ id: number; name: string; visible: boolean }>>([]);
   let modelPartObjects = new Map<number, THREE.Mesh>();
   let partSearch = $state('');
-  let modelDimensionNote = $state('The first bangle is reconstructed from the supplied GLB dimensions and mesh density; the original GLB file is not embedded in this deployment.');
+  let modelDimensionNote = $state('A lightweight neutral sample model is shown at startup. Choose a built-in design or import a model to inspect its geometry.');
   let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
-  let presets = $state<PresetModel[]>([]);
-  let presetLoading = $state(true);
-  let presetError = $state('');
-  let presetSearch = $state('');
-  let activePreset = $state<PresetModel | null>(null);
-  let presetFetchController: AbortController | undefined;
-  let presetLoadSequence = 0;
-  let offlinePresetIds = $state<string[]>([]);
-  let presetCacheBusyId = $state<string | null>(null);
-  let presetCacheBusyAction = $state<'save' | 'remove' | null>(null);
   let storageAvailable = $state(true);
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
@@ -164,7 +143,6 @@
     document.addEventListener('pointerdown', handleAppearancePointerDown);
 
     void refreshLibrary();
-    void refreshPresets();
     let destroyed = false;
     function handleFullscreenChange() {
       if (document.fullscreenElement === viewport) {
@@ -401,7 +379,6 @@
       destroyed = true;
       workspaceDestroyed = true;
       activeImportController?.abort();
-      presetFetchController?.abort();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
       document.removeEventListener('pointerdown', handleAppearancePointerDown);
@@ -561,12 +538,11 @@
     hasCadTools = false;
     selectedDesign = 'sample';
     selectedName = 'Sample model';
-    activePreset = null;
     fileName = '';
     error = '';
     notice = '';
     measurementUnit = 'source';
-    modelDimensionNote = 'A lightweight sample mesh is provided to demonstrate navigation and inspection. Import a model or open a reviewed preset to explore your own geometry.';
+    modelDimensionNote = 'A lightweight sample mesh is provided to demonstrate navigation and inspection. Choose a built-in sample design or import your own geometry.';
     dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
     modelStats = inspectModelFn(sample);
     refreshModelParts(sample);
@@ -621,7 +597,6 @@
     technicalView = false;
     hasCadTools = true;
     selectedDesign = design;
-    activePreset = null;
     fileName = '';
     error = '';
     notice = '';
@@ -1040,14 +1015,9 @@
   async function loadFile(
     file: File,
     saveToLibrary = true,
-    source: 'local' | 'library' | 'preset' = saveToLibrary ? 'local' : 'library',
-    displayName = file.name,
-    preset: PresetModel | null = null
+    displayName = file.name
   ) {
     if (workspaceDestroyed) return;
-    presetLoadSequence += 1;
-    presetFetchController?.abort();
-    presetFetchController = undefined;
     error = '';
     notice = '';
     if (!isReady || !inspectModelFn) {
@@ -1122,7 +1092,6 @@
       technicalView = false;
       hasCadTools = false;
       selectedDesign = 'custom';
-      activePreset = preset;
       invalidateRender?.();
 
       const format = file.name.split('.').pop()?.toLowerCase();
@@ -1158,9 +1127,7 @@
           }
         }
       } else if (!workspaceDestroyed && importId === importSequence) {
-        notice = source === 'preset'
-          ? 'Opened a curated public preset. It has not been copied into your private library.'
-          : 'Opened from your device-local library.';
+        notice = 'Opened from your device-local library.';
       }
     } catch (cause) {
       if (!workspaceDestroyed && importId === importSequence) {
@@ -1179,148 +1146,7 @@
     }
   }
 
-  async function refreshPresets() {
-    presetLoading = true;
-    presetError = '';
-    try {
-      const nextPresets = await loadPresetCatalog(fetch, (path) => asset(path as AssetPath));
-      if (!workspaceDestroyed) {
-        presets = nextPresets;
-        await refreshOfflinePresetStates(nextPresets);
-      }
-    } catch (cause) {
-      if (!workspaceDestroyed) {
-        presetError = cause instanceof Error ? cause.message : 'The curated preset catalog could not be loaded.';
-      }
-    } finally {
-      if (!workspaceDestroyed) presetLoading = false;
-    }
-  }
-
-  async function loadPreset(preset: PresetModel) {
-    if (!isReady || !inspectModelFn) {
-      error = 'The 3D viewer is still preparing. Try opening this preset again in a moment.';
-      return;
-    }
-
-    activeImportController?.abort();
-    activeImportController = undefined;
-    presetFetchController?.abort();
-    const controller = new AbortController();
-    presetFetchController = controller;
-    const requestId = ++presetLoadSequence;
-    importSequence += 1;
-    isImporting = true;
-    importStatus = 'Downloading curated preset…';
-    error = '';
-    notice = '';
-
-    try {
-      const result = await getPresetBytes(preset, { signal: controller.signal });
-      const bytes = result.bytes;
-      if (controller.signal.aborted || workspaceDestroyed || requestId !== presetLoadSequence) return;
-
-      const file = new File([bytes], `${preset.id}.glb`, { type: 'model/gltf-binary' });
-      presetFetchController = undefined;
-      isImporting = false;
-      importStatus = '';
-      await loadFile(file, false, 'preset', preset.name, preset);
-      if (!workspaceDestroyed && result.source === 'offline') {
-        notice = `Opened ${preset.name} from this device’s offline preset storage. It remains separate from My models.`;
-      }
-    } catch (cause) {
-      if (!workspaceDestroyed && requestId === presetLoadSequence) {
-        if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
-          notice = 'Preset download cancelled. Your current model was kept.';
-        } else {
-          error = cause instanceof Error ? cause.message : 'The curated preset could not be opened.';
-        }
-      }
-    } finally {
-      if (requestId === presetLoadSequence) {
-        if (presetFetchController === controller) presetFetchController = undefined;
-        isImporting = false;
-        importStatus = '';
-      }
-    }
-  }
-
-  async function refreshOfflinePresetStates(items: PresetModel[] = presets) {
-    try {
-      await prunePresetCache(items);
-    } catch {
-      // Online preset viewing remains available even when Cache Storage is unavailable.
-    }
-    const states = await Promise.all(items.map(async (preset) => {
-      try {
-        return (await isPresetSavedOffline(preset)) ? preset.id : null;
-      } catch {
-        return null;
-      }
-    }));
-    if (!workspaceDestroyed) offlinePresetIds = states.filter((id): id is string => id !== null);
-  }
-
-  async function savePresetForOffline(preset: PresetModel) {
-    if (isImporting || presetCacheBusyId) return;
-    const controller = new AbortController();
-    presetFetchController?.abort();
-    presetFetchController = controller;
-    presetCacheBusyId = preset.id;
-    presetCacheBusyAction = 'save';
-    isImporting = true;
-    importStatus = 'Saving this preset for offline viewing…';
-    error = '';
-    notice = '';
-
-    try {
-      await savePresetOffline(preset, { signal: controller.signal });
-      if (workspaceDestroyed || controller.signal.aborted) return;
-      offlinePresetIds = [...new Set([...offlinePresetIds, preset.id])];
-      notice = `${preset.name} is saved for offline viewing on this device. Browser storage may still be cleared or evicted.`;
-    } catch (cause) {
-      if (!workspaceDestroyed) {
-        if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) {
-          notice = 'Offline save cancelled. No partial preset was stored.';
-        } else {
-          error = cause instanceof Error ? cause.message : 'Could not save this preset for offline viewing.';
-        }
-      }
-    } finally {
-      if (presetFetchController === controller) presetFetchController = undefined;
-      if (!workspaceDestroyed) {
-        presetCacheBusyId = null;
-        presetCacheBusyAction = null;
-        isImporting = false;
-        importStatus = '';
-      }
-    }
-  }
-
-  async function removePresetFromOffline(preset: PresetModel) {
-    if (isImporting || presetCacheBusyId) return;
-    presetCacheBusyId = preset.id;
-    presetCacheBusyAction = 'remove';
-    error = '';
-    notice = '';
-    try {
-      await removePresetOffline(preset);
-      offlinePresetIds = offlinePresetIds.filter((id) => id !== preset.id);
-      notice = `${preset.name} was removed from offline preset storage. Your private models were not changed.`;
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not remove this offline preset.';
-    } finally {
-      presetCacheBusyId = null;
-      presetCacheBusyAction = null;
-    }
-  }
-
   function cancelImport() {
-    if (presetFetchController) {
-      importStatus = 'Cancellation requested…';
-      presetFetchController.abort();
-      return;
-    }
     if (!activeImportController) return;
     importStatus = 'Cancellation requested…';
     activeImportController.abort();
@@ -1613,29 +1439,11 @@
         <div class="meshspace-panel-content">
           {#if workspacePanel === 'explore'}
             <div class="meshspace-panel-stack">
-        <PresetModelBrowser
-          presets={presets}
-          loading={presetLoading}
-          error={presetError}
-          search={presetSearch}
-          activePreset={activePreset}
-          offlinePresetIds={offlinePresetIds}
-          cacheBusyId={presetCacheBusyId}
-          cacheBusyAction={presetCacheBusyAction}
-          isReady={isReady}
-          isImporting={isImporting}
-          formatBytes={formatBytes}
-          onSearchChange={(value) => (presetSearch = value)}
-          onRetry={() => void refreshPresets()}
-          onOpen={(preset) => void loadPreset(preset)}
-          onSaveOffline={(preset) => void savePresetForOffline(preset)}
-          onRemoveOffline={(preset) => void removePresetFromOffline(preset)}
-        />
 
-        <div class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5">
-          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Sample designs</p>
-          <h2 class="mt-2 text-lg font-semibold tracking-[-.04em]">Explore sample designs.</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]">Try an included example, or import your own model.</p>
+        <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="sample-designs-heading">
+          <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
+          <h2 id="sample-designs-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Sample designs</h2>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]">Choose a built-in example or import your own model.</p>
           <div class="mt-4 space-y-2">
             <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
@@ -1657,7 +1465,7 @@
           {#if selectedDesign === 'custom'}
             <p class="mt-3 text-[10px] leading-4 text-[#c1b7e8]">Your imported model is open. Choose a sample design to switch back.</p>
           {/if}
-        </div>
+        </section>
 
             </div>
           {:else if workspacePanel === 'library'}
@@ -1714,8 +1522,8 @@
                 <section class="meshspace-empty-inspector">
                   <p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p>
                   <h2>Nothing to inspect yet</h2>
-                  <p>Open a preset or import a model to see its dimensions, geometry and mesh visibility controls here.</p>
-                  <button type="button" onclick={() => (workspacePanel = 'explore')}>Browse models</button>
+                  <p>Choose a built-in sample design or import a model to see its dimensions, geometry and mesh visibility controls here.</p>
+                  <button type="button" onclick={() => (workspacePanel = 'explore')}>Browse sample designs</button>
                 </section>
               {/if}
             </div>

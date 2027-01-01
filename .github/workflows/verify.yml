@@ -67,8 +67,6 @@ jobs:
         run: |
           node scripts/prepare-meshopt-fixture.mjs
           node scripts/prepare-meshopt-ext-fixture.mjs
-      - name: Validate curated preset catalog
-        run: npm run test:catalog && npm run validate:catalog
       - name: Run unit and type verification
         run: npm run test && npm run check
       - name: Install Chromium

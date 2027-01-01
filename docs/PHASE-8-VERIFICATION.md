@@ -1,3 +1,5 @@
+> **Historical verification record:** The following CI evidence predates the sample-only product-scope change on 1 January 2027. References to curated-catalog validation describe the old pipeline; the current Verify MeshSpace workflow focuses on importer fixtures, unit/type checks, production build and browser/accessibility tests. Import-format and Meshopt checks remain current.
+
 # Phase 8 — Import safety verification
 
 ## Implemented protections

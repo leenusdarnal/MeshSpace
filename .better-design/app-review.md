@@ -1,3 +1,5 @@
+> **Historical audit:** This review was prepared before the sample-only product-scope decision (ADR 0005, 1 January 2027). Its preset-card, model-source and public-catalogue recommendations are superseded and must not be treated as current tasks. The current scope is built-in sample designs plus private local model imports. Use [UI-IMPLEMENTATION-ROADMAP.md](../docs/UI-IMPLEMENTATION-ROADMAP.md), [UI-QUALITY-AUDIT.md](../docs/UI-QUALITY-AUDIT.md) and [ADR 0005](../docs/decisions/0005-built-in-samples-only.md) for current direction.
+
 # MeshSpace — Whole-app UI audit and ForgeKit-aligned improvement plan
 
 **Date:** 14 December 2026  

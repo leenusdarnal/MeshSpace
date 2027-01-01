@@ -1,3 +1,5 @@
+> **Status: Superseded on 1 January 2027 by [ADR 0005 — Built-in sample designs only](0005-built-in-samples-only.md).** This record is retained as the historical decision that led to the public catalogue; it no longer describes current product scope.
+
 # 0004 — Curated preset model catalog and contribution workflow
 
 - Status: Accepted

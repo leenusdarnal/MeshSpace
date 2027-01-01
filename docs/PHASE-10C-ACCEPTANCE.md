@@ -1,3 +1,5 @@
+> **Scope update — 1 January 2027:** This acceptance record includes historical catalogue references from before ADR 0005. The public catalogue and preset-specific offline cache are retired. Current mobile acceptance focuses on built-in sample designs, private IndexedDB models and the application shell.
+
 # Phase 10C — Device, performance and release acceptance
 
 ## Automated responsive evidence
@@ -29,7 +31,6 @@ The following extended device checks have not yet been reported and remain open:
 - [ ] Import a small GLB and confirm it is saved in the device-local library.
 - [ ] Reopen the saved model after force-closing and relaunching the app.
 - [ ] Enable airplane mode; confirm the app shell and saved personal model reopen.
-- [ ] Confirm a selected offline preset opens while offline and can be removed independently.
 - [ ] Check orbit, zoom, camera presets, measurement and clipping on touch.
 
 The three checked items are user-reported device results, not independently captured by hosted CI. Performance and manual accessibility checks remain separate acceptance work.
@@ -76,14 +77,14 @@ PR #49's post-merge Pages deployment [#49101879813](https://github.com/leenusdar
 
 PR #58's skinned-model resource disposal passed full PR verification [#49119383086](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119383086). Its merge commit `0c9f350922c2a81b7e7501656312916b75550062` passed post-merge main verification [#49119715983](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119715983) and GitHub Pages deployment [#49119716004](https://github.com/leenusdarnal/MeshSpace/actions/runs/49119716004).
 
-Basic physical Android PWA installation, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android (latest Play Store version) on 13 December 2026. Extended saved-model/preset offline behavior, low-memory recovery, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
+Basic physical Android PWA installation, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android (latest Play Store version) on 13 December 2026. Extended personal saved-model offline behavior, low-memory recovery, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
 
 
 ## Latest physical-device and deployment evidence — 13 December 2026
 
 PR #60 records the user's successful Android PWA smoke checks on POCO X5 Pro / Android 14 / Brave for Android: installation, standalone launch and offline app-shell reopening. The PR passed the complete verification workflow [#49122489190](https://github.com/leenusdarnal/MeshSpace/actions/runs/49122489190) and merged as commit `2eae89a4b93a4043bdffeb4ec3bf0a25d8fe0021`. Its GitHub Pages deployment [#49124481241](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481241) succeeded. The post-merge main verification [#49124481259](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481259) was still running when this note was prepared.
 
-These three basic checks do not close saved-model/preset offline behavior, low-memory recovery, touch interaction, representative-device performance or manual accessibility acceptance.
+These three basic checks do not close personal saved-model offline behavior, low-memory recovery, touch interaction, representative-device performance or manual accessibility acceptance.
 
 
 ## Personal-library offline browser regression — 13 December 2026
@@ -98,7 +99,7 @@ Merged PR #62 adds an automated browser assertion to the personal-library flow:
 
 The complete PR verification workflow [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed, including unit/type checks, production build, desktop/mobile browser tests, accessibility checks and screenshot upload. PR #62 merged as commit `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
 
-**Evidence boundary:** this verifies the IndexedDB read path under network loss while the application is already loaded. It does not verify service-worker app-shell recovery after a force-close/relaunch, airplane-mode startup on Android, preset offline behavior, or low-memory recovery. Those physical-device checks remain open.
+**Evidence boundary:** this verifies the IndexedDB read path under network loss while the application is already loaded. It does not verify service-worker app-shell recovery after a force-close/relaunch, airplane-mode startup on Android, public preset offline behavior (retired), or low-memory recovery. Those physical-device checks remain open.
 
 
 ## Personal-model offline reload and local-first network regression — 13 December 2026

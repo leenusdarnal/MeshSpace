@@ -12,7 +12,7 @@ The design method follows ForgeKit's [Agent Design Guide](https://github.com/lee
 - **Inferred** means a product rule that follows from those observations and should guide consistent future work.
 - **Unknown / not yet verified** means rendered behavior, contrast, assistive-technology support or device behavior still needs direct testing.
 
-This is a source-grounded baseline supplemented by a read-only inspection of the deployed Pages build on 31 December 2026. Desktop (1350 × 940) and mobile (721 × 1440 browser-emulated capture) screenshots were inspected, and the rendered page text was read after a 7-second wait. The page rendered its workspace, sample catalogue and model-source discovery content. The first screenshots showed the main model as a very dark silhouette against the viewer background, but a later controlled review found visible materials on both the default ring and Tree Oak preset; the earlier silhouette was not reproduced and is not treated as a confirmed defect. The mobile capture showed the long discovery catalogue extending far below the first viewport, as expected for a full-page content surface. The initial pass did not visually verify the light theme. Do not describe contrast, full keyboard support, screen-reader behavior or responsive visual quality as fully verified.
+This is a source-grounded baseline. The deployed Pages review recorded below predates the sample-only product-scope change on 1 January 2027 and is retained as historical evidence. The current workspace uses a neutral procedural sample and built-in optional sample designs; the public catalogue and third-party source directory have been removed. Do not describe contrast, full keyboard support, screen-reader behavior or responsive visual quality as fully verified.
 
 ## Experience direction
 
@@ -24,7 +24,7 @@ Design principles:
 
 1. **Let the model lead.** Keep the 3D viewport visually dominant and give it enough usable space for inspection.
 2. **Keep controls close to their task.** Camera, measurement, clipping, export and model-management actions should remain grouped with the viewer or the workspace panel they affect.
-3. **Make local handling clear.** Preserve the local-first promise and distinguish device-local models from public sample presets.
+3. **Make local handling clear.** Preserve the local-first promise and distinguish device-local models from built-in sample designs.
 4. **Stay general-purpose.** Bangle and other specialist models are examples, not the product identity or default visual language.
 5. **Prefer clarity over decoration.** Use colour, depth and motion to communicate hierarchy or state, not as decoration for its own sake.
 
@@ -81,7 +81,7 @@ Use colour with text, shape, iconography or state semantics; never make colour t
 - **Camera presets and workspace navigation:** expose the selected state programmatically (currently through `aria-pressed`) as well as visually. Keep labels short and understandable.
 - **Viewer toolbar and floating actions:** keep controls grouped, discoverable and reachable without obscuring important model geometry. On narrow screens, prevent tool groups from covering one another or pushing the canvas beyond the viewport.
 - **Workspace panels:** retain the Explore, My models and Inspect distinction. Preserve readable empty, loading, selected, disabled and error states wherever those states exist in the implementation.
-- **Model presets:** treat sample designs as optional starting points. Do not imply that sample geometry is a user's saved model or that a preset upload is required.
+- **Built-in sample designs:** treat these as optional application examples. Do not imply that sample geometry is a user's saved model or that the user must download a public preset.
 - **Forms and file import:** state supported formats and relevant limitations near the action. Keep validation and file-size/error feedback understandable. Do not imply that personal models are uploaded to a server.
 
 Use native semantic buttons, links, inputs and headings where possible. Every interactive control needs a meaningful accessible name and visible keyboard focus. Prefer explicit selected/pressed/expanded states over styling alone.
@@ -132,7 +132,7 @@ Use the existing checks in `docs/QUALITY-GATES.md`. Keep automated test results,
 
 Update this document when an approved, shared design decision changes. Keep it aligned with implementation and tests. Record deliberate exceptions and unresolved gaps; do not turn inferred values into approved standards without review. Prefer small updates to this specification over a parallel design system or an unnecessary component-library dependency.
 
-## External visual review record — 31 December 2026
+## Historical external visual review record — 31 December 2026 (before sample-only scope)
 
 **Initial deployed Pages review:** the page title, local-first status, import action, viewer controls, Explore / My models / Inspect navigation, preset catalogue and model-source discovery content rendered. The page text reported the viewer ready and 32 public presets. Desktop and mobile screenshots were captured. A near-black model silhouette was initially observed and marked for controlled reproduction rather than assigned a cause.
 
@@ -146,7 +146,7 @@ The desktop keyboard pass found a visible purple focus outline, a logical order 
 
 **Still not verified:** physical-device touch behavior, full assistive-technology/screen-reader behavior, manual keyboard traversal across every state and dialog, measured contrast across all controls and themes, browser zoom/enlarged text, and Lighthouse scores. The automated panel-keyboard check is not a substitute for those manual reviews. The follow-up browser session was read-only and did not create test records. Automated desktop/mobile/accessibility browser tests passed in run #322; automated results do not certify complete accessibility or real-device behavior.
 
-## Implementation update — 31 December 2026
+## Historical implementation update — 31 December 2026
 
 The following changes have since been merged into `main`:
 
@@ -160,3 +160,7 @@ The following changes have since been merged into `main`:
 PR #87's current-head [run #373](https://github.com/leenusdarnal/MeshSpace/actions/runs/52935621712) passed all 17 workflow steps, with 38 browser tests passed. The test asserts at least 4.5:1 for text and placeholder and at least 3:1 for relevant control boundaries. PR #86's current-head [run #366](https://github.com/leenusdarnal/MeshSpace/actions/runs/52916833326) passed all 17 workflow steps, with 37 browser tests passed and one skipped.
 
 These automated results do not change the manual verification status above: physical-device testing, full screen-reader/assistive-technology review, exhaustive keyboard traversal, browser zoom/enlarged text, and a completed reproducible Lighthouse score remain outstanding. Actual discovery of the root `AGENTS.md` by the active host is also not independently observable from the GitHub workflow.
+
+## Current product scope — 1 January 2027
+
+MeshSpace now ships only its neutral procedural starter and the built-in optional sample designs. The public preset catalogue, bundled Kenney model files, third-party model-source directory, catalogue thumbnail plan, contribution flow and preset-specific offline cache have been removed. This scope change is recorded in [ADR 0005](docs/decisions/0005-built-in-samples-only.md). Personal model imports and the IndexedDB library remain supported and local-first. Do not use the historic catalogue screenshots and contrast findings above as acceptance evidence for the new sample-only panel; capture and review the current panel under the UI quality audit.
