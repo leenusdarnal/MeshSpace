@@ -85,8 +85,11 @@ export function createModelLibrary(
   function openDatabase(): Promise<IDBDatabase> {
     if (databasePromise) return databasePromise;
 
-    databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
+    let cachedPromise: Promise<IDBDatabase>;
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDb.open(databaseName, DATABASE_VERSION);
+      let settled = false;
+
       request.onupgradeneeded = () => {
         const database = request.result;
         if (!database.objectStoreNames.contains(STORE_NAME)) {
@@ -96,19 +99,40 @@ export function createModelLibrary(
       };
       request.onsuccess = () => {
         const database = request.result;
-        database.onversionchange = () => database.close();
+        if (settled) {
+          // A blocked open may be rejected before another tab releases its
+          // connection. Close any late success instead of leaking a handle.
+          database.close();
+          return;
+        }
+
+        settled = true;
+        database.onversionchange = () => {
+          database.close();
+          // A different tab may delete or upgrade this database. Never keep
+          // handing out a closed connection to later library operations.
+          if (databasePromise === cachedPromise) databasePromise = undefined;
+        };
         resolve(database);
       };
-      request.onerror = () =>
+      request.onerror = () => {
+        if (settled) return;
+        settled = true;
         reject(request.error ?? new Error('Could not open the local model library.'));
-      request.onblocked = () =>
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true;
         reject(new Error('The local model library is busy in another tab. Close other MeshSpace tabs and retry.'));
-    }).catch((error: unknown) => {
-      databasePromise = undefined;
-      throw error;
+      };
     });
 
-    return databasePromise!;
+    cachedPromise = opening.catch((error: unknown) => {
+      if (databasePromise === cachedPromise) databasePromise = undefined;
+      throw error;
+    });
+    databasePromise = cachedPromise;
+    return cachedPromise;
   }
 
   async function save(file: File): Promise<ModelSummary> {

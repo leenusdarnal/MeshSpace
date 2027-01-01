@@ -2,6 +2,20 @@
 
 Status is based on merged code and verified checks, not on planned work. MeshSpace is now scoped to built-in sample designs and user-owned local imports. The public preset catalogue, bundled public models, third-party model-source directory and preset-specific offline cache have been retired.
 
+## Phase 3 — Private local model library acceptance
+
+**Status:** Automated acceptance is covered by the regression suites. User models remain in IndexedDB for the current browser origin/profile; model bytes are not uploaded or copied into app-shell Cache Storage.
+
+Verified paths include:
+- Save, list, reopen and two-step delete of supported private models.
+- Offline app-shell reload after service-worker control, with the bundled wristwatch startup scene and a saved personal GLB both available.
+- No outbound POST, PUT or PATCH and no fixture-payload request during the personal import/save flow.
+- Graceful session-only import when IndexedDB is blocked by browser policy.
+- Recovery from a stale saved entry removed by another tab without replacing the currently loaded model.
+- Storage quota and aborted IndexedDB transaction handling, plus database reconnection after another context deletes the database connection.
+
+Automated browser coverage does not prove backup, cross-device sync, first-visit offline launch, physical Android force-close/airplane-mode relaunch, or low-memory device behavior. Browser storage can be cleared or evicted; users must keep original model files as backups. These physical-device checks remain tracked in Phase 10C.
+
 ## Current phase status
 
 | Phase | Scope | Status |
@@ -9,7 +23,7 @@ Status is based on merged code and verified checks, not on planned work. MeshSpa
 | 0 | Project brief, repository inspection and architecture decisions | Completed: brief, architecture, decisions and contributor instructions are committed. |
 | 1 | SvelteKit shell and responsive 3D viewport | Implemented and deployed to GitHub Pages. |
 | 2 | Supported-format import and validation | **Automated acceptance verified** on 1 January 2027: GLB, self-contained GLTF, OBJ and STL paths are covered by importer, resource-budget, buffer-validation, worker and browser regressions. GLB/GLTF reject external buffer/image URIs before loader parsing; Meshopt decoding is enabled. STEP/STP remain explicitly unsupported. Physical-device import/performance acceptance remains in Phase 10C. |
-| 3 | Private local model library | Implemented: IndexedDB save, list, reopen and delete. User model bytes stay in the current browser origin/profile. Offline read and reload regressions verify the local path; a targeted browser regression observes no outbound POST, PUT or PATCH during personal-model import/save. |
+| 3 | Private local model library | **Automated acceptance complete:** IndexedDB save/list/reopen/delete, same-origin browser-profile storage, no-upload network regression, offline app-shell reload with both startup model and saved personal model, session-only import when IndexedDB is blocked, stale-entry recovery, quota/transaction rollback and cross-tab database reconnection are covered. Physical-device force-close/offline relaunch and low-memory checks remain separate acceptance work. |
 | 4 | Viewer controls and inspection | Implemented: camera views, model/mesh inspector, distance and angle tools, X/Y/Z clipping, PNG viewport export, neutral starter and optional built-in bangle sample designs. |
 | 5 | PWA shell and offline app delivery | Implemented: manifest, install metadata, service-worker app-shell cache and offline navigation fallback. Basic Android PWA install, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android on 13 December 2026. Extended personal-library and low-memory device checks remain open. |
 | 6 | Automated unit, browser and accessibility checks | Implemented: unit, Svelte/TypeScript, Playwright, responsive and Axe checks run in Verify MeshSpace. Manual keyboard and screen-reader checks remain separate acceptance work. |

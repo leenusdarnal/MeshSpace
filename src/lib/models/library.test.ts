@@ -54,6 +54,28 @@ describe('MeshSpace local model library', () => {
     await library.close();
   });
 
+  it('reopens the library after another tab deletes its database connection', async () => {
+    databaseSequence += 1;
+    const databaseName = `meshspace-library-cross-tab-recovery-${databaseSequence}`;
+    const library = createModelLibrary(indexedDB, databaseName);
+    await library.save(makeFile('recovery.glb'));
+
+    const deletion = indexedDB.deleteDatabase(databaseName);
+    await new Promise<void>((resolve, reject) => {
+      deletion.onsuccess = () => resolve();
+      deletion.onerror = () => reject(deletion.error);
+      deletion.onblocked = () => reject(new Error('The library connection did not close for deletion.'));
+    });
+
+    await expect(library.list()).resolves.toEqual([]);
+    const replacement = await library.save(makeFile('after-recovery.obj'));
+    await expect(library.get(replacement.id)).resolves.toMatchObject({
+      name: 'after-recovery.obj',
+      format: 'obj'
+    });
+    await library.close();
+  });
+
   it('rejects unsupported formats and empty files', async () => {
     const library = createTestLibrary();
 
