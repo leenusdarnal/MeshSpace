@@ -31,10 +31,31 @@ export function inspectModel(object: THREE.Object3D): ModelStats {
     const geometry = child.geometry;
     const positions = geometry.getAttribute('position');
     const availableVertices = positions?.count ?? 0;
-    const drawCount = geometry.drawRange.count;
     const elementCount = geometry.index?.count ?? availableVertices;
-    vertexCount += Math.min(availableVertices, drawCount);
-    triangleCount += Math.floor(Math.min(elementCount, drawCount) / 3);
+    const rangeStart = Math.max(0, Math.min(geometry.drawRange.start, elementCount));
+    const rangeEnd = Math.min(
+      elementCount,
+      Number.isFinite(geometry.drawRange.count)
+        ? rangeStart + Math.max(0, geometry.drawRange.count)
+        : elementCount
+    );
+    const countInRange = (start: number, count: number) => {
+      const from = Math.max(rangeStart, start);
+      const to = Math.min(rangeEnd, start + count);
+      return Math.max(0, to - from);
+    };
+    const groups: Array<{ start: number; count: number }> = geometry.groups.length > 0
+      ? geometry.groups
+      : [{ start: 0, count: elementCount }];
+    const renderedElements = groups.reduce(
+      (total, group) => total + countInRange(group.start, group.count),
+      0
+    );
+    vertexCount += Math.min(availableVertices, renderedElements);
+    triangleCount += groups.reduce(
+      (total, group) => total + Math.floor(countInRange(group.start, group.count) / 3),
+      0
+    );
 
     const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
     childMaterials.forEach((material) => materials.add(material));

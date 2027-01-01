@@ -43,13 +43,21 @@ export function calculateAngleDegrees(
     throw new RangeError('Angle points must contain finite coordinates.');
   }
 
+  if (![ab.x, ab.y, ab.z, cb.x, cb.y, cb.z].every(Number.isFinite)) {
+    throw new RangeError('Angle arms must have finite lengths.');
+  }
   const lengthAB = Math.hypot(ab.x, ab.y, ab.z);
   const lengthCB = Math.hypot(cb.x, cb.y, cb.z);
   if (lengthAB <= Number.EPSILON || lengthCB <= Number.EPSILON) {
     throw new RangeError('An angle needs three distinct points and two non-zero arms.');
   }
 
-  const dot = ab.x * cb.x + ab.y * cb.y + ab.z * cb.z;
-  const cosine = Math.min(1, Math.max(-1, dot / (lengthAB * lengthCB)));
+  // Normalize before the dot product so large but finite coordinates do not
+  // overflow while squaring or multiplying the arm components.
+  const dot =
+    (ab.x / lengthAB) * (cb.x / lengthCB) +
+    (ab.y / lengthAB) * (cb.y / lengthCB) +
+    (ab.z / lengthAB) * (cb.z / lengthCB);
+  const cosine = Math.min(1, Math.max(-1, dot));
   return (Math.acos(cosine) * 180) / Math.PI;
 }

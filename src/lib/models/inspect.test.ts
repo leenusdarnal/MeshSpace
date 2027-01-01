@@ -18,6 +18,54 @@ describe('model inspector', () => {
     material.dispose();
   });
 
+  it('counts only the indexed elements inside the active draw range', () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        1, 1, 0, 2, 1, 0, 1, 2, 0
+      ], 3)
+    );
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    geometry.setDrawRange(3, 3);
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+
+    expect(inspectModel(mesh)).toMatchObject({
+      vertexCount: 3,
+      triangleCount: 1
+    });
+    geometry.dispose();
+    (mesh.material as THREE.Material).dispose();
+  });
+
+  it('counts grouped geometry only where groups intersect the draw range', () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        1, 1, 0, 2, 1, 0, 1, 2, 0
+      ], 3)
+    );
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    geometry.addGroup(0, 3, 0);
+    geometry.addGroup(3, 3, 1);
+    geometry.setDrawRange(3, 3);
+    const mesh = new THREE.Mesh(geometry, [
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshStandardMaterial()
+    ]);
+
+    expect(inspectModel(mesh)).toMatchObject({
+      materialCount: 2,
+      vertexCount: 3,
+      triangleCount: 1
+    });
+    geometry.dispose();
+    (mesh.material as THREE.Material[]).forEach((material) => material.dispose());
+  });
+
   it('returns zero values for an empty group', () => {
     expect(inspectModel(new THREE.Group())).toEqual({
       width: 0, height: 0, depth: 0,
