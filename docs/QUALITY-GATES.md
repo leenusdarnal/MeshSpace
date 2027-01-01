@@ -18,7 +18,6 @@ For a clean CI-equivalent install, use `npm ci --no-audit --no-fund` when a lock
 
 Run these when the changed area requires them:
 
-- **Model catalog or catalog schema:** `npm run validate:catalog` and `npm run test:catalog`.
 - **Browser interactions, responsive UI or accessibility:** `npm run test:e2e`; inspect browser results and accessibility assertions.
 - **Import formats, parsers, geometry budgets or storage:** run targeted importer/library tests plus `npm run verify`, including malformed, boundary and failure-path fixtures.
 - **PWA, service worker, offline behavior or GitHub Pages paths:** test online/offline transitions and build with the production base path; inspect the deployed Pages result when deployment is in scope.
@@ -34,7 +33,7 @@ The observed pull-request workflow is **Verify MeshSpace**. Its recorded job inc
 - dependency installation and production dependency audit;
 - installation of the pinned Meshopt test encoder;
 - Prettier validation of changed files;
-- model fixture preparation and curated catalog validation;
+- model fixture preparation for importer regression coverage;
 - unit tests and Svelte/TypeScript verification;
 - Chromium installation and a GitHub Pages production preview;
 - desktop, mobile and accessibility browser tests;
