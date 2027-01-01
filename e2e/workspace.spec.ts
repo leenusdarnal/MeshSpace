@@ -419,6 +419,16 @@ test.describe('MeshSpace workspace', () => {
       buffer: glb
     });
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+    await openMyModelsPanel(page);
+    const removeButton = page.getByRole('button', { name: 'Remove light-theme-library-model.glb from library' });
+    await expect(removeButton).toBeVisible();
+    await removeButton.click();
+    const removalGroup = page.getByRole('group', { name: 'Remove light-theme-library-model.glb?' });
+    await expect(removalGroup).toBeVisible();
+    expect(await getTextContrastRatio(removalGroup.locator('span').first())).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(removalGroup.getByRole('button', { name: 'Cancel', exact: true }))).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(removalGroup.getByRole('button', { name: 'Confirm remove light-theme-library-model.glb from library' }))).toBeGreaterThanOrEqual(4.5);
+    await removalGroup.getByRole('button', { name: 'Cancel', exact: true }).click();
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();

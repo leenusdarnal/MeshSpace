@@ -76,7 +76,7 @@
       {#if filteredParts.length === 0}
         <li class="rounded-lg bg-white/[.035] px-3 py-4 text-xs text-[#aaa6b7]" role="status">
           <p>No meshes match “{partSearch.trim()}”.</p>
-          <button type="button" class="mt-2 min-h-11 font-semibold text-[#cfc4ff] underline underline-offset-4" onclick={() => onPartSearchChange('')}>Clear search</button>
+          <button type="button" class="mt-2 min-h-11 font-semibold text-[#e8e5ef] underline underline-offset-4" onclick={() => onPartSearchChange('')}>Clear search</button>
         </li>
       {:else}
         {#each filteredParts as part (part.id)}

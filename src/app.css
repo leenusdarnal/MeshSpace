@@ -367,3 +367,8 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline: 2px solid va
     bottom: 8.25rem;
   }
 }
+
+
+/* Keep library warning and destructive confirmation text readable in light mode. */
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-storage-warning { color: #7a4b12; }
+:root[data-meshspace-theme="light"] .meshspace-app .meshspace-sidebar .meshspace-library-confirm-remove { color: #8a2838; border-color: #b75e6b; }

@@ -86,7 +86,7 @@
   {/if}
   <div class="mt-4 border-t border-white/[.07] pt-3">
     {#if !storageAvailable}
-      <p role="status" class="py-3 text-xs leading-5 text-[#f2c58b]">
+      <p role="status" class="meshspace-library-storage-warning py-3 text-xs leading-5 text-[#f2c58b]">
         {storageError || 'The local library is unavailable in this browser.'} You can still open models for this session.
       </p>
     {:else if loading}
@@ -114,24 +114,24 @@
                 <span class="mt-1 block text-[10px] uppercase tracking-[.08em] text-[#aaa6b7]">{model.format} · {formatBytes(model.size)} · Saved {formatSavedAt(model.savedAt)}</span>
               </button>
               {#if openingId === model.id}
-                <span role="status" class="shrink-0 px-2 text-[10px] text-[#c9c0e8]">Opening…</span>
+                <span role="status" class="shrink-0 px-2 text-[10px] text-[#e8e5ef]">Opening…</span>
               {:else if fileName === model.name}
                 <span class="meshspace-library-loaded shrink-0 px-2 text-[10px] text-[#83d8a8]">Open</span>
               {/if}
             </div>
             {#if pendingRemovalId === model.id}
               <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/10 px-2.5 py-2" role="group" aria-label={`Remove ${model.name}?`}>
-                <span class="min-w-0 flex-1 text-[10px] leading-4 text-[#c9c5d2]">Remove this saved copy?</span>
+                <span class="min-w-0 flex-1 text-[10px] leading-4 text-[#e8e5ef]">Remove this saved copy?</span>
                 <div class="flex shrink-0 gap-1.5">
                   <button
                     type="button"
-                    class="min-h-11 rounded-lg px-2.5 text-[10px] font-semibold text-[#c9c5d2] hover:bg-white/[.08] focus-visible:outline focus-visible:outline-2"
+                    class="min-h-11 rounded-lg px-2.5 text-[10px] font-semibold text-[#e8e5ef] hover:bg-white/[.08] focus-visible:outline focus-visible:outline-2"
                     onclick={() => (pendingRemovalId = null)}
                     disabled={removingId !== null}
                   >Cancel</button>
                   <button
                     type="button"
-                    class="min-h-11 rounded-lg border border-[#e89b9b]/40 px-2.5 text-[10px] font-semibold text-[#ffb0b0] hover:bg-[#e89b9b]/10 focus-visible:outline focus-visible:outline-2 disabled:opacity-50"
+                    class="meshspace-library-confirm-remove min-h-11 rounded-lg border border-[#e89b9b]/40 px-2.5 text-[10px] font-semibold text-[#ffb0b0] hover:bg-[#e89b9b]/10 focus-visible:outline focus-visible:outline-2 disabled:opacity-50"
                     onclick={() => void confirmRemoval(model.id)}
                     disabled={removingId !== null}
                     aria-label={`Confirm remove ${model.name} from library`}

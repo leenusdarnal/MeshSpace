@@ -67,17 +67,3 @@ Add entries with date, commit/PR, device or viewport, test performed, result and
 ## Updating this audit
 
 For every issue, include a stable finding ID, severity and user impact, screenshot or reproducible test evidence, evidence class, fix PR/commit, retest result and remaining limitations. Never mark a finding closed solely because code was changed; close it after the relevant rendered state or regression test is reviewed.
-
-## Implementation completion — 1 January 2027
-
-The current implementation PR adds the following source-level and automated improvements:
-
-- My Models distinguishes loading, empty, available and unavailable storage states.
-- Saved rows show format, file size and save date; the currently open model is identified, and opening shows progress.
-- Removing a saved model requires a separate confirmation step. Cancelling leaves the IndexedDB record intact.
-- Privacy guidance is concise by default, with the browser-data caveat available on demand.
-- Model Browser search has an explicit no-results state and a one-action clear path.
-- Camera and viewer tool clusters have named semantic groups; the active model name announces changes.
-- The neutral starter remains a lightweight built-in procedural sample. No public model catalogue or additional model assets are introduced.
-
-These are implementation changes, not visual acceptance claims. Live rendered review, full keyboard/screen-reader review, physical Android checks and fresh four-viewport captures remain pending for the next session as requested. Do not mark UI-7 Verified until that evidence is recorded.
