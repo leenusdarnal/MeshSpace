@@ -552,10 +552,15 @@ test.describe('MeshSpace workspace', () => {
   });
 
   test('starts with the detailed local wristwatch in a working 3D viewer', async ({ page }, testInfo) => {
+    const meshoptDecoderRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('meshopt_decoder')) meshoptDecoderRequests.push(request.url());
+    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
 
     await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+    expect(meshoptDecoderRequests).toHaveLength(0);
     const canvas = page.locator('.meshspace-canvas canvas');
     await expect(canvas).toBeVisible();
     const renderedSurface = await canvas.evaluate((element) => {
