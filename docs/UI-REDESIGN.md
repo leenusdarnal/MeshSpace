@@ -95,13 +95,13 @@ Camera presets, auto rotation, reset, fullscreen, image export, measurement, cli
 4. Controls retain accessible names, visible focus states and touch-sized hit areas.
 5. Dark, light and system theme choices work, persist correctly and cover all workspace UI states.
 6. The built-in sample selector works at supported widths and loads optional geometry only after selection.
-8. Viewer controls and mobile tool tray do not overlap or obscure the model or each other.
-9. My Models clearly communicates device-local storage and retains safe open/remove behaviour.
-10. Personal imports remain local; no model payload reaches a server.
-11. Reduced-motion preference is respected.
-12. Existing import/offline/viewer/accessibility E2E coverage passes, with sample-only startup tests and no public model asset requests.
-13. Production build and GitHub Actions verification pass before merge.
-14. Visual evidence is reviewed at all target widths; physical-device and screen-reader checks are reported separately when unavailable.
+7. Viewer controls and mobile tool tray do not overlap or obscure the model or each other.
+8. My Models clearly communicates device-local storage and retains safe open/remove behaviour.
+9. Personal imports remain local; no model payload reaches a server.
+10. Reduced-motion preference is respected.
+11. Existing import/offline/viewer/accessibility E2E coverage passes, with sample-only startup tests and no public model asset requests.
+12. Production build and GitHub Actions verification pass before merge.
+13. Visual evidence is reviewed at all target widths; physical-device and screen-reader checks are reported separately when unavailable.
 
 ## Verification boundary
 
