@@ -20,6 +20,7 @@ The library supports supported-format model save, list, reopen and two-step dele
 ## Offline acceptance
 
 After the first successful online visit, service-worker control and a successful first fetch of the bundled wristwatch asset:
+
 - the app shell reloads with network disabled;
 - the bundled startup wristwatch is served from same-origin Cache Storage;
 - the saved personal model is read from IndexedDB and reopened offline;
@@ -30,6 +31,7 @@ The private personal model itself is not written to Cache Storage. Only the one 
 ## Evidence
 
 The following tests and checks implement this acceptance:
+
 - `src/lib/models/library.test.ts`: metadata isolation, byte persistence, list ordering, delete, format/empty/size rejection, quota error normalization, transaction abort recovery, and cross-tab database reconnection.
 - `e2e/workspace.spec.ts`: save/reopen/delete, offline app-shell reload with startup wristwatch and personal model, no-upload request inspection, IndexedDB-blocked session-only import, stale-entry recovery, built-in sample separation and storage UI.
 - `src/service-worker/index.ts` and `src/lib/models/service-worker-cache-policy.test.ts`: app-shell precache policy and first-use startup-model cache path.
