@@ -72,7 +72,8 @@
       const choice = await prompt.userChoice;
       if (choice.outcome === 'accepted') isInstalled = true;
     } catch {
-      installError = 'The install prompt could not be opened. Use your browser menu to install MeshSpace.';
+      installError =
+        'The install prompt could not be opened. Use your browser menu to install MeshSpace.';
     }
   }
 </script>
