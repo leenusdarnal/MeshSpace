@@ -44,7 +44,7 @@ export function inspectModel(object: THREE.Object3D): ModelStats {
       const to = Math.min(rangeEnd, start + count);
       return Math.max(0, to - from);
     };
-    const groups = geometry.groups.length > 0
+    const groups: Array<{ start: number; count: number }> = geometry.groups.length > 0
       ? geometry.groups
       : [{ start: 0, count: elementCount }];
     const renderedElements = groups.reduce(
