@@ -740,7 +740,7 @@
     if (cadAnnotations) scene.add(cadAnnotations);
     modelStats = inspectModelFn(nextObject);
     refreshModelParts(nextObject);
-    frameObject(nextObject, design === 'wrapped-gold-bangle' ? 1.12 : 0.78);
+    frameObject(nextObject, design === 'wrapped-gold-bangle' ? 1.5 : 0.78);
   }
 
   function refreshModelParts(object: THREE.Object3D) {
