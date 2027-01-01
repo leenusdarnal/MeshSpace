@@ -1,6 +1,6 @@
 # Phase 5 — PWA shell and offline delivery acceptance
 
-**Status:** Automated acceptance expanded; complete when the current PR passes its full workflow. Existing basic physical Android install/standalone/offline-app-shell checks are user-verified. Extended device checks remain tracked in Phase 10C.
+**Status:** Automated acceptance complete and merged in PR #109. Existing basic physical Android install/standalone/offline-app-shell checks are user-verified. Extended device checks remain tracked in Phase 10C.
 
 ## Installable application shell
 
@@ -36,6 +36,11 @@
 - `e2e/workspace.spec.ts`: install accepted and rejected flows, offline status changes, startup asset cache, private-model cache exclusion, offline app-shell reload and IndexedDB saved-model reopen.
 - `src/service-worker/index.ts`: uses the same pure request/cache policy tested by unit tests.
 - `src/lib/components/OfflineStatus.svelte`: catches browser install prompt failures and exposes an accessible recovery message.
+
+- PR verification [#53158617446](https://github.com/leenusdarnal/MeshSpace/actions/runs/53158617446): **19 unit-test files, 198 tests passed; 46 Playwright tests passed, 2 skipped; 0 production dependency vulnerabilities; Svelte/TypeScript 0 errors; production build passed.**
+- Responsive screenshot artifact [#18409398098](https://github.com/leenusdarnal/MeshSpace/actions/runs/53158617446/artifacts/18409398098).
+- PR [#109](https://github.com/leenusdarnal/MeshSpace/pull/109) merged to main.
+- GitHub Pages deployment workflow [#53159191955](https://github.com/leenusdarnal/MeshSpace/actions/runs/53159191955) completed successfully.
 
 ## Explicitly not claimed
 

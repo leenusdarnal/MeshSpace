@@ -96,7 +96,7 @@ The Phase 3 private-library flow has automated acceptance for these scenarios:
 
 ## Phase 5 PWA shell and offline delivery — expanded automated acceptance
 
-Automated regression coverage now includes:
+Automated regression coverage is complete in PR #109 (198 unit tests and 46 browser tests passed; 2 skipped). Coverage includes:
 
 - Manifest install identity, relative GitHub Pages scope/start URL, standalone display modes, orientation, categories, real 192/512 raster icons plus vector fallback, and browser/manifest theme-color consistency.
 - Service-worker interception only for same-origin GET navigation, app assets, and the bundled startup model. POST/PUT/PATCH, cross-origin requests, unrelated fetches and non-cacheable media bypass the worker.
