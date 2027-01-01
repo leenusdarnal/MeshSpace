@@ -1049,11 +1049,16 @@ test.describe('MeshSpace workspace', () => {
       await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
       await expect(page.getByTestId('active-model-name')).toHaveText('Wrapped Gold Bangle');
       await expect(canvas).toBeVisible();
+      const viewerCard = page.locator('.meshspace-viewer-card');
+      await expect(viewerCard).toBeInViewport();
 
       const bounds = await canvas.boundingBox();
       expect(bounds, `viewer canvas should be present at ${width}px`).not.toBeNull();
       expect(bounds!.width, `viewer canvas width at ${width}px`).toBeGreaterThan(0);
       expect(bounds!.height, `viewer canvas height at ${width}px`).toBeGreaterThan(0);
+      const cardBounds = await viewerCard.boundingBox();
+      expect(cardBounds, `viewer card should remain visible at ${width}px`).not.toBeNull();
+      expect(cardBounds!.y, `viewer card should sit below the sticky header at ${width}px`).toBeGreaterThanOrEqual(60);
 
       await page.evaluate(
         () =>
