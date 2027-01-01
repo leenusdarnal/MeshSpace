@@ -98,3 +98,13 @@ Each phase must have observable acceptance criteria, focused tests and a reviewe
 - PR #65 adds a browser regression asserting that private-model import/save emits no outbound POST, PUT or PATCH request. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395), post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791) passed.
 
 **Evidence boundary:** the offline reload test begins after service-worker control has been established; it does not prove first-ever offline launch or physical Android force-close/relaunch. The no-upload regression checks mutation-method requests during the exercised import flow; it is targeted regression coverage, not a formal proof against every possible network data-exfiltration path. Extended physical Android saved-model checks, low-memory recovery, touch behavior, performance and manual accessibility acceptance remain open.
+
+
+## Mobile sample selection and framing acceptance — 1 January 2027
+
+- PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) is merged as `df85614495eca269501ee71fda2f661333883964`; issue [#113](https://github.com/leenusdarnal/MeshSpace/issues/113) is closed.
+- The Wrapped Gold Bangle keeps its sample-specific camera framing through both selection and Reset view. On narrow screens, selecting a sample returns the viewer card to the visible area below the sticky header, accounting for the header's actual height when its controls wrap.
+- The updated Playwright regression captures 320, 360, 390 and 420 CSS-pixel widths and asserts that the viewer remains below the sticky header. PR verification [#503](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832) passed; the four screenshots in [artifact #18417015777](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832/artifacts/18417015777) were visually reviewed.
+- Post-merge main verification [#504](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462586) and GitHub Pages deployment [#192](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462643) both passed on the merge commit.
+
+**Acceptance boundary:** this closes the automated narrow-mobile sample-viewer regression. It does not close physical Android touch/GPU/low-memory testing, manual keyboard/screen-reader/contrast review or representative-device import/frame-pacing benchmarks. Those remain Phase 10C release-acceptance tasks.
