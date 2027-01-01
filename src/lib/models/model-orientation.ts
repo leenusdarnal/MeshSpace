@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type Object3D } from "three";
+import { Box3, Quaternion, Vector3, type Object3D } from "three";
 
 export type ModelOrientationAxis = "x" | "y" | "z";
 
@@ -8,7 +8,44 @@ const LOCAL_AXES: Record<ModelOrientationAxis, Vector3> = {
   z: new Vector3(0, 0, 1),
 };
 
-/** Rotate the model around one of its own local axes without moving the camera. */
+type ModelCenter = {
+  parentSpace: Vector3;
+  localSpace: Vector3;
+};
+
+function getModelCenter(model: Object3D): ModelCenter | undefined {
+  model.updateWorldMatrix(true, true);
+  const bounds = new Box3().setFromObject(model);
+  if (bounds.isEmpty()) return undefined;
+
+  const worldCenter = bounds.getCenter(new Vector3());
+  const parentSpace = model.parent
+    ? model.parent.worldToLocal(worldCenter.clone())
+    : worldCenter.clone();
+
+  return {
+    parentSpace,
+    localSpace: model.worldToLocal(worldCenter.clone()),
+  };
+}
+
+function applyOrientationAroundCenter(
+  model: Object3D,
+  orientation: Quaternion,
+  center: ModelCenter | undefined,
+): void {
+  model.quaternion.copy(orientation).normalize();
+  if (center) {
+    const offset = center.localSpace
+      .clone()
+      .multiply(model.scale)
+      .applyQuaternion(model.quaternion);
+    model.position.copy(center.parentSpace.clone().sub(offset));
+  }
+  model.updateWorldMatrix(true, true);
+}
+
+/** Rotate the model around its own local axis, keeping its visual center fixed. */
 export function rotateModelAroundLocalAxis(
   model: Object3D,
   axis: ModelOrientationAxis,
@@ -18,19 +55,23 @@ export function rotateModelAroundLocalAxis(
     throw new RangeError("Model rotation must be a finite, non-zero angle.");
   }
 
-  const delta = new Quaternion().setFromAxisAngle(
-    LOCAL_AXES[axis],
-    (degrees * Math.PI) / 180,
-  );
-  model.quaternion.multiply(delta).normalize();
-  model.updateMatrixWorld(true);
+  const center = getModelCenter(model);
+  const nextOrientation = model.quaternion
+    .clone()
+    .multiply(
+      new Quaternion().setFromAxisAngle(
+        LOCAL_AXES[axis],
+        (degrees * Math.PI) / 180,
+      ),
+    );
+  applyOrientationAroundCenter(model, nextOrientation, center);
 }
 
-/** Restore an object's saved model-space orientation without changing its position. */
+/** Restore a saved model-space orientation without changing its visual center. */
 export function restoreModelOrientation(
   model: Object3D,
   orientation: Quaternion,
 ): void {
-  model.quaternion.copy(orientation).normalize();
-  model.updateMatrixWorld(true);
+  const center = getModelCenter(model);
+  applyOrientationAroundCenter(model, orientation, center);
 }
