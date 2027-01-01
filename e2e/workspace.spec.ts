@@ -778,6 +778,9 @@ test.describe('MeshSpace workspace', () => {
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
 
+    // The default wristwatch is fetched and cached on the first online visit;
+    // the startup scene must still load after an offline app-shell reload.
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
     const savedModel = page.getByRole('button', { name: 'Open offline-reload-triangle.glb' });
