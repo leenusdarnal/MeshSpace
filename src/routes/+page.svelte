@@ -621,9 +621,9 @@
         return;
       }
 
-      // The source GLB is authored in metres and its dial faces -Y.
-      // The existing importer scales it to millimetres; this quarter turn
-      // presents the dial toward the viewer while keeping the pillow upright.
+      // Normalize the source axes, then apply the reference-approved local
+      // X +90° correction. This is the canonical startup/reset pose shown in
+      // the correct reference image, not a camera rotation.
       const sourceBounds = new threeRuntime.Box3().setFromObject(wristwatch);
       const sourceCenter = sourceBounds.getCenter(new threeRuntime.Vector3());
       wristwatch.position.sub(sourceCenter);
