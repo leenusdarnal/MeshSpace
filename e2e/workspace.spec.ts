@@ -824,6 +824,13 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open offline-reload-triangle.glb' })).toBeVisible();
 
+    // Wait until the page is controlled, then reload online so the service worker
+    // intercepts the startup-model request and can cache it on first controlled use.
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+    await expect(page.getByText('Offline ready', { exact: true })).toBeVisible();
+
     // The bundled startup model is cached on first use; private user files remain in IndexedDB.
     const cacheEvidence = await page.evaluate(async () => {
       const names = (await caches.keys()).filter((name) => name.startsWith('meshspace-shell-'));
@@ -837,9 +844,6 @@ test.describe('MeshSpace workspace', () => {
     });
     expect(cacheEvidence.startupModelCached).toBe(true);
     expect(cacheEvidence.privateModelCached).toBe(false);
-
-    // The reload assertion is meaningful only when the app shell is under SW control.
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
