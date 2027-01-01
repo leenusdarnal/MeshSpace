@@ -582,7 +582,7 @@ test.describe('MeshSpace workspace', () => {
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry).toBeVisible();
-    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('5');
+    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('6');
     await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('14822');
 
     await page.screenshot({
@@ -825,7 +825,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
-    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const initialScriptCount = scriptRequests.length;
 
     await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
@@ -835,6 +835,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const top = page.getByRole('button', { name: 'Top', exact: true });
     await top.click();
     await expect(top).toHaveAttribute('aria-pressed', 'true');
@@ -851,6 +852,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('opens measurement and clipping tools with axis controls', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const measure = page.getByRole('button', { name: 'Measure', exact: true });
     await measure.click();
     await expect(measure).toHaveAttribute('aria-pressed', 'true');
