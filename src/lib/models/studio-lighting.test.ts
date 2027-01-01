@@ -9,9 +9,9 @@ describe("studio lighting configuration", () => {
       "rim",
     ]);
     expect(STUDIO_LIGHTING.directional).toHaveLength(3);
-    expect(STUDIO_LIGHTING.directional.every((light) => light.intensity > 0)).toBe(
-      true,
-    );
+    expect(
+      STUDIO_LIGHTING.directional.every((light) => light.intensity > 0),
+    ).toBe(true);
     expect(
       STUDIO_LIGHTING.directional.every((light) => light.intensity <= 2.5),
     ).toBe(true);
