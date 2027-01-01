@@ -61,3 +61,26 @@ describe('default viewer camera', () => {
     expect(() => getDefaultCameraPosition(Number.NaN)).toThrow(RangeError);
   });
 });
+
+describe('renderer pixel ratio', () => {
+  it('caps high-density mobile rendering to reduce GPU fill cost', () => {
+    expect(getRendererPixelRatio(3, 390)).toBe(1.25);
+  });
+
+  it('uses a balanced cap for tablet-sized viewports', () => {
+    expect(getRendererPixelRatio(2, 768)).toBe(1.4);
+  });
+
+  it('keeps desktop rendering crisp without excessive supersampling', () => {
+    expect(getRendererPixelRatio(2.5, 1440)).toBe(1.5);
+  });
+
+  it('does not upscale displays whose native ratio is below the cap', () => {
+    expect(getRendererPixelRatio(1, 390)).toBe(1);
+  });
+
+  it('rejects invalid device or viewport measurements', () => {
+    expect(() => getRendererPixelRatio(0, 390)).toThrow(RangeError);
+    expect(() => getRendererPixelRatio(2, 0)).toThrow(RangeError);
+  });
+});
