@@ -14,16 +14,15 @@ The most important issue is the initial sample's appearance: the captured phone 
 
 ## Findings
 
-### Critical — Initial sample is not visually legible
-**Evidence:** Inferred from the current 412 × 823 mobile screenshot. The main viewer shows a large, nearly black silhouette with no readable surface detail; the sample is not recognisable as a bangle.  
-**Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/ViewerCanvas.svelte`.  
-**Fix:** Verify the actual default procedural sample and its material/lighting pipeline in a real browser, then correct the root cause so the sample has visible geometry and readable highlights in both themes. Do not mask a geometry or renderer defect with CSS.  
-**Proof required:** Compare the neutral sample and both bangle samples at the same camera angle in light/dark themes and at phone/desktop sizes; verify normal orientation, material response, framing and reset view.
+### Unverified — Initial sample appearance needs a fresh rendered check
+**Evidence:** An earlier mobile screenshot appeared inconsistent with the neutral sample described by the current route source. The screenshot alone cannot establish whether the cause was a stale application/service-worker asset, an incomplete capture, or a renderer/material issue. No visual defect is classified as critical until the live-rendered state is reviewed.  
+**Screen/file:** `/`, `src/routes/+page.svelte`.  
+**Next check:** Inspect a fresh live render at mobile and desktop sizes after the implementation PR deploys.
 
 ### Serious — Repeated explanatory copy competes with the workspace
 **Evidence:** Better Design comprehension check found a serious focus issue: 56 words of explanatory prose are present across the workspace. Examples include “Choose a built-in example or import your own model”, the privacy paragraph, the empty-library explanation and the empty-inspector explanation.  
 **Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/PersonalModelLibrary.svelte`.  
-**Fix:** Keep essential privacy and first-use guidance, but remove repeated explanations once the user understands the workspace; move secondary details into concise contextual help and retain task-specific empty-state actions.
+**Implementation:** The redundant sample prompt was removed, the library heading and empty state were shortened, and the browser-data caveat was moved into a collapsed disclosure. Privacy remains explicit.
 
 ### Moderate — Mobile viewport overlays compete with the model
 **Evidence:** Inferred from the 412 × 823 screenshot. Camera controls and the Measure/Clip/Full screen toolbar sit over the canvas, reducing the unobstructed area around the sample. The controls have touch-sized targets, so this is a layout trade-off rather than a confirmed tap-target failure.  

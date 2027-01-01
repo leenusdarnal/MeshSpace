@@ -410,7 +410,7 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Choose appearance' }).click();
     await page.getByRole('button', { name: 'Light', exact: true }).click();
     await openMyModelsPanel(page);
-    const emptyMessage = page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.', { exact: true });
+    const emptyMessage = page.getByText('No saved models yet.', { exact: true });
     await expect(emptyMessage).toBeVisible();
     expect(await getTextContrastRatio(emptyMessage)).toBeGreaterThanOrEqual(4.5);
     await page.locator('input[type="file"]').setInputFiles({
@@ -538,7 +538,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
   });
 
   test('starts with built-in sample designs and requests no public model assets', async ({ page }) => {
@@ -569,7 +569,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(myModels).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(myModels).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
 
     const inspect = navigation.getByRole('button', { name: 'Inspect' });
     await inspect.focus();
@@ -591,8 +591,8 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Plain Gold Bangle' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Wrapped Gold Bangle' })).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
     await openExplorePanel(page);
     await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
   });
@@ -628,9 +628,14 @@ test.describe('MeshSpace workspace', () => {
     await page.context().setOffline(false);
 
     await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
+    await expect(page.getByRole('group', { name: 'Remove private-triangle.glb?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(savedModel).toBeVisible();
+    await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove private-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
   });
 
   test('reopens a personal model after an offline app-shell reload', async ({ page, context }) => {
@@ -656,7 +661,7 @@ test.describe('MeshSpace workspace', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
 
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
     const savedModel = page.getByRole('button', { name: 'Open offline-reload-triangle.glb' });
     await expect(savedModel).toBeVisible();
     await savedModel.click();
@@ -665,6 +670,7 @@ test.describe('MeshSpace workspace', () => {
 
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove offline-reload-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
@@ -705,6 +711,7 @@ test.describe('MeshSpace workspace', () => {
     expect(leakedPayloadRequests).toEqual([]);
 
     await page.getByRole('button', { name: 'Remove private-local-only.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove private-local-only.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
@@ -1282,7 +1289,7 @@ test.describe('MeshSpace workspace', () => {
 
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
     for (const [name, heading, pressed] of [
-      ['My models', 'Your models, close at hand.', 'My models'],
+      ['My models', 'Saved models', 'My models'],
       ['Inspect', 'Model geometry', 'Inspect'],
       ['Explore', 'Sample designs', 'Explore']
     ] as const) {

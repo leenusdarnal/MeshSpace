@@ -73,21 +73,28 @@
       />
     {/if}
     <ul class="mt-3 max-h-64 space-y-1 overflow-y-auto">
-      {#each filteredParts as part (part.id)}
-        <li>
-          <button
-            type="button"
-            onclick={() => onTogglePart(part.id)}
-            aria-pressed={part.visible}
-            class="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-white/[.06]"
-          >
-            <span class="grid size-6 shrink-0 place-items-center rounded-md bg-white/[.05] text-[#a99bdf]">◇</span>
-            <span class="meshspace-inspector-part-name min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
-            <span class="text-[9px] uppercase tracking-[.08em] text-[#aaa6b7]">{part.visible ? 'Visible' : 'Hidden'}</span>
-            <span class="text-[#aaa6b7]">{part.visible ? '◉' : '○'}</span>
-          </button>
+      {#if filteredParts.length === 0}
+        <li class="rounded-lg bg-white/[.035] px-3 py-4 text-xs text-[#aaa6b7]" role="status">
+          <p>No meshes match “{partSearch.trim()}”.</p>
+          <button type="button" class="mt-2 min-h-11 font-semibold text-[#cfc4ff] underline underline-offset-4" onclick={() => onPartSearchChange('')}>Clear search</button>
         </li>
-      {/each}
+      {:else}
+        {#each filteredParts as part (part.id)}
+          <li>
+            <button
+              type="button"
+              onclick={() => onTogglePart(part.id)}
+              aria-pressed={part.visible}
+              class="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-white/[.06]"
+            >
+              <span class="grid size-6 shrink-0 place-items-center rounded-md bg-white/[.05] text-[#a99bdf]">◇</span>
+              <span class="meshspace-inspector-part-name min-w-0 flex-1 truncate text-[#d9d6e0]">{part.name}</span>
+              <span class="text-[9px] uppercase tracking-[.08em] text-[#aaa6b7]">{part.visible ? 'Visible' : 'Hidden'}</span>
+              <span class="text-[#aaa6b7]">{part.visible ? '◉' : '○'}</span>
+            </button>
+          </li>
+        {/each}
+      {/if}
     </ul>
     <p class="mt-2 text-[9px] leading-4 text-[#aaa6b7]">Visibility applies to mesh objects. This is a mesh list, not a full CAD assembly constraint tree.</p>
   </section>

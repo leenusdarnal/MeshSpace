@@ -83,6 +83,8 @@
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
   let storageAvailable = $state(true);
+  let libraryLoading = $state(true);
+  let libraryError = $state('');
   let notice = $state('');
   let fullscreenMode = $state<'native' | 'expanded' | null>(null);
   let workspacePanel = $state<'explore' | 'library' | 'inspect'>('explore');
@@ -961,13 +963,17 @@
   }
 
   async function refreshLibrary() {
+    libraryLoading = true;
+    libraryError = '';
     try {
       modelLibrary ??= createModelLibrary();
       savedModels = await modelLibrary.list();
       storageAvailable = true;
     } catch (cause) {
       storageAvailable = false;
-      notice = cause instanceof Error ? cause.message : 'Local storage is unavailable in this browser.';
+      libraryError = cause instanceof Error ? cause.message : 'Local storage is unavailable in this browser.';
+    } finally {
+      libraryLoading = false;
     }
   }
 
@@ -1171,14 +1177,17 @@
     }
   }
 
-  async function removeSavedModel(id: string) {
+  async function removeSavedModel(id: string): Promise<boolean> {
+    error = '';
     try {
       modelLibrary ??= createModelLibrary();
       await modelLibrary.remove(id);
       savedModels = await modelLibrary.list();
       notice = 'Removed from this device.';
+      return true;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not remove the saved model.';
+      return false;
     }
   }
 
@@ -1191,7 +1200,8 @@
   }
 
   function formatBytes(bytes: number) {
-    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
@@ -1306,7 +1316,7 @@
         <div class="meshspace-viewer-meta flex h-12 items-center justify-between border-b border-white/[0.07] px-4 sm:px-5">
           <div class="min-w-0">
             <p class="meshspace-viewer-status"><span class="meshspace-viewer-status-dot" aria-hidden="true"></span>{isReady ? 'Viewer ready' : 'Preparing viewer'}</p>
-            <h2 class="meshspace-active-model" data-testid="active-model-name">{selectedName}</h2>
+            <h2 class="meshspace-active-model" data-testid="active-model-name" aria-live="polite" aria-atomic="true">{selectedName}</h2>
           </div>
           <span class="meshspace-unit-badge">{measurementUnit === 'source' ? 'Source units' : measurementUnit}</span>
         </div>
@@ -1318,7 +1328,7 @@
           onDragLeave={() => (isDragging = false)}
           onDrop={handleDrop}
         >
-          <div class="meshspace-camera-switcher absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
+          <div role="group" aria-label="Camera views" class="meshspace-camera-switcher absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md">
             <button onclick={() => setCameraView('iso')} aria-pressed={viewPreset === 'iso'} class:cad-active={viewPreset === 'iso'} class="cad-control">Iso</button>
             <button onclick={() => setCameraView('top')} aria-pressed={viewPreset === 'top'} class:cad-active={viewPreset === 'top'} class="cad-control">Top</button>
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
@@ -1443,7 +1453,7 @@
         <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="sample-designs-heading">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
           <h2 id="sample-designs-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Sample designs</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]">Choose a built-in example or import your own model.</p>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]"></p>
           <div class="mt-4 space-y-2">
             <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
@@ -1473,12 +1483,14 @@
         <PersonalModelLibrary
           savedModels={savedModels}
           ready={isReady}
+          loading={libraryLoading}
           storageAvailable={storageAvailable}
+          storageError={libraryError}
           fileName={fileName}
           formatBytes={formatBytes}
           onImportRequest={() => fileInput.click()}
-          onOpenSavedModel={(id) => void openSavedModel(id)}
-          onRemoveSavedModel={(id) => void removeSavedModel(id)}
+          onOpenSavedModel={(id) => openSavedModel(id)}
+          onRemoveSavedModel={(id) => removeSavedModel(id)}
         />
 
             </div>
@@ -1522,7 +1534,7 @@
                 <section class="meshspace-empty-inspector">
                   <p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p>
                   <h2>Nothing to inspect yet</h2>
-                  <p>Choose a built-in sample design or import a model to see its dimensions, geometry and mesh visibility controls here.</p>
+                  <p>Choose a sample or import a model to inspect its geometry here.</p>
                   <button type="button" onclick={() => (workspacePanel = 'explore')}>Browse sample designs</button>
                 </section>
               {/if}

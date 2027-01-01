@@ -45,7 +45,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 - Imported models continue to save only to IndexedDB.
 - Keyboard, responsive and accessibility checks cover the sample selector.
 
-**Status:** Sample-only change is in progress on the current implementation branch; required CI is pending.
+**Status:** Implemented and merged in PR #97. Sample-only scope is in main; current completion work preserves the neutral starter and optional bangle samples.
 
 ### UI-3 — Public model catalogue and thumbnails
 
@@ -71,7 +71,7 @@ Do not reintroduce a public catalogue, third-party source directory, catalogue p
 
 **Acceptance:** preserve IndexedDB save/list/open/remove, offline reopen, no upload, touch and keyboard behavior.
 
-**Status:** Core functionality implemented. Visual refinement and device acceptance remain in the final review.
+**Status:** Refined in the current implementation PR with explicit loading/unavailable states, compact metadata, save dates, opening feedback and two-step deletion. Browser/device acceptance remains in UI-7.
 
 ### UI-6 — Motion, polish and accessibility
 
@@ -81,7 +81,7 @@ Do not reintroduce a public catalogue, third-party source directory, catalogue p
 
 **Acceptance:** no interaction delayed by animation; automated Axe scan has no serious/critical violations; manual keyboard and screen-reader review recorded.
 
-**Status:** Partial. Automated browser and accessibility coverage exists; full manual assistive-technology review remains pending.
+**Status:** Implementation and automated regression coverage updated in the current UI completion PR. Manual keyboard, screen-reader and contrast review remains in UI-7.
 
 ### UI-7 — Visual quality gate and release acceptance
 
@@ -107,10 +107,10 @@ Do not reintroduce a public catalogue, third-party source directory, catalogue p
 
 ## Suggested implementation order
 
-1. Finish the sample-only scope and its regression tests (UI-2).
-2. Finish My Models visual refinement (UI-5).
-3. Finish motion and accessibility polish (UI-6).
-4. Complete visual, physical-device and release acceptance (UI-7).
+1. Sample-only scope and regression tests (UI-2) — implemented.
+2. My Models refinement (UI-5) — implementation complete in the current PR.
+3. Motion and accessibility polish (UI-6) — implementation complete; automated checks pending this PR's CI.
+4. Visual, physical-device and release acceptance (UI-7) — live rendered review and manual-device evidence remain for the next session.
 
 ## Status tracking
 
