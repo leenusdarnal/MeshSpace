@@ -110,3 +110,31 @@ Merged PR #64 adds a controlled-offline browser regression: save a private GLB, 
 Merged PR #65 adds a Playwright check that asserts no outbound POST, PUT or PATCH request is made while a private model is imported and saved. PR verification [#49133541395](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133541395) passed; merge commit `66056e4a565d5d630e1c6850e1ec0aaa2371b3f0` passed post-merge main verification [#49133945764](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945764) and GitHub Pages deployment [#49133945791](https://github.com/leenusdarnal/MeshSpace/actions/runs/49133945791).
 
 These automated checks do not establish physical Android force-close/relaunch, airplane-mode cold start, or a formal guarantee against every possible data-exfiltration mechanism. Those checks remain open for device testing and broader security review.
+
+## Latest responsive sample-viewer evidence — 1 January 2027
+
+PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) fixed narrow-screen
+Wrapped Gold Bangle framing and merged as `df85614495eca269501ee71fda2f661333883964`.
+The sample-specific framing is retained by Reset view. Sample selection returns
+the viewer below the sticky header using its measured height.
+
+The Playwright regression checks 320, 360, 390 and 420 CSS-pixel widths. PR
+verification [#503](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832)
+passed, and the four screenshots in
+[artifact #18417015777](https://github.com/leenusdarnal/MeshSpace/actions/runs/53176872832/artifacts/18417015777)
+were visually reviewed. The complete bangle is visible at all four widths.
+
+Post-merge verification [#504](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462586)
+and Pages deployment [#192](https://github.com/leenusdarnal/MeshSpace/actions/runs/53177462643)
+passed. PR [#116](https://github.com/leenusdarnal/MeshSpace/pull/116) records the
+roadmap evidence and merged as `33157caec6ef907b6f194d33ebe634536ed53fb0`;
+its current-head verification [#506](https://github.com/leenusdarnal/MeshSpace/actions/runs/53178575435)
+also passed the full workflow.
+
+**Evidence boundary:** these are automated Chromium captures and reviewed
+screenshots. They do not establish physical Android layout/GPU behavior, touch
+gesture quality, saved-model offline recovery, low-memory recovery, manual
+screen-reader/keyboard acceptance or device performance. Those checks remain
+open. Post-PR #116 main verification [#507](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753933)
+and Pages deployment [#193](https://github.com/leenusdarnal/MeshSpace/actions/runs/53179753965)
+are tracked separately.
