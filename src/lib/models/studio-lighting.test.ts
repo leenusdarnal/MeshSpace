@@ -4,7 +4,11 @@ import { STUDIO_LIGHTING } from "./studio-lighting";
 describe("studio lighting configuration", () => {
   it("provides a bright environment baseline for fully metallic materials", () => {
     expect(STUDIO_LIGHTING.environmentIntensity).toBeGreaterThan(1);
-    expect(STUDIO_LIGHTING.directional.some((light) => light.role === "key" && light.intensity >= 2)).toBe(true);
+    expect(
+      STUDIO_LIGHTING.directional.some(
+        (light) => light.role === "key" && light.intensity >= 2,
+      ),
+    ).toBe(true);
     expect(STUDIO_LIGHTING.hemisphere.intensity).toBeGreaterThanOrEqual(0.65);
   });
 
