@@ -68,7 +68,6 @@ Add entries with date, commit/PR, device or viewport, test performed, result and
 
 For every issue, include a stable finding ID, severity and user impact, screenshot or reproducible test evidence, evidence class, fix PR/commit, retest result and remaining limitations. Never mark a finding closed solely because code was changed; close it after the relevant rendered state or regression test is reviewed.
 
-
 ## Implementation completion — 1 January 2027
 
 The current implementation PR adds the following source-level and automated improvements:
