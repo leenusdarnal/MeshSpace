@@ -2,6 +2,7 @@ import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
 import { asset, resolve } from '$app/paths';
 import { self } from '$app/service-worker';
+import { shouldPrecacheAsset } from '../lib/models/service-worker-cache-policy';
 
 const CACHE_PREFIX = 'meshspace-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${version}`;
@@ -12,7 +13,7 @@ const PRECACHE_URLS = [
     ...assets
       // The 1.2 MB startup model is cached on first use instead of delaying
       // service-worker installation and shell activation.
-      .filter(({ path }) => !path.endsWith('.nojekyll') && !path.endsWith('/models/wristwatch.glb') && path !== 'models/wristwatch.glb')
+      .filter(({ path }) => shouldPrecacheAsset(path))
       .map(({ path }) => asset(path)),
     ...prerendered.map(({ path }) => resolve(path.replace(/^\/+/, ''))),
     APP_SHELL
