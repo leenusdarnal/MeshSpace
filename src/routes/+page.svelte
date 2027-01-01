@@ -1443,7 +1443,7 @@
         <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="sample-designs-heading">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
           <h2 id="sample-designs-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Sample designs</h2>
-          <p class="mt-1 text-xs leading-5 text-[#92909b]">Choose an included design, or import your own model. No public model catalogue is bundled.</p>
+          <p class="mt-1 text-xs leading-5 text-[#92909b]">Choose a built-in example or import your own model.</p>
           <div class="mt-4 space-y-2">
             <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>
