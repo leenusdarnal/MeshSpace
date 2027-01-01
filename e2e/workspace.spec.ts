@@ -880,6 +880,15 @@ test.describe('MeshSpace workspace', () => {
     const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
     await expect(toolSheet).toBeVisible();
     const measurementPanel = toolSheet.locator('.measurement-panel');
+    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAccessibleName('Expand tools');
+    await expect(measurementPanel).toBeHidden();
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAccessibleName('Collapse tools');
     await expect(measurementPanel).toBeVisible();
     const measurementControlHeights = await measurementPanel.locator('button, select').evaluateAll((controls) =>
       controls.map((control) => Number.parseFloat(getComputedStyle(control).minHeight))
@@ -889,13 +898,10 @@ test.describe('MeshSpace workspace', () => {
     const mobileMeasurementType = measurementPanel.locator('#measure-type');
     await mobileMeasurementType.selectOption('angle');
     await expect(mobileMeasurementType).toHaveValue('angle');
-    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle).toHaveAccessibleName('Collapse tools');
+
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle).toHaveAccessibleName('Expand tools');
     await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
 
     await toggle.focus();
@@ -1263,8 +1269,10 @@ test.describe('MeshSpace workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const measure = page.getByRole('button', { name: 'Measure', exact: true });
     await measure.click();
-    await expect(page.getByRole('region', { name: 'Active viewer tools' })).toBeVisible();
+    const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
+    await expect(toolSheet).toBeVisible();
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    await toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]').click();
     await expect(page.locator('.clipping-panel')).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath('responsive-mobile-measure-clip.png'),

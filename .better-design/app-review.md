@@ -4,13 +4,13 @@
 **Live site:** https://leenusdarnal.github.io/MeshSpace/  
 **Scope:** Current sample-only product after PR #97. One route (`/`), three workspace panels (Explore, My models, Inspect), viewer toolbar, personal library, geometry inspector, measurement, clipping, import, theme and offline states inventoried.
 
-**Evidence summary:** 1 critical, 1 serious, 1 moderate, 0 minor findings. This is a source-and-screenshot review, not a complete interactive or measured approval. No application code was changed.
+**Evidence summary:** 0 confirmed critical, 1 serious, 1 moderate and 1 unverified finding. This is a source-and-screenshot review, not a complete interactive or measured approval. The current implementation PR addresses the copy and mobile-tool-sheet findings; the live visual retest remains pending.
 
 ## Executive assessment
 
 The product's job is clear: a private, lightweight 3D model workspace. The existing dark viewer, restrained violet accent and three-panel structure should be retained. The public preset catalogue remains removed; the only built-in designs are the neutral starter and the two bangle samples. Personal imports remain local.
 
-The most important issue is the initial sample's appearance: the captured phone screenshot shows a nearly solid black silhouette occupying the viewport rather than a legible sample model. This undermines the primary task and should be investigated before cosmetic refinement. The screenshot alone cannot establish whether this is a material, lighting, geometry or capture/rendering issue, so the cause remains unverified.
+The earlier mobile capture appeared inconsistent with the current neutral-sample implementation. The screenshot alone cannot establish whether this was caused by stale application assets, incomplete capture or renderer/material behavior. The implementation adds an automated check for a working WebGL2 canvas and the starter geometry's expected mesh statistics. A fresh rendered visual review is still required before closing this finding.
 
 ## Findings
 
@@ -24,10 +24,10 @@ The most important issue is the initial sample's appearance: the captured phone 
 **Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/PersonalModelLibrary.svelte`.  
 **Implementation:** The redundant sample prompt was removed, the library heading and empty state were shortened, and the browser-data caveat was moved into a collapsed disclosure. Privacy remains explicit.
 
-### Moderate — Mobile viewport overlays compete with the model
-**Evidence:** Inferred from the 412 × 823 screenshot. Camera controls and the Measure/Clip/Full screen toolbar sit over the canvas, reducing the unobstructed area around the sample. The controls have touch-sized targets, so this is a layout trade-off rather than a confirmed tap-target failure.  
-**Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/ViewerToolbar.svelte`.  
-**Fix:** Keep the essential controls reachable but make the mobile overlay more compact and collapsible, and ensure the model remains visible when the tool sheet is expanded. Recheck at 320, 375, 390 and 412 CSS px.
+### Moderate — Mobile viewer tool sheet obscures too much of the canvas when activated
+**Evidence:** Source review showed that activating Measure or Clip automatically expanded the bottom tool sheet. This could obscure the model before a user asked to reveal the configuration panel.  
+**Screen/file:** `/`, `src/routes/+page.svelte`.  
+**Implementation:** The mobile tool sheet now starts collapsed; its visible header still identifies active tools and provides a 44px Expand tools control. Desktop tool panels remain visible as before. The Playwright regression test checks the collapsed default and keyboard expansion. Live viewport review remains pending.
 
 ## Design and UX guidance
 
@@ -52,10 +52,10 @@ The most important issue is the initial sample's appearance: the captured phone 
 
 ## Next review gate
 
-1. Investigate the black-looking starter sample first.
-2. Reduce repeated explanatory copy without removing privacy information or helpful empty-state actions.
-3. Rework mobile overlay only if a real browser pass confirms the viewport is unnecessarily obscured.
-4. Repeat the full interactive, keyboard, spacing, contrast and device review before assigning a quality score.
+1. Run the neutral sample/WebGL and model-statistics regression in CI; verify the live render at the next browser review.
+2. Retest the shortened copy and local-library states in the live application.
+3. Verify the collapsed mobile tool sheet at 320, 375, 390 and 412 CSS px.
+4. Complete keyboard, spacing, contrast and physical-device checks before assigning a quality score.
 
 ---
 

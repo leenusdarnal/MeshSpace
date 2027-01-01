@@ -56,7 +56,7 @@
   let sectionOffset = $state(0);
   let sectionMin = $state(-32.5);
   let sectionMax = $state(32.5);
-  let mobileToolsExpanded = $state(true);
+  let mobileToolsExpanded = $state(false);
   let viewPreset = $state<'iso' | 'top' | 'front' | 'right'>('iso');
   let technicalView = $state(false);
   let hasCadTools = $state(true);
@@ -697,7 +697,6 @@
 
   function toggleMeasureMode() {
     measureMode = !measureMode;
-    if (measureMode) mobileToolsExpanded = true;
     if (measureMode) {
       technicalView = false;
       if (cadAnnotations) cadAnnotations.visible = false;
@@ -897,7 +896,6 @@
       return;
     }
     if (enabled === sectionEnabled) return;
-    if (enabled) mobileToolsExpanded = true;
     if (enabled) {
       clearMeasurement();
       const bounds = new threeRuntime.Box3().setFromObject(activeObject);
