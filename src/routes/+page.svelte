@@ -741,6 +741,20 @@
     modelStats = inspectModelFn(nextObject);
     refreshModelParts(nextObject);
     frameObject(nextObject, design === 'wrapped-gold-bangle' ? 1.5 : 0.78);
+
+    // On narrow screens the sample selector sits below the viewer. Bring the
+    // rendered model back into view after selection so the result is not left
+    // hidden above the sticky header.
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      const viewerCard = viewport.closest<HTMLElement>('.meshspace-viewer-card');
+      if (viewerCard) {
+        const top = viewerCard.getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({
+          top: Math.max(0, top),
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      }
+    }
   }
 
   function refreshModelParts(object: THREE.Object3D) {
@@ -1344,7 +1358,7 @@
 
   function resetView() {
     if (!activeObject) return;
-    frameObject(activeObject);
+    frameObject(activeObject, selectedDesign === 'wrapped-gold-bangle' ? 1.5 : 0.78);
   }
   function toggleRotation() {
     rotationEnabled = !rotationEnabled;
