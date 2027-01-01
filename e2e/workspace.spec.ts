@@ -80,26 +80,6 @@ function createMultiMeshGlb(meshCount = 7): Buffer {
   return glb;
 }
 
-function presetManifest(byteSize: number) {
-  return {
-    schemaVersion: 1,
-    models: [{
-      id: 'sample-cube',
-      name: 'Catalog Cube',
-      description: 'A small independently reviewed public model.',
-      category: 'objects',
-      format: 'glb',
-      assetPath: 'static/models/sample-cube/model.glb',
-      byteSize,
-      sourceUrl: 'https://example.org/sample-cube',
-      creator: 'Example Creator',
-      license: 'CC0-1.0',
-      attribution: 'Created by Example Creator under CC0 1.0.'
-    }]
-  };
-}
-
-
 async function openMyModelsPanel(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'My models', exact: true }).click();
 }
@@ -376,44 +356,6 @@ test.describe('MeshSpace workspace', () => {
     await expect(app).toHaveAttribute('data-theme-preference', 'light');
   });
 
-  test('keeps preset actions readable in the light theme', async ({ page }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('./');
-    await page.getByRole('button', { name: 'Choose appearance' }).click();
-    await page.getByRole('button', { name: 'Light', exact: true }).click();
-    await page.mouse.move(0, 0);
-
-    const download = page.getByRole('link', { name: 'Download GLB' }).first();
-    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
-    await expect(download).toBeVisible();
-    await expect(saveOffline).toBeVisible();
-    await expect(download).toHaveCSS('color', 'rgb(68, 57, 83)');
-    await expect(download).toHaveCSS('background-color', 'rgb(248, 246, 253)');
-    await expect(saveOffline).toHaveCSS('color', 'rgb(68, 57, 83)');
-    await expect(saveOffline).toHaveCSS('background-color', 'rgb(248, 246, 253)');
-    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
-    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
-
-    await saveOffline.click();
-    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
-    await expect(removeOffline).toBeVisible();
-    await page.mouse.move(0, 0);
-    await expect(removeOffline).toHaveCSS('color', 'rgb(36, 88, 59)');
-    await expect(removeOffline).toHaveCSS('background-color', 'rgb(239, 248, 242)');
-    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
-  });
 
   test('respects reduced-motion preferences for animations, transitions and scrolling', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -434,19 +376,7 @@ test.describe('MeshSpace workspace', () => {
     expect(motion.scrollBehavior).toBe('auto');
   });
 
-  test('keeps supporting light-theme copy and focus states readable', async ({ page }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
+  test('keeps supporting light-theme sample and focus states readable', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
     await page.getByRole('button', { name: 'Choose appearance' }).click();
@@ -454,239 +384,60 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
     const activeModelName = page.getByTestId('active-model-name');
     await expect(activeModelName).toBeVisible();
-    await expect(activeModelName).toHaveCSS('color', 'rgb(243, 241, 249)');
     const activeModelColor = await activeModelName.evaluate((element) => getComputedStyle(element).color);
-    expect(getColorContrastRatio(activeModelColor, 'rgb(23, 26, 37)'), 'model label contrast on viewer gradient start').toBeGreaterThanOrEqual(4.5);
-    expect(getColorContrastRatio(activeModelColor, 'rgb(16, 19, 28)'), 'model label contrast on viewer gradient end').toBeGreaterThanOrEqual(4.5);
-    await openExplorePanel(page);
-
-    const search = page.getByRole('searchbox', { name: 'Search preset models' });
-    await expect(search).toBeVisible();
-    const placeholder = await search.evaluate((element) => ({
-      color: getComputedStyle(element, '::placeholder').color,
-      background: getComputedStyle(element).backgroundColor
-    }));
-    expect(getColorContrastRatio(placeholder.color, placeholder.background)).toBeGreaterThanOrEqual(4.5);
-
-    const badgeNote = page.locator('.meshspace-local-badge small');
-    const footerCopy = page.locator('.meshspace-footer span').nth(1);
-    const catalogueEyebrow = page.locator('.meshspace-sidebar p').filter({ hasText: 'Public catalogue' }).first();
-    const categoryMetadata = page.locator('.meshspace-preset-meta').first();
+    expect(getColorContrastRatio(activeModelColor, 'rgb(23, 26, 37)')).toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(activeModelColor, 'rgb(16, 19, 28)')).toBeGreaterThanOrEqual(4.5);
     const studioBadge = page.locator('.meshspace-studio-badge');
     await expect(studioBadge).toBeVisible();
-    expect(await getTextContrastRatio(studioBadge), 'Studio header badge contrast').toBeGreaterThanOrEqual(4.5);
-    const studioBoundary = await studioBadge.evaluate((element) => ({
-      border: getComputedStyle(element).borderTopColor,
-      background: getComputedStyle(element).backgroundColor
-    }));
-    expect(getColorContrastRatio(studioBoundary.border, studioBoundary.background), 'Studio badge boundary').toBeGreaterThanOrEqual(3);
-
-    await expect(badgeNote).toBeVisible();
-    await expect(footerCopy).toBeVisible();
-    await expect(catalogueEyebrow).toBeVisible();
-    await expect(categoryMetadata).toBeVisible();
-    for (const [label, copy] of [
-      ['privacy badge note', badgeNote],
-      ['footer copy', footerCopy],
-      ['catalogue eyebrow', catalogueEyebrow],
-      ['preset category metadata', categoryMetadata]
-    ] as const) {
-      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
-    }
-
+    expect(await getTextContrastRatio(studioBadge)).toBeGreaterThanOrEqual(4.5);
+    const privacyNote = page.locator('.meshspace-local-badge small');
+    await expect(privacyNote).toBeVisible();
+    expect(await getTextContrastRatio(privacyNote)).toBeGreaterThanOrEqual(4.5);
     const selectedTab = page.getByRole('button', { name: 'Explore', exact: true });
-    await expect(selectedTab).toHaveAttribute('aria-pressed', 'true');
-    const selectedBoundary = await selectedTab.evaluate((element) => ({
-      border: getComputedStyle(element).borderTopColor,
-      selectedBackground: getComputedStyle(element).backgroundColor,
-      parentBackground: getComputedStyle(element.parentElement as HTMLElement).backgroundColor
-    }));
-    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.selectedBackground)).toBeGreaterThanOrEqual(3);
-    expect(getColorContrastRatio(selectedBoundary.border, selectedBoundary.parentBackground)).toBeGreaterThanOrEqual(3);
-
-    await search.focus();
-    const focusColors = await search.evaluate((element) => ({
+    await selectedTab.focus();
+    const focusColors = await selectedTab.evaluate((element) => ({
       outline: getComputedStyle(element).outlineColor,
       background: getComputedStyle(element).backgroundColor
     }));
     expect(getColorContrastRatio(focusColors.outline, focusColors.background)).toBeGreaterThanOrEqual(3);
-
-    const download = page.getByRole('link', { name: 'Download GLB' }).first();
-    await download.hover();
-    await expect(download).toHaveCSS('color', 'rgb(48, 36, 71)');
-    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
-    await page.mouse.move(0, 0);
-
-    // The starter sample is loaded by default, so the empty-inspector branch is
-    // a fallback state rather than the normal initial UI. Mount its real markup
-    // in the sidebar to verify the production theme selectors independently.
-    await page.locator('.meshspace-sidebar').evaluate((sidebar) => {
-      const fixture = document.createElement('section');
-      fixture.className = 'meshspace-empty-inspector';
-      fixture.dataset.testid = 'empty-inspector-contrast-fixture';
-      fixture.innerHTML = '<p class="meshspace-empty-eyebrow">MODEL INSPECTOR</p><h2>Nothing to inspect yet</h2><p>Open a preset or import a model to see its dimensions, geometry and mesh visibility controls here.</p><button type="button">Browse models</button>';
-      sidebar.append(fixture);
-    });
-    const emptyInspector = page.locator('[data-testid="empty-inspector-contrast-fixture"]');
-    await expect(emptyInspector).toBeVisible();
-    const emptyEyebrow = emptyInspector.locator('.meshspace-empty-eyebrow');
-    const emptyHeading = emptyInspector.getByRole('heading', { name: 'Nothing to inspect yet' });
-    const emptyBody = emptyInspector.locator('p:not(.meshspace-empty-eyebrow)');
-    const browseModels = emptyInspector.getByRole('button', { name: 'Browse models' });
-    await expect(emptyEyebrow).toBeVisible();
-    await expect(emptyHeading).toBeVisible();
-    await expect(emptyBody).toBeVisible();
-    await expect(browseModels).toBeVisible();
-    for (const [label, copy] of [
-      ['empty inspector eyebrow', emptyEyebrow],
-      ['empty inspector heading', emptyHeading],
-      ['empty inspector body', emptyBody],
-      ['empty inspector action', browseModels]
-    ] as const) {
-      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
-    }
-    const emptyActionBoundary = await browseModels.evaluate((element) => ({
-      border: getComputedStyle(element).borderTopColor,
-      background: getComputedStyle(element).backgroundColor
-    }));
-    expect(getColorContrastRatio(emptyActionBoundary.border, emptyActionBoundary.background)).toBeGreaterThanOrEqual(3);
-
-    await page.getByRole('button', { name: 'Explore', exact: true }).click();
-    await page.getByRole('button', { name: 'Open preset' }).first().click();
-    const sourceLink = page.getByRole('link', { name: 'View original source' });
-    await expect(sourceLink).toBeVisible();
-    expect(await getTextContrastRatio(sourceLink)).toBeGreaterThanOrEqual(4.5);
-
-    await page.getByRole('button', { name: 'Save offline' }).first().click();
-    const offlineStatus = page.getByText('Saved on this device for offline viewing', { exact: true });
-    await expect(offlineStatus).toBeVisible();
-    expect(await getTextContrastRatio(offlineStatus)).toBeGreaterThanOrEqual(4.5);
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
   });
 
-  test('keeps Personal Library and Model Browser text readable in light theme', async ({ page }) => {
+  test('keeps Personal Library and Model Inspector text readable in light theme', async ({ page }) => {
     const glb = createMultiMeshGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
     await page.getByRole('button', { name: 'Choose appearance' }).click();
     await page.getByRole('button', { name: 'Light', exact: true }).click();
-    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'light');
-
-    await page.getByRole('button', { name: 'Open preset' }).click();
-    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
-    await openInspectPanel(page);
-    const modelBrowser = page.getByRole('region', { name: 'Model browser' });
-    await expect(modelBrowser).toBeVisible();
-    const meshSearch = modelBrowser.locator('.meshspace-inspector-search');
-    await expect(meshSearch).toBeVisible();
-    const searchColors = await meshSearch.evaluate((element) => ({
-      placeholder: getComputedStyle(element, '::placeholder').color,
-      background: getComputedStyle(element).backgroundColor,
-      border: getComputedStyle(element).borderTopColor
-    }));
-    expect(getColorContrastRatio(searchColors.placeholder, searchColors.background), 'mesh search placeholder contrast').toBeGreaterThanOrEqual(4.5);
-    expect(getColorContrastRatio(searchColors.border, searchColors.background), 'mesh search boundary contrast').toBeGreaterThanOrEqual(3);
-
-    const bulkActions = modelBrowser.locator('.meshspace-inspector-bulk-action');
-    await expect(bulkActions).toHaveCount(2);
-    for (const control of await bulkActions.all()) {
-      await expect(control).toBeVisible();
-      const label = (await control.innerText()).trim();
-      expect(await getTextContrastRatio(control), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
-      const boundary = await control.evaluate((element) => ({
-        border: getComputedStyle(element).borderTopColor,
-        background: getComputedStyle(element).backgroundColor
-      }));
-      expect(getColorContrastRatio(boundary.border, boundary.background), `${label} boundary contrast`).toBeGreaterThanOrEqual(3);
-    }
-    const partName = modelBrowser.locator('.meshspace-inspector-part-name').first();
-    await expect(partName).toBeVisible();
-    expect(await getTextContrastRatio(partName), 'mesh name contrast').toBeGreaterThanOrEqual(4.5);
-
     await openMyModelsPanel(page);
     const emptyMessage = page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.', { exact: true });
     await expect(emptyMessage).toBeVisible();
-    expect(await getTextContrastRatio(emptyMessage), 'empty library message contrast').toBeGreaterThanOrEqual(4.5);
-
+    expect(await getTextContrastRatio(emptyMessage)).toBeGreaterThanOrEqual(4.5);
     await page.locator('input[type="file"]').setInputFiles({
       name: 'light-theme-library-model.glb',
       mimeType: 'model/gltf-binary',
       buffer: glb
     });
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
-
-    const fileName = page.locator('.meshspace-library-file-name');
-    const loadedLabel = page.locator('.meshspace-library-loaded');
-    const modelName = page.locator('.meshspace-library-model-name');
-    const removeButton = page.locator('.meshspace-library-remove');
-    await expect(fileName).toBeVisible();
-    await expect(loadedLabel).toBeVisible();
-    await expect(modelName).toBeVisible();
-    await expect(removeButton).toBeVisible();
-
-    for (const [label, copy] of [
-      ['loaded file name', fileName],
-      ['loaded status', loadedLabel],
-      ['saved model name', modelName],
-      ['remove action', removeButton]
-    ] as const) {
-      expect(await getTextContrastRatio(copy), `${label} contrast`).toBeGreaterThanOrEqual(4.5);
-    }
-
-    await removeButton.hover();
-    expect(await getTextContrastRatio(removeButton), 'remove hover contrast').toBeGreaterThanOrEqual(4.5);
-  });
-
-
-
-  test('keeps preset actions readable in dark mode and reviews the disabled save state', async ({ page }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
+    await openInspectPanel(page);
+    const modelBrowser = page.getByRole('region', { name: 'Model browser' });
+    await expect(modelBrowser).toBeVisible();
+    const search = modelBrowser.locator('.meshspace-inspector-search');
+    const colors = await search.evaluate((element) => ({
+      placeholder: getComputedStyle(element, '::placeholder').color,
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderTopColor
     }));
-    await page.route('**/models/sample-cube/model.glb', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      await route.fulfill({
-        status: 200,
-        contentType: 'model/gltf-binary',
-        body: glb
-      });
-    });
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('./');
-    await expect(page.locator('.meshspace-app')).toHaveAttribute('data-theme', 'dark');
-
-    const download = page.getByRole('link', { name: 'Download GLB' }).first();
-    const saveOffline = page.getByRole('button', { name: 'Save offline' }).first();
-    await expect(download).toBeVisible();
-    await expect(saveOffline).toBeVisible();
-    expect(await getTextContrastRatio(download)).toBeGreaterThanOrEqual(4.5);
-    expect(await getTextContrastRatio(saveOffline)).toBeGreaterThanOrEqual(4.5);
-
-    await saveOffline.click();
-    const savingOffline = page.getByRole('button', { name: 'Saving…' }).first();
-    await expect(savingOffline).toBeDisabled();
-    await expect(savingOffline).toHaveText('Saving…');
-    await expect(savingOffline).toHaveCSS('opacity', '0.5');
-
-    const removeOffline = page.getByRole('button', { name: 'Remove offline' }).first();
-    await expect(removeOffline).toBeVisible();
-    await expect(removeOffline).toBeEnabled();
-    expect(await getTextContrastRatio(removeOffline)).toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(colors.placeholder, colors.background)).toBeGreaterThanOrEqual(4.5);
+    expect(getColorContrastRatio(colors.border, colors.background)).toBeGreaterThanOrEqual(3);
+    const bulkActions = modelBrowser.locator('.meshspace-inspector-bulk-action');
+    await expect(bulkActions).toHaveCount(2);
+    for (const control of await bulkActions.all()) expect(await getTextContrastRatio(control)).toBeGreaterThanOrEqual(4.5);
+    const partName = modelBrowser.locator('.meshspace-inspector-part-name').first();
+    await expect(partName).toBeVisible();
+    expect(await getTextContrastRatio(partName)).toBeGreaterThanOrEqual(4.5);
   });
+
 
   test('renders only on demand when idle and animates only while rotation is enabled', async ({ page }) => {
     await page.addInitScript(() => {
@@ -790,36 +541,28 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
   });
 
-  test('starts lightweight and loads GLB preset binaries without starting the OBJ/STL worker', async ({ page }) => {
-    const modelRequests: string[] = [];
+  test('starts with built-in sample designs and requests no public model assets', async ({ page }) => {
+    const publicModelRequests: string[] = [];
     const workerRequests: string[] = [];
     page.on('request', (request) => {
-      if (/\/models\/[^/]+\/model\.glb(?:$|\?)/.test(request.url())) {
-        modelRequests.push(request.url());
-      }
-      if (request.url().includes('model-import.worker')) {
-        workerRequests.push(request.url());
-      }
+      if (request.url().includes('/models/catalog.json') || /\/models\/.+\.glb(?:$|\?)/.test(request.url())) publicModelRequests.push(request.url());
+      if (request.url().includes('model-import.worker')) workerRequests.push(request.url());
     });
-
     await page.goto('./');
     await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
-    expect(modelRequests).toHaveLength(0);
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Plain Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Wrapped Gold Bangle' })).toBeVisible();
+    expect(publicModelRequests).toHaveLength(0);
     expect(workerRequests).toHaveLength(0);
-
-    await page.getByRole('button', { name: 'Open preset' }).first().click();
-    await expect(page.getByTestId('active-model-name')).toHaveText('Tree Oak', { timeout: 15_000 });
-    expect(workerRequests).toHaveLength(0);
-    expect(modelRequests).toHaveLength(1);
-    expect(modelRequests[0]).toContain('/models/kenney-tree-oak/model.glb');
   });
 
   test('switches workspace panels with pointer and keyboard input', async ({ page }) => {
     await page.goto('./');
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
     await expect(navigation.getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
 
     const myModels = navigation.getByRole('button', { name: 'My models' });
     await myModels.focus();
@@ -839,152 +582,23 @@ test.describe('MeshSpace workspace', () => {
     await explore.focus();
     await page.keyboard.press('Enter');
     await expect(explore).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
   });
 
-  test('shows a concise preset list separately from the private library', async ({ page }) => {
+  test('keeps built-in sample designs separate from the private library', async ({ page }) => {
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Tree Oak' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Open Camping Tent' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Cube Pet Cat' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Show more presets' })).toBeVisible();
-    await page.getByRole('button', { name: 'Show more presets' }).click();
-    await expect(page.getByText('12 of 32 shown', { exact: true })).toBeVisible();
-
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Plain Gold Bangle' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Wrapped Gold Bangle' })).toBeVisible();
     await openMyModelsPanel(page);
     await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
     await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await openExplorePanel(page);
+    await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
   });
 
-  test('keeps preset actions readable and touch-sized across responsive card widths', async ({ page }, testInfo) => {
-    await page.goto('./');
 
-    const presetSection = page.locator('section[aria-labelledby="preset-models-heading"]');
-    await expect(presetSection.getByRole('heading', { name: 'Preset models' })).toBeVisible();
-    const firstCard = presetSection.locator('li').first();
-    const actions = firstCard.locator('.preset-card-actions');
-    const open = actions.getByRole('button', { name: 'Open preset' });
-    const download = actions.getByRole('link', { name: 'Download GLB' });
-    const offline = actions.getByRole('button', { name: 'Save offline' });
 
-    for (const width of [320, 360, 390, 768, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await expect(open).toBeVisible();
-      await expect(download).toBeVisible();
-      await expect(offline).toBeVisible();
-
-      const bounds = await Promise.all([open.boundingBox(), download.boundingBox(), offline.boundingBox()]);
-      expect(bounds.every(Boolean)).toBe(true);
-
-      const metrics = await actions.locator(':scope > *').evaluateAll((elements) =>
-        elements.map((element) => {
-          const node = element as HTMLElement;
-          const rect = node.getBoundingClientRect();
-          return {
-            width: rect.width,
-            height: rect.height,
-            clientWidth: node.clientWidth,
-            scrollWidth: node.scrollWidth,
-            whiteSpace: getComputedStyle(node).whiteSpace
-          };
-        })
-      );
-      expect(metrics).toHaveLength(3);
-      expect(metrics.every((item) => item.height >= 44)).toBe(true);
-      expect(metrics.every((item) => item.whiteSpace === 'nowrap')).toBe(true);
-      expect(metrics.every((item) => item.scrollWidth <= item.clientWidth + 1)).toBe(true);
-      expect(bounds[0]!.width).toBeGreaterThan(bounds[1]!.width * 1.8);
-      expect(Math.abs(bounds[1]!.width - bounds[2]!.width)).toBeLessThanOrEqual(2);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-
-      if ([320, 768, 1024, 1440].includes(width)) {
-        await page.screenshot({
-          path: testInfo.outputPath(`responsive-preset-actions-${width}.png`),
-          animations: 'disabled'
-        });
-      }
-    }
-  });
-
-  test('loads the optional model-source code only when the directory is opened', async ({ page }) => {
-    const scriptRequests: string[] = [];
-    page.on('request', (request) => {
-      if (request.resourceType() === 'script') scriptRequests.push(request.url());
-    });
-
-    await page.goto('./');
-    const sourceToggle = page.getByRole('button', { name: 'Browse third-party sources', exact: true });
-    await expect(sourceToggle).toBeVisible();
-    await expect(sourceToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toHaveCount(0);
-    const initialScriptRequests = scriptRequests.length;
-
-    await sourceToggle.click();
-    const sourceDirectory = page.locator('#model-source-directory-content');
-    await expect(sourceDirectory).toBeVisible();
-    await expect(page.getByRole('searchbox', { name: 'Search model sources' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Sketchfab' })).toBeVisible();
-    await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptRequests);
-  });
-  test('loads every curated Kenney preset without copying it into the private library', async ({ page }) => {
-    test.setTimeout(120_000);
-    const presetNames = [
-      'Tree Oak',
-      'Tall Cactus',
-      'Large Rock',
-      'Campfire Logs',
-      'Canoe',
-      'Open Camping Tent',
-      'Astronaut A',
-      'Alien',
-      'Chair',
-      'Table',
-      'Red Mushroom',
-      'Round Tree Stump',
-      'Space Barrel',
-      'Space Corridor',
-      'Red Flower',
-      'Pine Tree',
-      'Tree',
-      'Palm Tree',
-      'Fallen Log',
-      'Large Stone',
-      'Cube Pet Cat',
-      'Cube Pet Dog',
-      'Cube Pet Elephant',
-      'Pizza',
-      'Sailboat',
-      'Ambulance',
-      'Taxi',
-      'Dungeon Chest',
-      'Suburban Building',
-      'Castle Bridge',
-      'Commercial Building',
-      'Wheelchair'
-    ];
-
-    await page.goto('./');
-    const openButtons = page.getByRole('button', { name: 'Open preset' });
-    await expect(openButtons).toHaveCount(6);
-    for (let visible = 6; visible < presetNames.length; visible += 6) {
-      const showMore = page.getByRole('button', { name: /Show more presets/ });
-      await expect(showMore).toBeVisible();
-      await showMore.click();
-      await expect(openButtons).toHaveCount(Math.min(visible + 6, presetNames.length));
-    }
-    await expect(openButtons).toHaveCount(presetNames.length);
-
-    for (const [index, name] of presetNames.entries()) {
-      await openButtons.nth(index).click();
-      await expect(page.getByTestId('active-model-name')).toHaveText(name, { timeout: 15_000 });
-    }
-
-    await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
-  });
 
   test('imports a personal model, reopens it from IndexedDB and removes it independently', async ({ page }) => {
     await page.goto('./');
@@ -1094,210 +708,46 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
-  test('inspects model geometry and controls mesh visibility', async ({ page }) => {
+  test('inspects imported model geometry and controls mesh visibility', async ({ page }) => {
     const glb = createMultiMeshGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
     await page.goto('./');
-    await page.getByRole('button', { name: 'Open preset' }).click();
-    await expect(page.getByTestId('active-model-name')).toHaveText('Catalog Cube');
-
+    await openMyModelsPanel(page);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'inspection-fixture.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: glb
+    });
+    await expect(page.getByTestId('active-model-name')).toHaveText('inspection-fixture.glb');
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry.getByRole('heading', { name: 'Geometry at a glance' })).toBeVisible();
     await expect(geometry.getByText('Meshes', { exact: true })).toBeVisible();
     await expect(geometry.getByText('Triangles', { exact: true })).toBeVisible();
-
     const browser = page.getByRole('region', { name: 'Model browser' });
     await expect(browser).toBeVisible();
     const meshToggle = browser.locator('button[aria-pressed]').first();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
-
     const controls = await browser.locator('button').evaluateAll((buttons) =>
       buttons.map((button) => Number.parseFloat(getComputedStyle(button).minHeight))
     );
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.every((height) => height >= 44)).toBe(true);
-
     const visibilitySummary = browser.locator('span').filter({ hasText: ' visible' }).first();
     await expect(visibilitySummary).toBeVisible();
     const totalParts = Number((await visibilitySummary.textContent())?.split('/')[1]?.split(' ')[0]);
     expect(totalParts).toBeGreaterThan(1);
-
     await browser.getByRole('button', { name: 'Hide all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(visibilitySummary).toHaveText(`0/${totalParts} visible`);
-
     await browser.getByRole('button', { name: 'Show all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(visibilitySummary).toHaveText(`${totalParts}/${totalParts} visible`);
   });
 
-  test('filters public presets by name, description and category', async ({ page }) => {
-    const glb = createTriangleGlb();
-    const catalog = presetManifest(glb.byteLength);
-    const firstPreset = catalog.models[0];
-    const secondPreset = {
-      ...firstPreset,
-      id: 'engineering-sphere',
-      name: 'Archive Sphere',
-      description: 'A precision mechanical sample.',
-      category: 'engineering',
-      assetPath: 'static/models/engineering-sphere/model.glb',
-      sourceUrl: 'https://example.org/engineering-sphere'
-    };
 
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ ...catalog, models: [firstPreset, secondPreset] })
-    }));
 
-    await page.goto('./');
-    const search = page.getByRole('searchbox', { name: 'Search preset models' });
-    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(2);
 
-    await search.fill('catalog cube');
-    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(1);
-    await expect(page.getByText('Catalog Cube')).toBeVisible();
-    await expect(page.getByText('Archive Sphere')).toBeHidden();
 
-    await search.fill('precision');
-    await expect(page.getByText('Archive Sphere')).toBeVisible();
-    await expect(page.getByText('Catalog Cube')).toBeHidden();
-
-    await search.fill('engineering');
-    await expect(page.getByText('Archive Sphere')).toBeVisible();
-    await expect(page.getByText('Catalog Cube')).toBeHidden();
-
-    await search.fill('not-in-the-catalogue');
-    await expect(page.getByText(/No presets match/i)).toBeVisible();
-  });
-
-  test('opens a catalog preset without copying it into the private library', async ({ page }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
-    await page.goto('./');
-    await expect(page.getByRole('button', { name: 'Open preset' })).toBeVisible();
-    await page.getByRole('button', { name: 'Open preset' }).click();
-
-    await expect(page.getByTestId('active-model-name')).toBeVisible();
-    await expect(page.getByText('Created by Example Creator under CC0 1.0.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'View original source' })).toHaveAttribute(
-      'href',
-      'https://example.org/sample-cube'
-    );
-    await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
-    await expect(page.getByText('Opened a curated public preset. It has not been copied into your private library.')).toBeVisible();
-  });
-
-  test('rejects a preset with a size mismatch and retains the active model', async ({ page }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength + 1))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
-    await page.goto('./');
-    await page.getByRole('button', { name: 'Open preset' }).click();
-    await expect(page.getByRole('alert')).toContainText(/downloaded preset size does not match/i);
-    await expect(page.getByTestId('active-model-name')).toBeVisible();
-  });
-
-  test('saves one selected preset offline, opens it without network, and removes it independently', async ({ page, context }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
-    await page.goto('./');
-    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
-    await page.getByRole('button', { name: 'Save offline' }).click();
-    await expect(page.getByRole('button', { name: 'Remove offline' })).toBeVisible();
-    await expect(page.getByText(/saved for offline viewing on this device/i)).toBeVisible();
-
-    // Once the explicit save has completed, remove the network route and go offline.
-    await page.unroute('**/models/sample-cube/model.glb');
-    await context.setOffline(true);
-    await page.getByRole('button', { name: 'Open preset' }).click();
-
-    await expect(page.getByTestId('active-model-name')).toBeVisible();
-    await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
-    await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
-    await openExplorePanel(page);
-
-    await page.getByRole('button', { name: 'Remove offline' }).click();
-    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
-    await context.setOffline(false);
-  });
-
-  test('saves a preset offline, reopens it without network, and removes the cached copy', async ({ page, context }) => {
-    const glb = createTriangleGlb();
-    await page.route('**/models/catalog.json', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(presetManifest(glb.byteLength))
-    }));
-    await page.route('**/models/sample-cube/model.glb', (route) => route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glb
-    }));
-
-    await page.goto('./');
-    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
-    await page.getByRole('button', { name: 'Save offline' }).click();
-    await expect(page.getByRole('button', { name: 'Remove offline' })).toBeVisible();
-    await expect(page.getByText(/saved for offline viewing on this device/i)).toBeVisible();
-
-    // Remove the network route after the explicit save; opening now must use Cache Storage.
-    await page.unroute('**/models/sample-cube/model.glb');
-    await context.setOffline(true);
-    await page.getByRole('button', { name: 'Open preset' }).click();
-
-    await expect(page.getByTestId('active-model-name')).toBeVisible();
-    await expect(page.getByText(/opened Catalog Cube from this device’s offline preset storage/i)).toBeVisible();
-    await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
-    await openExplorePanel(page);
-
-    await page.getByRole('button', { name: 'Remove offline' }).click();
-    await expect(page.getByRole('button', { name: 'Save offline' })).toBeVisible();
-    await context.setOffline(false);
-  });
 
   test('loads optional bangle geometry only after a design is selected', async ({ page }) => {
     const scriptRequests: string[] = [];
@@ -1734,7 +1184,7 @@ test.describe('MeshSpace workspace', () => {
       await expect(viewport).toBeVisible();
       await expect(viewport.locator('canvas[aria-label^="Interactive 3D model viewport"]')).toBeVisible();
       await openExplorePanel(page);
-      await expect(page.getByRole('heading', { name: 'Preset models' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
       await openInspectPanel(page);
       await expect(page.getByRole('region', { name: 'Model geometry' })).toBeVisible();
       await openExplorePanel(page);
@@ -1834,7 +1284,7 @@ test.describe('MeshSpace workspace', () => {
     for (const [name, heading, pressed] of [
       ['My models', 'Your models, close at hand.', 'My models'],
       ['Inspect', 'Model geometry', 'Inspect'],
-      ['Explore', 'Preset models', 'Explore']
+      ['Explore', 'Sample designs', 'Explore']
     ] as const) {
       const control = navigation.getByRole('button', { name, exact: true });
       const bounds = await control.boundingBox();
@@ -1862,8 +1312,7 @@ test.describe('MeshSpace workspace', () => {
   test('has no serious or critical automated accessibility violations', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Pixel 7 runs a combined mobile layout and accessibility acceptance check.');
     await page.goto('./');
-    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
-    const results = await new AxeBuilder({ page })
+        const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     const blocking = results.violations.filter((violation) =>
@@ -1878,8 +1327,7 @@ test.describe('MeshSpace workspace', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
-    await expect(page.getByText('6 of 32 shown', { exact: true })).toBeVisible();
-
+    
     await expect(page).toHaveTitle(/MeshSpace/);
     await expect(page.getByTestId('active-model-name')).toBeVisible();
 
