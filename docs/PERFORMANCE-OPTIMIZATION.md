@@ -5,12 +5,12 @@
 Improve mobile GPU efficiency and reduce first-install work without sacrificing the approved model appearance, sample availability, local-first storage, or offline use.
 
 ## Implemented changes
+
 ## Model-independent metallic material lighting
 
 The shared RoomEnvironment reflection strength is set to 1.35, with a balanced hemisphere fill and key/fill/rim sources. This is a viewer-level studio baseline rather than a per-sample brightness override. It is intended to keep fully metallic gold and chrome-style materials readable because metallic PBR surfaces depend primarily on environment reflections, not diffuse ambient light.
 
 The approved watch pose, bangle geometry, and individual source materials are unchanged. Visual comparison on the live viewer across the watch and both bangle samples is part of the acceptance review; lighting changes must not clip the watch highlights or make the bangle surfaces black.
-
 
 ### Adaptive WebGL drawing-buffer resolution
 
