@@ -1,3 +1,5 @@
+> **Historical design note:** This standalone oval diamond ring concept is not part of the current built-in sample set and is not loaded by the MeshSpace workspace. The old static GLB regeneration workflow has been retired. The current built-in samples are the neutral procedural starter and the optional bangle examples described in the README.
+
 # Personal design: oval diamond engagement ring and stack band
 
 This is a personal-use concept model created for the MeshSpace viewer.
