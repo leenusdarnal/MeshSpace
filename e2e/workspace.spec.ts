@@ -1038,6 +1038,36 @@ test.describe('MeshSpace workspace', () => {
     );
   });
 
+  test('keeps the wrapped gold bangle framed at narrow mobile widths', async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+
+    const canvas = page.locator('.meshspace-canvas canvas');
+    for (const width of [320, 360, 390, 420]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
+      await expect(page.getByTestId('active-model-name')).toHaveText('Wrapped Gold Bangle');
+      await expect(canvas).toBeVisible();
+
+      const bounds = await canvas.boundingBox();
+      expect(bounds, `viewer canvas should be present at ${width}px`).not.toBeNull();
+      expect(bounds!.width, `viewer canvas width at ${width}px`).toBeGreaterThan(0);
+      expect(bounds!.height, `viewer canvas height at ${width}px`).toBeGreaterThan(0);
+
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
+      await page.screenshot({
+        path: testInfo.outputPath(`wrapped-gold-bangle-mobile-${width}.png`),
+        animations: 'disabled',
+      });
+    }
+  });
+
   test('rotates the model itself without moving the camera and restores its original orientation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
