@@ -29,13 +29,20 @@ export function shouldHandleServiceWorkerRequest(input: {
   );
 }
 
-export function shouldCacheResponse(status: number, responseType: string): boolean {
+export function shouldCacheResponse(
+  status: number,
+  responseType: string,
+): boolean {
   return status >= 200 && status < 300 && responseType === "basic";
 }
 
-export function shouldDeleteCache(cacheName: string, activeCacheName: string): boolean {
+export function shouldDeleteCache(
+  cacheName: string,
+  activeCacheName: string,
+): boolean {
   return (
-    (cacheName.startsWith(SHELL_CACHE_PREFIX) && cacheName !== activeCacheName) ||
+    (cacheName.startsWith(SHELL_CACHE_PREFIX) &&
+      cacheName !== activeCacheName) ||
     cacheName === LEGACY_PRESET_CACHE_NAME
   );
 }
