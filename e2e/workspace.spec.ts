@@ -842,6 +842,7 @@ test.describe('MeshSpace workspace', () => {
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 
     // The default wristwatch is fetched and cached on the first online visit;
     // the startup scene must still load after an offline app-shell reload.
@@ -855,6 +856,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByTestId('active-model-name')).toBeVisible();
 
     await context.setOffline(false);
+    await expect(page.getByText('Offline ready', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
     await page.getByRole('button', { name: 'Confirm remove offline-reload-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
