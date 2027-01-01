@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from './viewer-layout';
+import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY, getRendererPixelRatio } from './viewer-layout';
 
 describe('viewer ground plane placement', () => {
   it('keeps the grid just below a bangle-sized model', () => {
