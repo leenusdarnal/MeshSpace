@@ -32,7 +32,7 @@ The supported importer formats, file/resource validation, geometry inspection, v
 
 ## Acceptance criteria
 
-1. The first-run experience loads the neutral procedural sample without requesting a public model manifest or bundled public model binaries.
+1. The first-run experience loads the single local CC0 wristwatch showcase without requesting a public model manifest, catalogue, or third-party model host.
 2. Optional built-in sample designs remain available and load only when selected.
 3. Sample selection does not add an entry to the private IndexedDB library.
 4. Personal imports continue to support GLB, GLTF, OBJ and STL within existing validation/resource limits.
