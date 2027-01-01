@@ -54,7 +54,7 @@
     type="range"
     min={sectionMin}
     max={sectionMax}
-    step={(sectionMax - sectionMin) / 200}
+    step="any"
     value={sectionOffset}
     oninput={(event) => onOffsetChange(Number(event.currentTarget.value))}
   />

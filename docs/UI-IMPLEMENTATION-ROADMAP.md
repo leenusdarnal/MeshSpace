@@ -5,7 +5,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 ## Delivery principles
 
 - Preserve the local-first model workflow, IndexedDB library, offline app shell and supported import formats.
-- Ship the built-in sample designs only; do not bundle or browse public preset models.
+- Keep the Explore selector limited to the two existing bangle designs. The one locally bundled CC0 wristwatch is the non-selectable first-run showcase; do not add a public model catalogue or discovery flow.
 - Build on SvelteKit 3 / Svelte 5 / TypeScript / Tailwind CSS 4 / Three.js.
 - Deliver cohesive, reviewable changes with tests; avoid broad rewrites that combine unrelated risks.
 - Prefer native responsive browser evidence over desktop-site-mode captures from a phone.
@@ -30,7 +30,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 
 **Scope**
 
-- Keep the neutral procedural sample as the default first-run model.
+- Use the locally bundled CC0 Gold Wristwatch as the non-selectable first-run showcase.
 - Keep only the built-in optional sample designs already included in the app.
 - Lazy-load optional sample geometry only when a person selects it.
 - Clearly distinguish built-in examples from user-imported models and saved entries.
@@ -39,13 +39,13 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 
 **Acceptance**
 
-- First-run startup does not request public catalogue data or public model binaries.
+- First-run startup loads the bundled wristwatch from the same origin and makes no third-party model request or public-catalogue request.
 - Selecting a built-in example loads the corresponding geometry and updates its selected state.
 - Choosing a sample does not write it into My models.
 - Imported models continue to save only to IndexedDB.
 - Keyboard, responsive and accessibility checks cover the sample selector.
 
-**Status:** Implemented and merged in PR #97. Sample-only scope is in main; current completion work preserves the neutral starter and optional bangle samples.
+**Status:** Sample-only selector scope remains implemented in PR #97. The first-run model is amended by ADR 0006 to the local CC0 wristwatch; the two selectable bangle samples remain unchanged.
 
 ### UI-3 — Public model catalogue and thumbnails
 

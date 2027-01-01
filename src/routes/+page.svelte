@@ -29,6 +29,7 @@
   let modelImporterPromise: Promise<typeof import('../lib/models/import')> | undefined;
   let starterDesignModulesPromise: Promise<void> | undefined;
   let starterDesignLoading = $state(false);
+  let startupModelController: AbortController | undefined;
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
   let cadAnnotations: THREE.Group | undefined;
@@ -64,7 +65,7 @@
   let cameraHalfHeight = 43;
   let rotationBeforeMeasure = false;
   let selectedDesign = $state<'sample' | 'plain-bangle' | 'wrapped-gold-bangle' | 'custom'>('sample');
-  let selectedName = $state('Sample model');
+  let selectedName = $state('Loading wristwatch…');
   let fileName = $state('');
   let isDragging = $state(false);
   let error = $state('');
@@ -78,7 +79,7 @@
   let modelParts = $state<Array<{ id: number; name: string; visible: boolean }>>([]);
   let modelPartObjects = new Map<number, THREE.Mesh>();
   let partSearch = $state('');
-  let modelDimensionNote = $state('A lightweight neutral sample model is shown at startup. Choose a built-in design or import a model to inspect its geometry.');
+  let modelDimensionNote = $state('Loading the bundled CC0 wristwatch sample.');
   let dimensionAxisLabels = $state(['Outer X · mm', 'Section · mm', 'Outer Z · mm']);
   let modelLibrary: ReturnType<typeof createModelLibrary> | undefined;
   let savedModels = $state<ModelSummary[]>([]);
@@ -253,7 +254,7 @@
         }
         scene.add(floorGrid);
 
-        selectSampleModel();
+        void selectSampleModel();
 
         const resize = () => {
           if (!renderer) return;
@@ -344,6 +345,8 @@
         isReady = true;
 
         teardown = () => {
+          startupModelController?.abort();
+          startupModelController = undefined;
           if (scheduledRender !== 0) window.cancelAnimationFrame(scheduledRender);
           scheduledRender = 0;
           invalidateRender = undefined;
@@ -387,6 +390,8 @@
       destroyed = true;
       workspaceDestroyed = true;
       activeImportController?.abort();
+      startupModelController?.abort();
+      startupModelController = undefined;
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('keydown', handleFullscreenKeydown);
       document.removeEventListener('pointerdown', handleAppearancePointerDown);
@@ -539,47 +544,92 @@
     invalidateRender?.();
   }
 
-  function selectSampleModel() {
+  async function selectSampleModel() {
     if (!threeRuntime || !inspectModelFn || !controls) return;
 
+    startupModelController?.abort();
+    const controller = new AbortController();
+    startupModelController = controller;
+    starterDesignLoading = true;
     clearMeasurement();
     setSectionEnabled(false);
     measureMode = false;
     controls.enabled = true;
     if (activeObject) {
       scene.remove(activeObject);
-      disposeThreeObject(activeObject, threeRuntime!);
+      disposeThreeObject(activeObject, threeRuntime);
+      activeObject = undefined;
     }
     if (cadAnnotations) {
       scene.remove(cadAnnotations);
-      disposeThreeObject(cadAnnotations, threeRuntime!);
+      disposeThreeObject(cadAnnotations, threeRuntime);
+      cadAnnotations = undefined;
     }
 
-    const geometry = new threeRuntime.IcosahedronGeometry(22, 1);
-    const material = new threeRuntime.MeshStandardMaterial({
-      color: '#b6a4ff',
-      metalness: 0.22,
-      roughness: 0.38
-    });
-    const sample = new threeRuntime.Mesh(geometry, material);
-    sample.name = 'Sample mesh';
-    activeObject = sample;
-    scene.add(sample);
-    cadAnnotations = undefined;
     bangleWireframe = undefined;
     technicalView = false;
     hasCadTools = false;
     selectedDesign = 'sample';
-    selectedName = 'Sample model';
+    selectedName = 'Loading wristwatch…';
     fileName = '';
     error = '';
     notice = '';
-    measurementUnit = 'source';
-    modelDimensionNote = 'A lightweight sample mesh is provided to demonstrate navigation and inspection. Choose a built-in sample design or import your own geometry.';
-    dimensionAxisLabels = ['X · model', 'Y · model', 'Z · model'];
-    modelStats = inspectModelFn(sample);
-    refreshModelParts(sample);
-    frameObject(sample);
+    measurementUnit = 'mm';
+    modelStats = null;
+    modelParts = [];
+    modelDimensionNote = 'Loading the bundled CC0 gold wristwatch model.';
+    dimensionAxisLabels = ['Width · mm', 'Height · mm', 'Depth · mm'];
+
+    try {
+      const modelUrl = `${import.meta.env.BASE_URL}models/wristwatch.glb`;
+      const response = await fetch(modelUrl, { signal: controller.signal });
+      if (!response.ok) {
+        throw new Error(`The bundled wristwatch model could not be loaded (HTTP ${response.status}).`);
+      }
+
+      const buffer = await response.arrayBuffer();
+      if (controller.signal.aborted || workspaceDestroyed) return;
+
+      const importModule = await ensureModelImporter();
+      if (controller.signal.aborted || workspaceDestroyed) return;
+      const modelFile = new File([buffer], 'wristwatch.glb', { type: 'model/gltf-binary' });
+      const wristwatch = await importModule.loadModelFile(modelFile, {
+        signal: controller.signal
+      });
+      if (controller.signal.aborted || workspaceDestroyed) {
+        disposeThreeObject(wristwatch, threeRuntime);
+        return;
+      }
+
+      // The source GLB is authored in metres and its dial faces -Y.
+      // The existing importer scales it to millimetres; this quarter turn
+      // presents the dial toward the viewer while keeping the pillow upright.
+      const sourceBounds = new threeRuntime.Box3().setFromObject(wristwatch);
+      const sourceCenter = sourceBounds.getCenter(new threeRuntime.Vector3());
+      wristwatch.position.sub(sourceCenter);
+      wristwatch.rotation.x = -Math.PI / 2;
+      wristwatch.name = 'Grab3D Gold Wristwatch · CC0';
+      activeObject = wristwatch;
+      scene.add(wristwatch);
+      cadAnnotations = undefined;
+      selectedName = 'Gold Wristwatch';
+      modelDimensionNote = 'CC0 1.0 model by Grab3D. Gold wristwatch with a blue dial, applied gold indices, domed crystal, stitched caramel leather strap and three separate hands, displayed on a velvet pillow. Approximate overall size: 80 × 62 × 47 mm; illustrative model, not manufacturing CAD.';
+      dimensionAxisLabels = ['Width · mm', 'Height · mm', 'Depth · mm'];
+      modelStats = inspectModelFn(wristwatch);
+      refreshModelParts(wristwatch);
+      frameObject(wristwatch);
+    } catch (cause) {
+      if (!workspaceDestroyed && !controller.signal.aborted) {
+        selectedName = 'Wristwatch unavailable';
+        modelDimensionNote = 'The bundled startup model could not be loaded. Choose one of the built-in bangle designs or import a model.';
+        error = cause instanceof Error
+          ? cause.message
+          : 'The bundled wristwatch model could not be loaded.';
+      }
+    } finally {
+      if (startupModelController === controller) startupModelController = undefined;
+      if (!workspaceDestroyed) starterDesignLoading = false;
+    }
   }
 
   async function selectStarterDesign(design: 'plain-bangle' | 'wrapped-gold-bangle') {
@@ -1060,6 +1110,9 @@
       return;
     }
 
+    startupModelController?.abort();
+    startupModelController = undefined;
+    starterDesignLoading = false;
     activeImportController?.abort();
     const controller = new AbortController();
     activeImportController = controller;
@@ -1482,6 +1535,9 @@
         <section class="rounded-[20px] border border-white/[0.08] bg-[#17181d] p-5" aria-labelledby="sample-designs-heading">
           <p class="text-[10px] font-semibold uppercase tracking-[.18em] text-[#a99bdf]">Built-in examples</p>
           <h2 id="sample-designs-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Sample designs</h2>
+          {#if starterDesignLoading}
+            <p class="mt-3 text-[11px] text-[#aaa6b7]" role="status" aria-live="polite">Loading built-in model…</p>
+          {/if}
           <div class="mt-4 space-y-2">
             <button disabled={starterDesignLoading} aria-busy={starterDesignLoading} onclick={() => void selectStarterDesign('plain-bangle')} aria-pressed={selectedDesign === 'plain-bangle'} class="design-option" class:design-selected={selectedDesign === 'plain-bangle'}>
               <span class="design-icon">○</span>

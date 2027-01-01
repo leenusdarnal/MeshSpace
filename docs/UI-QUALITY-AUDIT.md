@@ -27,6 +27,12 @@ The user supplied six screenshots from a POCO X5 Pro using Brave for Android. So
 
 The initial observations included a crowded narrow-screen header, long preset browsing, viewer controls competing with the model and separation between the sample content and workspace. The sample-only product scope removes the public catalogue and source directory; fresh captures should now assess the built-in sample selector as the only Explore content.
 
+## Current startup model
+
+The first-run viewer now uses the locally bundled Grab3D Gold Wristwatch GLB (CC0 1.0), rather than the former neutral sphere. It contains 14,822 triangles, five named mesh parts and three embedded 2K PBR texture images. The asset is served locally at `/MeshSpace/models/wristwatch.glb`; first-run runtime loading must not contact Grab3D. The wristwatch is the startup showcase only and is not added to the Explore selector or My Models. Plain Gold Bangle and Wrapped Gold Bangle remain the two selectable examples.
+
+Automated asset metadata checks are added. Fresh rendered screenshots and post-deployment mobile/desktop verification remain required before marking the startup visual as Verified.
+
 ## Audit findings log
 
 | ID      | Finding                                                                     | Severity | Evidence                                                     | Status                                                                                                     | Fix / retest                                                                                               |

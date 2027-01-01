@@ -551,11 +551,16 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
   });
 
-  test('starts with the neutral sample in a working 3D viewer', async ({ page }, testInfo) => {
+  test('starts with the detailed local wristwatch in a working 3D viewer', async ({ page }, testInfo) => {
+    const meshoptDecoderRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('meshopt_decoder')) meshoptDecoderRequests.push(request.url());
+    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');
 
-    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+    expect(meshoptDecoderRequests).toHaveLength(0);
     const canvas = page.locator('.meshspace-canvas canvas');
     await expect(canvas).toBeVisible();
     const renderedSurface = await canvas.evaluate((element) => {
@@ -577,29 +582,33 @@ test.describe('MeshSpace workspace', () => {
     await openInspectPanel(page);
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry).toBeVisible();
-    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('1');
-    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('240');
-    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('80');
+    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('6');
+    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('14,822');
 
     await page.screenshot({
-      path: testInfo.outputPath('responsive-neutral-sample-390.png'),
+      path: testInfo.outputPath('responsive-wristwatch-sample-390.png'),
       animations: 'disabled'
     });
   });
 
-  test('starts with built-in sample designs and requests no public model assets', async ({ page }) => {
+  test('uses only the bundled startup model and the two existing sample designs', async ({ page }) => {
     const publicModelRequests: string[] = [];
+    const bundledModelRequests: string[] = [];
     const workerRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/models/catalog.json') || /\/models\/.+\.glb(?:$|\?)/.test(request.url())) publicModelRequests.push(request.url());
-      if (request.url().includes('model-import.worker')) workerRequests.push(request.url());
+      const url = new URL(request.url());
+      if (url.pathname.endsWith('/models/wristwatch.glb')) bundledModelRequests.push(request.url());
+      else if (url.pathname.includes('/models/') && url.pathname.endsWith('.glb')) publicModelRequests.push(request.url());
+      if (url.pathname.includes('/models/catalog.json')) publicModelRequests.push(request.url());
+      if (url.pathname.includes('model-import.worker')) workerRequests.push(request.url());
     });
     await page.goto('./');
-    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plain Gold Bangle' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Wrapped Gold Bangle' })).toBeVisible();
+    await expect.poll(() => bundledModelRequests.length).toBe(1);
     expect(publicModelRequests).toHaveLength(0);
     expect(workerRequests).toHaveLength(0);
   });
@@ -816,7 +825,7 @@ test.describe('MeshSpace workspace', () => {
     });
 
     await page.goto('./');
-    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const initialScriptCount = scriptRequests.length;
 
     await page.getByRole('button', { name: 'Wrapped Gold Bangle' }).click();
@@ -826,6 +835,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const top = page.getByRole('button', { name: 'Top', exact: true });
     await top.click();
     await expect(top).toHaveAttribute('aria-pressed', 'true');
@@ -842,6 +852,7 @@ test.describe('MeshSpace workspace', () => {
 
   test('opens measurement and clipping tools with axis controls', async ({ page }) => {
     await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
     const measure = page.getByRole('button', { name: 'Measure', exact: true });
     await measure.click();
     await expect(measure).toHaveAttribute('aria-pressed', 'true');
