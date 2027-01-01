@@ -12,6 +12,10 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
   display: string;
   theme_color: string;
   background_color: string;
+  id: string;
+  display_override: string[];
+  orientation: string;
+  categories: string[];
   icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
 };
 
@@ -103,7 +107,16 @@ describe('PWA manifest', () => {
     expect(triangleCount).toBe(14_822);
   });
 
-  it('uses the same dark theme in the app shell and manifest', () => {
+  it('declares a stable standalone installation identity and orientation', () => {
+    expect(manifest.id).toBe('./');
+    expect(manifest.display_override).toEqual(['standalone', 'minimal-ui']);
+    expect(manifest.orientation).toBe('any');
+    expect(manifest.categories).toEqual(expect.arrayContaining(['productivity', 'utilities']));
+    expect(manifest.scope).toBe('./');
+  });
+
+  it('keeps browser chrome theme color aligned with manifest colors', () => {
+    expect(appShell).toContain('<meta name="theme-color" content="#101114" />');
     expect(manifest.theme_color).toBe('#101114');
     expect(manifest.background_color).toBe('#101114');
   });

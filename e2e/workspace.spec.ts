@@ -757,6 +757,57 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByTestId('active-model-name')).toHaveText('stale-library-entry.glb');
   });
 
+  test('handles an accepted PWA install prompt and the installed event', async ({ page }) => {
+    await page.goto('./');
+    await page.evaluate(() => {
+      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+      };
+      event.prompt = async () => {
+        (window as Window & { __meshspacePromptCalls?: number }).__meshspacePromptCalls =
+          ((window as Window & { __meshspacePromptCalls?: number }).__meshspacePromptCalls ?? 0) + 1;
+      };
+      event.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+      window.dispatchEvent(event);
+    });
+
+    const install = page.getByRole('button', { name: 'Install' });
+    await expect(install).toBeVisible();
+    await install.click();
+    await expect(install).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => (window as Window & { __meshspacePromptCalls?: number }).__meshspacePromptCalls
+      )
+    ).toBe(1);
+    await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+    await expect(install).toHaveCount(0);
+  });
+
+  test('reports a failed PWA install prompt without an unhandled error', async ({ page }) => {
+    await page.goto('./');
+    await page.evaluate(() => {
+      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+      };
+      event.prompt = async () => {
+        throw new Error('Install prompt unavailable in this browser context.');
+      };
+      event.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' });
+      window.dispatchEvent(event);
+    });
+
+    await page.getByRole('button', { name: 'Install' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'The install prompt could not be opened' })
+    ).toBeVisible();
+    await expect(
+      page.getByText('The install prompt could not be opened. Use your browser menu to install MeshSpace.')
+    ).toBeVisible();
+  });
+
   test('reopens a personal model after an offline app-shell reload', async ({ page, context }) => {
     await page.goto('./');
 
@@ -773,11 +824,30 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open offline-reload-triangle.glb' })).toBeVisible();
 
-    // The reload assertion is meaningful only when the app shell is under SW control.
+    // Wait until the page is controlled, then reload online so the service worker
+    // intercepts the startup-model request and can cache it on first controlled use.
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+    await expect(page.getByText('Offline ready', { exact: true })).toBeVisible();
+
+    // The bundled startup model is cached on first use; private user files remain in IndexedDB.
+    const cacheEvidence = await page.evaluate(async () => {
+      const names = (await caches.keys()).filter((name) => name.startsWith('meshspace-shell-'));
+      const requests = (
+        await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
+      ).flat().map((request) => new URL(request.url).pathname);
+      return {
+        startupModelCached: requests.some((path) => path.endsWith('/models/wristwatch.glb')),
+        privateModelCached: requests.some((path) => path.endsWith('/offline-reload-triangle.glb'))
+      };
+    });
+    expect(cacheEvidence.startupModelCached).toBe(true);
+    expect(cacheEvidence.privateModelCached).toBe(false);
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 
     // The default wristwatch is fetched and cached on the first online visit;
     // the startup scene must still load after an offline app-shell reload.
@@ -791,6 +861,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByTestId('active-model-name')).toBeVisible();
 
     await context.setOffline(false);
+    await expect(page.getByText('Offline ready', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
     await page.getByRole('button', { name: 'Confirm remove offline-reload-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();

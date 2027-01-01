@@ -3,9 +3,15 @@ import { assets, immutable, prerendered } from '$app/manifest';
 import { asset, resolve } from '$app/paths';
 import { self } from '$app/service-worker';
 import { shouldPrecacheAsset } from '../lib/models/service-worker-cache-policy';
+import {
+  CACHEABLE_DESTINATIONS,
+  SHELL_CACHE_PREFIX,
+  shouldCacheResponse,
+  shouldDeleteCache,
+  shouldHandleServiceWorkerRequest
+} from '../lib/pwa/service-worker-policy';
 
-const CACHE_PREFIX = 'meshspace-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}${version}`;
+const CACHE_NAME = `${SHELL_CACHE_PREFIX}${version}`;
 const APP_SHELL = resolve('');
 const PRECACHE_URLS = [
   ...new Set([
@@ -19,8 +25,6 @@ const PRECACHE_URLS = [
     APP_SHELL
   ])
 ];
-const CACHEABLE_DESTINATIONS = new Set(['script', 'style', 'image', 'font', 'manifest']);
-const LEGACY_PRESET_CACHE_NAME = 'meshspace-preset-assets-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -38,10 +42,8 @@ self.addEventListener('activate', (event) => {
       const cacheNames = await caches.keys();
       await Promise.all([
         ...cacheNames
-          .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
-          .map((name) => caches.delete(name)),
-        // Remove the retired public-preset cache; private IndexedDB models are untouched.
-        caches.delete(LEGACY_PRESET_CACHE_NAME)
+          .filter((name) => shouldDeleteCache(name, CACHE_NAME))
+          .map((name) => caches.delete(name))
       ]);
       await self.clients.claim();
     })()
@@ -50,12 +52,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
   const wristwatchAsset = new URL(asset('models/wristwatch.glb'), self.location.origin);
+
+  if (!shouldHandleServiceWorkerRequest({
+    method: request.method,
+    requestOrigin: url.origin,
+    scopeOrigin: self.location.origin,
+    mode: request.mode,
+    destination: request.destination,
+    pathname: url.pathname,
+    startupModelPath: wristwatchAsset.pathname
+  })) return;
   if (url.pathname === wristwatchAsset.pathname) {
     event.respondWith(
       (async () => {
@@ -65,7 +73,7 @@ self.addEventListener('fetch', (event) => {
 
         try {
           const response = await fetch(request);
-          if (response.ok && response.type === 'basic') {
+          if (shouldCacheResponse(response.status, response.type)) {
             try {
               await cache.put(request, response.clone());
             } catch {
@@ -90,7 +98,7 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(CACHE_NAME);
         try {
           const response = await fetch(request);
-          if (response.ok && response.type === 'basic') {
+          if (shouldCacheResponse(response.status, response.type)) {
             try {
               await cache.put(request, response.clone());
             } catch {
@@ -125,7 +133,7 @@ self.addEventListener('fetch', (event) => {
 
       try {
         const response = await fetch(request);
-        if (response.ok && response.type === 'basic') {
+        if (shouldCacheResponse(response.status, response.type)) {
           try {
             await cache.put(request, response.clone());
           } catch {
