@@ -15,10 +15,7 @@ import {
 function createOffsetModel() {
   const model = new Group();
   model.position.set(12, 24, 36);
-  const mesh = new Mesh(
-    new BoxGeometry(2, 4, 6),
-    new MeshBasicMaterial(),
-  );
+  const mesh = new Mesh(new BoxGeometry(2, 4, 6), new MeshBasicMaterial());
   mesh.position.set(4, 2, -3);
   model.add(mesh);
   return model;
@@ -79,11 +76,9 @@ describe("model orientation controls", () => {
 
   it("rejects invalid rotation amounts", () => {
     const model = new Group();
-    expect(() => rotateModelAroundLocalAxis(model, "x", 0)).toThrow(
+    expect(() => rotateModelAroundLocalAxis(model, "x", 0)).toThrow(RangeError);
+    expect(() => rotateModelAroundLocalAxis(model, "y", Number.NaN)).toThrow(
       RangeError,
     );
-    expect(() =>
-      rotateModelAroundLocalAxis(model, "y", Number.NaN),
-    ).toThrow(RangeError);
   });
 });
