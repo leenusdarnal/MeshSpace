@@ -73,7 +73,8 @@ describe('PWA manifest', () => {
       nodes: Array<{ name?: string }>;
       meshes: Array<{ primitives: Array<{ indices?: number; attributes: { POSITION: number } }> }>;
       accessors: Array<{ count: number }>;
-      images: unknown[];
+      buffers: Array<{ uri?: string }>;
+      images: Array<{ uri?: string; bufferView?: number }>;
       textures: unknown[];
       extensionsRequired?: string[];
     };
@@ -95,6 +96,8 @@ describe('PWA manifest', () => {
       'wristwatch_hand_second'
     ]));
     expect(document.images).toHaveLength(3);
+    expect(document.images.every((image) => image.bufferView !== undefined && image.uri === undefined)).toBe(true);
+    expect(document.buffers.every((buffer) => buffer.uri === undefined)).toBe(true);
     expect(document.textures).toHaveLength(3);
     expect(document.extensionsRequired ?? []).toEqual([]);
     expect(triangleCount).toBe(14_822);
