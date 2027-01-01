@@ -15,7 +15,7 @@
   import type { ImportProgress } from '../lib/models/import';
   import { createModelLibrary, type ModelSummary } from '../lib/models/library';
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
-  import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from '../lib/models/viewer-layout';
+  import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY, getRendererPixelRatio } from '../lib/models/viewer-layout';
   import { orientWristwatchForViewer } from '../lib/models/showcase-orientation';
   import { restoreModelOrientation, rotateModelAroundLocalAxis, type ModelOrientationAxis } from '../lib/models/model-orientation';
   import { STUDIO_LIGHTING } from '../lib/models/studio-lighting';
@@ -202,7 +202,7 @@
         scene.add(camera);
         camera.position.set(82, 62, 92);
         renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        renderer.setPixelRatio(getRendererPixelRatio(window.devicePixelRatio, viewport.clientWidth));
         renderer.localClippingEnabled = true;
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.outputColorSpace = three.SRGBColorSpace;
@@ -274,6 +274,7 @@
           const width = viewport.clientWidth;
           const height = viewport.clientHeight;
           updateCameraFrustum(width, height);
+          renderer.setPixelRatio(getRendererPixelRatio(window.devicePixelRatio, width));
           renderer.setSize(width, height);
           invalidateRender?.();
         };

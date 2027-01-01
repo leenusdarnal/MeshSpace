@@ -55,3 +55,20 @@ export function getDefaultCameraPosition(maxDimension: number): {
     z: maxDimension * 2.8
   };
 }
+
+/**
+ * Caps the drawing-buffer resolution to keep mobile GPU fill cost reasonable
+ * while retaining a crisp desktop presentation. Browser zoom/device changes
+ * are handled whenever the viewer container is resized.
+ */
+export function getRendererPixelRatio(devicePixelRatio: number, viewportWidth: number): number {
+  if (!Number.isFinite(devicePixelRatio) || devicePixelRatio <= 0) {
+    throw new RangeError('Device pixel ratio must be finite and positive.');
+  }
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) {
+    throw new RangeError('Viewport width must be finite and positive.');
+  }
+
+  const maximum = viewportWidth < 640 ? 1.25 : viewportWidth < 1024 ? 1.4 : 1.5;
+  return Math.min(Math.max(devicePixelRatio, 1), maximum);
+}
