@@ -58,6 +58,48 @@ describe('PWA manifest', () => {
     }
   });
 
+
+  it('bundles the detailed CC0 wristwatch model as a self-contained local GLB', () => {
+    const model = readFileSync(resolve(process.cwd(), 'static/models/wristwatch.glb'));
+    expect(model.byteLength).toBe(1_205_756);
+    expect(model.toString('ascii', 0, 4)).toBe('glTF');
+    expect(model.readUInt32LE(4)).toBe(2);
+    expect(model.readUInt32LE(8)).toBe(model.byteLength);
+
+    const jsonLength = model.readUInt32LE(12);
+    expect(model.readUInt32LE(16)).toBe(0x4e4f534a);
+    const document = JSON.parse(model.subarray(20, 20 + jsonLength).toString().trim()) as {
+      asset: { version: string };
+      nodes: Array<{ name?: string }>;
+      meshes: Array<{ primitives: Array<{ indices?: number; attributes: { POSITION: number } }> }>;
+      accessors: Array<{ count: number }>;
+      images: unknown[];
+      textures: unknown[];
+      extensionsRequired?: string[];
+    };
+
+    const triangleCount = document.meshes.reduce((total, mesh) =>
+      total + mesh.primitives.reduce((meshTotal, primitive) => {
+        const elementCount = primitive.indices === undefined
+          ? document.accessors[primitive.attributes.POSITION]!.count
+          : document.accessors[primitive.indices]!.count;
+        return meshTotal + elementCount / 3;
+      }, 0), 0);
+
+    expect(document.asset.version).toBe('2.0');
+    expect(document.nodes.map((node) => node.name)).toEqual(expect.arrayContaining([
+      'wristwatch_body',
+      'wristwatch_crystal',
+      'wristwatch_hand_hour',
+      'wristwatch_hand_minute',
+      'wristwatch_hand_second'
+    ]));
+    expect(document.images).toHaveLength(3);
+    expect(document.textures).toHaveLength(3);
+    expect(document.extensionsRequired ?? []).toEqual([]);
+    expect(triangleCount).toBe(14_822);
+  });
+
   it('uses the same dark theme in the app shell and manifest', () => {
     expect(manifest.theme_color).toBe('#101114');
     expect(manifest.background_color).toBe('#101114');
