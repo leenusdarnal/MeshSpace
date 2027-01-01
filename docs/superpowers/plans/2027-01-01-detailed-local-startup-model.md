@@ -37,6 +37,7 @@ Playwright.
 ### Task 1: Bundle and validate the source model
 
 **Files:**
+
 - Create: `static/models/wristwatch.glb`
 - Create: `static/models/README.md`
 - Create: `static/models/LICENSE-wristwatch.txt`
@@ -49,6 +50,7 @@ Playwright.
 ### Task 2: Replace the startup model
 
 **Files:**
+
 - Modify: `src/routes/+page.svelte`
 - Modify: `src/lib/models/import.ts`
 - Test: `e2e/workspace.spec.ts`
@@ -63,6 +65,7 @@ Playwright.
 ### Task 3: Docs and release verification
 
 **Files:**
+
 - Create: `docs/decisions/0006-local-cc0-startup-showcase.md`
 - Create: `docs/superpowers/specs/2027-01-01-detailed-local-startup-model-design.md`
 - Modify: `docs/decisions/0005-built-in-samples-only.md`
@@ -76,3 +79,4 @@ Playwright.
 - [ ] **Step 4: Run formatting, dependency audit, unit/type checks and build.**
 - [ ] **Step 5: Run Playwright desktop, mobile and accessibility tests.**
 - [ ] **Step 6: Merge only after CI passes and verify Pages deployment.**
+
