@@ -1163,8 +1163,36 @@ test.describe('MeshSpace workspace', () => {
 
     await page.goto('./');
     const search = page.getByRole('searchbox', { name: 'Search preset models' });
+    const category = page.getByRole('combobox', { name: 'Filter presets by category' });
+    const sort = page.getByRole('combobox', { name: 'Sort presets' });
+    const cardTitles = page.locator('section[aria-labelledby="preset-models-heading"] ul li h3');
     await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(2);
+    await expect(category).toHaveValue('all');
+    await expect(sort).toHaveValue('featured');
 
+    await category.selectOption('engineering');
+    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(1);
+    await expect(cardTitles).toHaveText(['Archive Sphere']);
+
+    await category.selectOption('all');
+    await sort.selectOption('name-asc');
+    await expect(cardTitles).toHaveText(['Archive Sphere', 'Catalog Cube']);
+
+    await sort.selectOption('name-desc');
+    await expect(cardTitles).toHaveText(['Catalog Cube', 'Archive Sphere']);
+
+    await sort.selectOption('category');
+    await expect(cardTitles).toHaveText(['Archive Sphere', 'Catalog Cube']);
+
+    await sort.selectOption('featured');
+    await expect(cardTitles).toHaveText(['Catalog Cube', 'Archive Sphere']);
+
+    await category.selectOption('engineering');
+    await search.fill('catalog cube');
+    await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(0);
+    await expect(page.getByText(/No presets match/i)).toBeVisible();
+
+    await category.selectOption('all');
     await search.fill('catalog cube');
     await expect(page.getByRole('button', { name: 'Open preset' })).toHaveCount(1);
     await expect(page.getByText('Catalog Cube')).toBeVisible();
