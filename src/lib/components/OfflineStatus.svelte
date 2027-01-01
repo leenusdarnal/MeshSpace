@@ -10,6 +10,7 @@
   let offlineReady = $state(false);
   let canInstall = $state(false);
   let isInstalled = $state(false);
+  let installError = $state('');
   let installPrompt: InstallPromptEvent | undefined;
 
   onMount(() => {
@@ -25,12 +26,14 @@
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       installPrompt = event as InstallPromptEvent;
+      installError = '';
       canInstall = !isInstalled;
     };
 
     const handleInstalled = () => {
       isInstalled = true;
       canInstall = false;
+      installError = '';
       installPrompt = undefined;
     };
 
@@ -63,9 +66,14 @@
 
     canInstall = false;
     installPrompt = undefined;
-    await prompt.prompt();
-    const choice = await prompt.userChoice;
-    if (choice.outcome === 'accepted') isInstalled = true;
+    installError = '';
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === 'accepted') isInstalled = true;
+    } catch {
+      installError = 'The install prompt could not be opened. Use your browser menu to install MeshSpace.';
+    }
   }
 </script>
 
@@ -77,7 +85,7 @@
     ? offlineReady
       ? 'Online. The offline workspace is ready.'
       : 'Online. Preparing offline support.'
-    : 'Offline. Saved models remain available on this device.'}
+    : 'Offline. Models saved in this browser may remain available on this device.'}
 >
   <span
     aria-hidden="true"
@@ -103,5 +111,8 @@
     >
       Install
     </button>
+  {/if}
+  {#if installError}
+    <span role="status" class="max-w-48 text-[10px] text-[#e7b66d]">{installError}</span>
   {/if}
 </div>
