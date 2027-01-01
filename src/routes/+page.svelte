@@ -493,14 +493,17 @@
     scene.add(nextGrid);
   }
 
-  function frameObject(object: THREE.Object3D) {
+  function frameObject(object: THREE.Object3D, framingFactor = 0.78) {
     if (!threeRuntime) return;
     const box = new threeRuntime.Box3().setFromObject(object);
     const size = box.getSize(new threeRuntime.Vector3());
     const center = box.getCenter(new threeRuntime.Vector3());
     object.position.sub(center);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    const halfHeight = maxDim * 0.78;
+    // The wrapped bangle is intentionally upright. Give this tall circular
+    // presentation extra breathing room so its full silhouette stays visible
+    // in the compact mobile viewer without changing other models' framing.
+    const halfHeight = maxDim * framingFactor;
     cameraHalfHeight = halfHeight;
     const aspect = Math.max(viewport.clientWidth, 1) / Math.max(viewport.clientHeight, 1);
     camera.left = -halfHeight * aspect;
@@ -737,7 +740,7 @@
     if (cadAnnotations) scene.add(cadAnnotations);
     modelStats = inspectModelFn(nextObject);
     refreshModelParts(nextObject);
-    frameObject(nextObject);
+    frameObject(nextObject, design === 'wrapped-gold-bangle' ? 1.12 : 0.78);
   }
 
   function refreshModelParts(object: THREE.Object3D) {
