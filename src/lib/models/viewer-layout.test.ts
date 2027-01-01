@@ -22,8 +22,8 @@ describe('viewer ground plane placement', () => {
 });
 
 describe('viewer floor grid scale', () => {
-  it('keeps a readable minimum footprint for compact models', () => {
-    expect(getFloorGridDimensions(20)).toEqual({ size: 180, divisions: 36 });
+  it('scales the floor footprint directly with compact model dimensions', () => {
+    expect(getFloorGridDimensions(20)).toEqual({ size: 80, divisions: 16 });
   });
 
   it('expands the floor with bangle and larger model dimensions', () => {
