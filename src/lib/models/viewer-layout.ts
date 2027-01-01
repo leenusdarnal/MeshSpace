@@ -13,6 +13,28 @@ export function getGroundGridY(minY: number, maxDimension: number): number {
 }
 
 /**
+ * Returns a floor-grid size and division count that follow the model scale.
+ * The grid keeps a useful minimum footprint and approximately five-unit cells,
+ * while bounding geometry complexity for unusually large imported models.
+ */
+export function getFloorGridDimensions(maxDimension: number): {
+  size: number;
+  divisions: number;
+} {
+  if (!Number.isFinite(maxDimension) || maxDimension <= 0) {
+    throw new RangeError('Floor-grid scale must be finite and positive.');
+  }
+
+  const size = Math.max(180, maxDimension * 4);
+  if (!Number.isFinite(size)) throw new RangeError('Floor-grid size is too large.');
+
+  return {
+    size,
+    divisions: Math.min(240, Math.max(36, Math.round(size / 5)))
+  };
+}
+
+/**
  * Returns a front-dominant three-quarter camera position at the requested scale.
  * The Z component remains dominant so the circular face stays readable.
  */
