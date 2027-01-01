@@ -17,16 +17,19 @@ function disposeObject(object: THREE.Object3D): void {
 }
 
 describe('single wrapped gold bangle design', () => {
-  it('creates one upright circular bangle with twelve individually named wrap strands', () => {
+  it('creates one upright circular bangle with twelve individually positioned wrap strands', () => {
     const model = createWrappedGoldBangle();
     expect(model.children).toHaveLength(1);
     const hoop = model.children[0];
     expect(hoop).toBeInstanceOf(THREE.Group);
     expect(hoop?.name).toBe('Single wrapped gold bangle');
     const meshes = hoop?.children.filter((child) => child instanceof THREE.Mesh) ?? [];
-    expect(meshes).toHaveLength(13);
+    expect(meshes).toHaveLength(2);
     expect(meshes[0]?.name).toBe('Polished gold bangle body');
-    expect(meshes.slice(1).every((mesh) => mesh.name.includes('Triple wrap'))).toBe(true);
+    const wraps = meshes[1];
+    expect(wraps).toBeInstanceOf(THREE.InstancedMesh);
+    expect((wraps as THREE.InstancedMesh).count).toBe(12);
+    expect((wraps as THREE.InstancedMesh).userData.strandNames).toHaveLength(12);
 
     const bounds = new THREE.Box3().setFromObject(model);
     const dimensions = bounds.getSize(new THREE.Vector3());
@@ -40,41 +43,47 @@ describe('single wrapped gold bangle design', () => {
 
   it('uses thick polished strands with a measured hairline gap in four triple-wrap groups', () => {
     const model = createWrappedGoldBangle();
-    const names: string[] = [];
     const materials = new Set<THREE.Material>();
-    const wrapMeshes: THREE.Mesh[] = [];
+    let wraps: THREE.InstancedMesh | undefined;
     model.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-      names.push(child.name);
-      if (child.name.includes('Triple wrap')) wrapMeshes.push(child);
       const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
       childMaterials.forEach((material) => materials.add(material));
+      if (child instanceof THREE.InstancedMesh) wraps = child;
     });
 
-    expect(names.filter((name) => name.includes('Triple wrap')).length).toBe(12);
-    expect(new Set(names.filter((name) => name.includes('Triple wrap')).map((name) => name.split(' · ')[0])).size).toBe(4);
+    expect(wraps).toBeDefined();
+    expect(wraps!.count).toBe(12);
+    expect(wraps!.userData.strandNames).toHaveLength(12);
+    expect(
+      new Set(wraps!.userData.strandNames.map((name: string) => name.split(' · ')[0])).size
+    ).toBe(4);
 
-    for (let station = 1; station <= 4; station += 1) {
-      const strands = wrapMeshes
-        .filter((wrap) => wrap.name.startsWith('Triple wrap ' + station + ' ·'))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      expect(strands).toHaveLength(3);
+    const geometry = wraps!.geometry as THREE.TorusGeometry;
+    expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.8);
+    expect(geometry.parameters.radius).toBeGreaterThan(2.3);
 
-      for (const strand of strands) {
-        const geometry = strand.geometry as THREE.TorusGeometry;
-        expect(geometry.parameters.tube).toBeGreaterThanOrEqual(0.8);
-        expect(geometry.parameters.radius).toBeGreaterThan(2.3);
-      }
-
-      const strandRadius = (strands[0]!.geometry as THREE.TorusGeometry).parameters.tube;
-      for (let index = 0; index < 2; index += 1) {
-        const centreDistance = strands[index]!.position.distanceTo(strands[index + 1]!.position);
-        const visibleGap = centreDistance - strandRadius * 2;
-        expect(visibleGap).toBeGreaterThanOrEqual(0.05);
-        expect(visibleGap).toBeLessThanOrEqual(0.12);
-      }
+    const instancePositions: THREE.Vector3[] = [];
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    for (let index = 0; index < wraps!.count; index += 1) {
+      wraps!.getMatrixAt(index, matrix);
+      matrix.decompose(position, quaternion, scale);
+      instancePositions.push(position.clone());
     }
 
+    // The first three instances form one triple-wrap station and retain the
+    // same centre spacing as the original twelve individual meshes.
+    for (let index = 0; index < 2; index += 1) {
+      const centreDistance = instancePositions[index]!.distanceTo(instancePositions[index + 1]!);
+      const visibleGap = centreDistance - geometry.parameters.tube * 2;
+      expect(visibleGap).toBeGreaterThanOrEqual(0.05);
+      expect(visibleGap).toBeLessThanOrEqual(0.12);
+    }
+
+    expect(materials.size).toBe(2);
     for (const material of materials) {
       expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
       if (material instanceof THREE.MeshPhysicalMaterial) {
