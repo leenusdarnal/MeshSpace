@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -991,6 +992,35 @@ test.describe('MeshSpace workspace', () => {
       !element.classList.contains('expanded') && document.fullscreenElement !== element
     )).toBe(true);
     await expect(viewer).toBeVisible();
+  });
+
+  test('exports the current viewer as a valid PNG image', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export image' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^meshspace-.*\.png$/);
+    const path = await download.path();
+    expect(path).not.toBeNull();
+    const png = await readFile(path!);
+    expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(png.length).toBeGreaterThan(1024);
+  });
+
+  test('keeps the active model and restores clipping state when the clip tool closes', async ({ page }) => {
+    await page.goto('./');
+    const activeModel = page.getByTestId('active-model-name');
+    await expect(activeModel).toHaveText('Gold Wristwatch');
+    const clip = page.getByRole('button', { name: 'Clip', exact: true });
+    await clip.click();
+    await expect(clip).toHaveAttribute('aria-pressed', 'true');
+    const axis = page.locator('#section-axis');
+    await axis.selectOption('z');
+    await page.getByRole('button', { name: 'Close clip plane' }).click();
+    await expect(clip).toHaveAttribute('aria-pressed', 'false');
+    await expect(activeModel).toHaveText('Gold Wristwatch');
+    await expect(page.getByRole('region', { name: '3D model viewport and drop target' })).toBeVisible();
   });
 
   test('groups mobile measurement and clipping controls in a collapsible bottom sheet', async ({ page }) => {
