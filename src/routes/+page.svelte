@@ -199,6 +199,7 @@
         scene = new three.Scene();
         scene.background = new three.Color('#17181d');
         camera = new three.OrthographicCamera(-48, 48, 48, -48, 0.1, 1000);
+        scene.add(camera);
         camera.position.set(82, 62, 92);
         renderer = new three.WebGLRenderer({ antialias: true, alpha: false });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -245,7 +246,9 @@
         for (const source of STUDIO_LIGHTING.directional) {
           const light = new three.DirectionalLight(source.color, source.intensity);
           light.position.set(...source.position);
-          scene.add(light);
+          light.target.position.set(...source.target);
+          camera.add(light);
+          camera.add(light.target);
         }
         floorGrid = new three.GridHelper(180, 36, 0x92b8c5, 0x587888);
         const floorGridMaterials = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
@@ -333,6 +336,9 @@
         };
 
         const handleControlsChange = () => {
+          // Keep the studio reflections aligned with the viewing direction. The
+          // camera-relative key/fill/rim lights move with the camera as well.
+          scene.environmentRotation.copy(camera.rotation);
           // OrbitControls also emits change events from update(); do not let a render
           // schedule its own successor. Real user changes still invalidate the view.
           if (!renderingFrame) requestRender();
