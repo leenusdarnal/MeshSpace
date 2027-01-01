@@ -1062,7 +1062,7 @@ test.describe('MeshSpace workspace', () => {
           }),
       );
       await page.screenshot({
-        path: testInfo.outputPath(`wrapped-gold-bangle-mobile-${width}.png`),
+        path: testInfo.outputPath(`responsive-wrapped-gold-bangle-mobile-${width}.png`),
         animations: 'disabled',
       });
     }
