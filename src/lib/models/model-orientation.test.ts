@@ -1,9 +1,32 @@
-import { Group, Quaternion, Vector3 } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+} from "three";
 import { describe, expect, it } from "vitest";
 import {
   restoreModelOrientation,
   rotateModelAroundLocalAxis,
 } from "./model-orientation";
+
+function createOffsetModel() {
+  const model = new Group();
+  model.position.set(12, 24, 36);
+  const mesh = new Mesh(
+    new BoxGeometry(2, 4, 6),
+    new MeshBasicMaterial(),
+  );
+  mesh.position.set(4, 2, -3);
+  model.add(mesh);
+  return model;
+}
+
+function getCenter(model: Group) {
+  return new Box3().setFromObject(model).getCenter(new Vector3());
+}
 
 describe("model orientation controls", () => {
   it.each([
@@ -13,16 +36,17 @@ describe("model orientation controls", () => {
   ] as const)(
     "rotates the model around its local %s axis",
     (axis, source, expected) => {
-      const model = new Group();
-      model.position.set(12, 24, 36);
+      const model = createOffsetModel();
+      const centerBefore = getCenter(model);
 
       rotateModelAroundLocalAxis(model, axis);
 
       const rotated = source.applyQuaternion(model.quaternion);
+      const centerAfter = getCenter(model);
       expect(rotated.x).toBeCloseTo(expected.x);
       expect(rotated.y).toBeCloseTo(expected.y);
       expect(rotated.z).toBeCloseTo(expected.z);
-      expect(model.position.toArray()).toEqual([12, 24, 36]);
+      expect(centerAfter.distanceTo(centerBefore)).toBeCloseTo(0);
       expect(model.quaternion.length()).toBeCloseTo(1);
     },
   );
@@ -38,26 +62,28 @@ describe("model orientation controls", () => {
     expect(right.z).toBeCloseTo(-1);
   });
 
-  it("restores the model's saved orientation without changing its position", () => {
-    const model = new Group();
-    model.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
-    model.position.set(4, 5, 6);
+  it("restores the saved orientation and original model center", () => {
+    const model = createOffsetModel();
     const base = model.quaternion.clone();
+    const basePosition = model.position.clone();
+    const center = getCenter(model);
 
     rotateModelAroundLocalAxis(model, "x");
     rotateModelAroundLocalAxis(model, "z");
     restoreModelOrientation(model, base);
 
     expect(model.quaternion.angleTo(base)).toBeCloseTo(0);
-    expect(model.position.toArray()).toEqual([4, 5, 6]);
-    expect(base.angleTo(new Quaternion().copy(base))).toBeCloseTo(0);
+    expect(model.position.distanceTo(basePosition)).toBeCloseTo(0);
+    expect(getCenter(model).distanceTo(center)).toBeCloseTo(0);
   });
 
   it("rejects invalid rotation amounts", () => {
     const model = new Group();
-    expect(() => rotateModelAroundLocalAxis(model, "x", 0)).toThrow(RangeError);
-    expect(() => rotateModelAroundLocalAxis(model, "y", Number.NaN)).toThrow(
+    expect(() => rotateModelAroundLocalAxis(model, "x", 0)).toThrow(
       RangeError,
     );
+    expect(() =>
+      rotateModelAroundLocalAxis(model, "y", Number.NaN),
+    ).toThrow(RangeError);
   });
 });
