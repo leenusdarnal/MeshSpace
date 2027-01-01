@@ -1146,6 +1146,12 @@
     }
   }
 
+  function cancelImport() {
+    if (!activeImportController) return;
+    importStatus = 'Cancellation requested…';
+    activeImportController.abort();
+  }
+
   async function openSavedModel(id: string) {
     try {
       modelLibrary ??= createModelLibrary();
