@@ -6,7 +6,7 @@
 
 - **Gold Wristwatch:** bundled local CC0 1.0 GLB; non-selectable startup showcase and canonical reset orientation.
 - **Plain Gold Bangle:** optional sample design loaded on demand.
-- **Wrapped Gold Bangle:** optional sample design loaded on demand; twelve decorative wrap strands use one instanced mesh.
+- **Wrapped Gold Bangle:** optional sample design loaded on demand; twelve decorative wrap strands are arranged as three strands at each of four wrap stations and use one instanced mesh.
 - **Private models:** user-owned GLB, self-contained GLTF, OBJ and STL files are stored in browser-local IndexedDB, separate from built-in sample designs.
 - No public catalogue, third-party source directory, public model binaries, public contribution workflow or cloud model sync.
 
@@ -23,7 +23,7 @@ The startup model provenance and sample-only product boundary are recorded in AD
 
 ## New rendered sample acceptance captures
 
-The merged PR #112 adds a Playwright test to load both bangle designs in Dark and Light themes at a 390 × 844 viewport and upload four rendered screenshots. Main verification [#53167848368](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368) passed with 199 unit tests and 47 browser tests (2 skipped); screenshot artifact [#18413616129](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368/artifacts/18413616129). Manual desktop browser inspection also reviewed the actual rendered wristwatch and both bangle models in Light appearance, and both bangles in Dark appearance. Both bangle surfaces were visibly gold, not black; all wrap stations remained distinct. The watch's inspected highlights were controlled. This is a human visual review, not an automated brightness classifier or physical Android GPU test.
+The merged PR #112 adds a Playwright test to load both bangle designs in Dark and Light themes at a 390 × 844 viewport and upload four rendered screenshots. Main verification [#53167848368](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368) passed with 199 unit tests and 47 browser tests (2 skipped); screenshot artifact [#18413616129](https://github.com/leenusdarnal/MeshSpace/actions/runs/53167848368/artifacts/18413616129). Manual desktop browser inspection also reviewed the actual rendered wristwatch and both bangle models in Light appearance, and both bangles in Dark appearance. Both bangle surfaces were visibly gold, not black; all four wrap stations and their three-strand groups remained distinct. The watch's inspected highlights were controlled. This is a human visual review, not an automated brightness classifier or physical Android GPU test.
 
 ## Explicitly preserved
 
