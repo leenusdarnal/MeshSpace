@@ -1,12 +1,14 @@
-import type { Object3D } from "three";
+import { Quaternion, Vector3, type Object3D } from "three";
 
 /**
  * Convert the source wristwatch axes into the viewer's upright, front-facing
  * convention. The source dial normal is +Y and the strap's long axis is +Z.
- * The quarter-turn makes the strap vertical; the half-turn then brings the
- * dial normal toward the viewer (+Z) without changing that upright axis.
+ * First tip the strap upright, then rotate around the world-up axis so the
+ * dial faces the default camera (+Z) without changing the upright axis.
  */
 export function orientWristwatchForViewer(model: Object3D): void {
-  model.rotation.order = "XYZ";
-  model.rotation.set(-Math.PI / 2, Math.PI, 0);
+  const alignStrap = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+  const faceDial = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+
+  model.quaternion.copy(faceDial).multiply(alignStrap);
 }
