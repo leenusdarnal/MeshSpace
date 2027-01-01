@@ -17,6 +17,7 @@
   import { calculateAngleDegrees, formatMeasuredDistance, type MeasurementUnit } from '../lib/models/measurement';
   import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from '../lib/models/viewer-layout';
   import { orientWristwatchForViewer } from '../lib/models/showcase-orientation';
+  import { restoreModelOrientation, rotateModelAroundLocalAxis, type ModelOrientationAxis } from '../lib/models/model-orientation';
 
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
@@ -33,6 +34,9 @@
   let startupModelController: AbortController | undefined;
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
   let activeObject: THREE.Object3D | undefined;
+  let modelBaseOrientation: THREE.Quaternion | undefined;
+  let modelOrientationOpen = $state(false);
+  let modelOrientationStatus = $state('Original model orientation.');
   let cadAnnotations: THREE.Group | undefined;
   let bangleWireframe: THREE.Object3D | undefined;
   let createBanglePreviewFn: (() => THREE.Mesh) | undefined;
@@ -201,7 +205,7 @@
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.outputColorSpace = three.SRGBColorSpace;
         renderer.toneMapping = three.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.28;
+        renderer.toneMappingExposure = 1.0;
         viewport.appendChild(renderer.domElement);
 
         const room = new environmentModule.RoomEnvironment();
@@ -227,25 +231,21 @@
         sectionPlane = new three.Plane(new three.Vector3(1, 0, 0), 0);
         controls.autoRotateSpeed = 0.8;
 
-        // Studio-style lighting: broad ambient fill plus warm key and cool rim
-        // sources create long metallic reflections without flattening the gold.
-        scene.add(new three.HemisphereLight(0xfff1d5, 0x39303a, 1.45));
-        scene.environmentIntensity = 1.35;
-        const key = new three.DirectionalLight(0xffedc7, 4.8);
-        key.position.set(5, 8, 6);
+        // Keep one fixed PMREM studio environment and a restrained three-point
+        // rig. The previous five overlapping directionals plus high exposure
+        // clipped metallic highlights and made reflections look inconsistent.
+        scene.environmentIntensity = 0.78;
+        scene.environmentRotation.set(0, 0, 0);
+        scene.add(new three.HemisphereLight(0xe8efff, 0x302a31, 0.58));
+        const key = new three.DirectionalLight(0xffe8c8, 2.25);
+        key.position.set(6, 8, 7);
         scene.add(key);
-        const fill = new three.DirectionalLight(0xffdca0, 2.35);
-        fill.position.set(-6, 2, 4);
+        const fill = new three.DirectionalLight(0xdce7f7, 0.72);
+        fill.position.set(-7, 3, 5);
         scene.add(fill);
-        const rim = new three.DirectionalLight(0xffffff, 4.2);
-        rim.position.set(-3, 5, -7);
+        const rim = new three.DirectionalLight(0xfff1df, 1.15);
+        rim.position.set(-4, 6, -7);
         scene.add(rim);
-        const topStrip = new three.DirectionalLight(0xfff5df, 2.8);
-        topStrip.position.set(1, 9, -1);
-        scene.add(topStrip);
-        const frontSoftbox = new three.DirectionalLight(0xffffff, 1.5);
-        frontSoftbox.position.set(0, -2, 8);
-        scene.add(frontSoftbox);
         floorGrid = new three.GridHelper(180, 36, 0x92b8c5, 0x587888);
         const floorGridMaterials = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
         for (const material of floorGridMaterials) {
@@ -368,6 +368,8 @@
             scene.remove(activeObject);
             disposeThreeObject(activeObject, threeRuntime!);
             activeObject = undefined;
+            modelBaseOrientation = undefined;
+            modelOrientationOpen = false;
           }
           if (cadAnnotations) {
             scene.remove(cadAnnotations);
@@ -560,6 +562,8 @@
       scene.remove(activeObject);
       disposeThreeObject(activeObject, threeRuntime);
       activeObject = undefined;
+      modelBaseOrientation = undefined;
+      modelOrientationOpen = false;
     }
     if (cadAnnotations) {
       scene.remove(cadAnnotations);
@@ -611,6 +615,7 @@
       orientWristwatchForViewer(wristwatch);
       wristwatch.name = 'Grab3D Gold Wristwatch · CC0';
       activeObject = wristwatch;
+      rememberModelOrientation(wristwatch);
       scene.add(wristwatch);
       cadAnnotations = undefined;
       selectedName = 'Gold Wristwatch';
@@ -671,6 +676,8 @@
       scene.remove(activeObject);
       disposeThreeObject(activeObject, threeRuntime!);
       activeObject = undefined;
+      modelBaseOrientation = undefined;
+      modelOrientationOpen = false;
     }
     if (cadAnnotations) {
       scene.remove(cadAnnotations);
@@ -709,6 +716,7 @@
     }
 
     activeObject = nextObject;
+    rememberModelOrientation(nextObject);
     scene.add(nextObject);
     if (cadAnnotations) scene.add(cadAnnotations);
     modelStats = inspectModelFn(nextObject);
@@ -1149,6 +1157,7 @@
         const nextStats = inspectModelFn(object);
         refreshModelParts(object);
         activeObject = object;
+        rememberModelOrientation(object);
         modelStats = nextStats;
       } catch (cause) {
         scene.remove(object);
@@ -1288,6 +1297,31 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+
+  function rememberModelOrientation(object: THREE.Object3D) {
+    modelBaseOrientation = object.quaternion.clone();
+    modelOrientationStatus = 'Original model orientation.';
+    modelOrientationOpen = false;
+  }
+
+  function rotateActiveModel(axis: ModelOrientationAxis) {
+    if (!activeObject || !modelBaseOrientation) return;
+    rotateModelAroundLocalAxis(activeObject, axis);
+    // Stop camera auto-rotation so this action changes only the model pose.
+    controls.autoRotate = false;
+    rotationEnabled = false;
+    modelOrientationStatus = `Model rotated +90° around its local ${axis.toUpperCase()} axis. Camera unchanged.`;
+    invalidateRender?.();
+  }
+
+  function resetActiveModelOrientation() {
+    if (!activeObject || !modelBaseOrientation) return;
+    restoreModelOrientation(activeObject, modelBaseOrientation);
+    controls.autoRotate = false;
+    rotationEnabled = false;
+    modelOrientationStatus = 'Model orientation restored. Camera unchanged.';
+    invalidateRender?.();
+  }
 
   function resetView() {
     if (!activeObject) return;
@@ -1506,12 +1540,38 @@
             </div>
             {/if}
           {/if}
+          <div
+            id="model-orientation-controls"
+            role="region"
+            aria-label="Model orientation controls"
+            hidden={!modelOrientationOpen}
+            class="absolute bottom-[64px] right-3 z-30 w-[min(340px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#101114ed] p-3 shadow-2xl backdrop-blur-xl"
+          >
+            <p class="text-[10px] font-semibold uppercase tracking-[.16em] text-[#b6a4ff]">Model orientation</p>
+            <div role="group" aria-label="Rotate model around local axes" class="mt-2 flex flex-wrap gap-1.5">
+              <button type="button" class="cad-control" onclick={() => rotateActiveModel('x')} disabled={!isReady || !activeObject} aria-label="Rotate model around local X axis by 90 degrees" title="Rotate the model around its own X axis">X +90°</button>
+              <button type="button" class="cad-control" onclick={() => rotateActiveModel('y')} disabled={!isReady || !activeObject} aria-label="Rotate model around local Y axis by 90 degrees" title="Rotate the model around its own Y axis">Y +90°</button>
+              <button type="button" class="cad-control" onclick={() => rotateActiveModel('z')} disabled={!isReady || !activeObject} aria-label="Rotate model around local Z axis by 90 degrees" title="Rotate the model around its own Z axis">Z +90°</button>
+              <button type="button" class="cad-control" onclick={resetActiveModelOrientation} disabled={!isReady || !activeObject || !modelBaseOrientation}>Reset orientation</button>
+            </div>
+            <p role="status" aria-live="polite" class="mt-2 text-[10px] leading-4 text-[#aaa6b7]">{modelOrientationStatus}</p>
+          </div>
           {#if !isReady}<div class="absolute inset-0 grid place-items-center text-sm text-[#aaa6b7]">Preparing 3D view…</div>{/if}
           {#if isDragging}<div class="pointer-events-none absolute inset-4 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-[#c0b1ff] bg-[#b6a4ff18] text-sm font-semibold text-[#e0d8ff]">Drop your model to open</div>{/if}
           {#if !measureMode && !measurementResult && !sectionEnabled}
             <div class="meshspace-orbit-hint pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
           {/if}
-          <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex gap-2">
+          <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onclick={() => (modelOrientationOpen = !modelOrientationOpen)}
+              aria-expanded={modelOrientationOpen}
+              aria-controls="model-orientation-controls"
+              aria-label="Model orientation"
+              title="Rotate the model itself; the camera remains in place"
+              class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!isReady || !activeObject}
+            >Orient model</button>
             <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Pause rotation' : 'Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>Reset view</button>
             <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">Export image</button>
