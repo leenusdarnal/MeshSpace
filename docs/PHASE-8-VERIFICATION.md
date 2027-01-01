@@ -2,6 +2,8 @@
 
 # Phase 8 — Import safety verification
 
+**Current status — 1 January 2027:** Automated importer safety and format acceptance are verified on main. The current CI suite passed 199 unit tests, 46 Playwright tests (2 skipped), production dependency audit (0 vulnerabilities), and production build. See main verification [#53162425784](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784) and Pages deployment [#53162425833](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425833). Svelte/type verification reported 0 errors and 14 warnings.
+
 ## Implemented protections
 
 - Enforce an 80 MiB source-file limit and supported-format allow-list.
@@ -20,12 +22,12 @@
 
 ## Format-specific behavior
 
-| Format | Parsing location | Cancellation behavior |
-|---|---|---|
-| OBJ | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
-| STL | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
-| GLB | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
-| GLTF | Main thread via GLTFLoader | Checked before and after parseAsync; cannot interrupt active parse |
+| Format | Parsing location                                             | Cancellation behavior                                                                    |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| OBJ    | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
+| STL    | Module worker; main-thread fallback if Worker is unavailable | Worker terminates immediately in worker mode; synchronous fallback cannot be interrupted |
+| GLB    | Main thread via GLTFLoader                                   | Checked before and after parseAsync; cannot interrupt active parse                       |
+| GLTF   | Main thread via GLTFLoader                                   | Checked before and after parseAsync; cannot interrupt active parse                       |
 
 GLB/GLTF remain on the main thread because worker image-decoder compatibility and the GLTFLoader resource lifecycle have not yet been proven. Do not describe these formats as worker-isolated.
 

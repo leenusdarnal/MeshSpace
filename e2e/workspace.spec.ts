@@ -971,6 +971,73 @@ test.describe('MeshSpace workspace', () => {
     await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptCount);
   });
 
+  test("captures both gold samples under dark and light studio lighting", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./");
+    await expect(page.getByTestId("active-model-name")).toHaveText(
+      "Gold Wristwatch",
+    );
+
+    const appearance = page.getByRole("button", { name: "Choose appearance" });
+    const canvas = page.locator(".meshspace-canvas canvas");
+    await expect(canvas).toBeVisible();
+
+    for (const theme of ["Dark", "Light"] as const) {
+      await appearance.click();
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      await expect(page.locator(".meshspace-app")).toHaveAttribute(
+        "data-theme",
+        theme.toLowerCase(),
+      );
+
+      for (const design of [
+        "Plain Gold Bangle",
+        "Wrapped Gold Bangle",
+      ] as const) {
+        await page.getByRole("button", { name: design }).click();
+        await expect(page.getByTestId("active-model-name")).toHaveText(design);
+        await expect(canvas).toBeVisible();
+
+        const surface = await canvas.evaluate((element) => ({
+          width: element.width,
+          height: element.height,
+          visibleWidth: element.getBoundingClientRect().width,
+          visibleHeight: element.getBoundingClientRect().height,
+        }));
+        expect(surface.width).toBeGreaterThan(0);
+        expect(surface.height).toBeGreaterThan(0);
+        expect(surface.visibleWidth).toBeGreaterThan(0);
+        expect(surface.visibleHeight).toBeGreaterThan(0);
+
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              );
+            }),
+        );
+        const modelSlug =
+          design === "Plain Gold Bangle"
+            ? "plain-gold-bangle"
+            : "wrapped-gold-bangle";
+        await page.screenshot({
+          path: testInfo.outputPath(
+            `responsive-${modelSlug}-${theme.toLowerCase()}-390.png`,
+          ),
+          animations: "disabled",
+        });
+      }
+    }
+
+    await expect(page.getByTestId("active-model-name")).toHaveText(
+      "Wrapped Gold Bangle",
+    );
+  });
+
   test('rotates the model itself without moving the camera and restores its original orientation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./');

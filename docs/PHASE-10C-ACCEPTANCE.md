@@ -6,14 +6,20 @@
 
 The verification workflow now exercises the production build at these CSS viewport sizes:
 
-| Profile | Viewport | Automated evidence |
-| --- | ---: | --- |
-| Mobile | 390 × 844 | Canvas and key workspace regions visible; no horizontal overflow |
-| Tablet | 768 × 900 | Canvas and key workspace regions visible; no horizontal overflow |
-| Desktop | 1440 × 1000 | Canvas and key workspace regions visible; no horizontal overflow |
+| Profile      |    Viewport | Automated evidence                                               |
+| ------------ | ----------: | ---------------------------------------------------------------- |
+| Mobile       |   390 × 844 | Canvas and key workspace regions visible; no horizontal overflow |
+| Tablet       |   768 × 900 | Canvas and key workspace regions visible; no horizontal overflow |
+| Desktop      | 1440 × 1000 | Canvas and key workspace regions visible; no horizontal overflow |
 | Wide desktop | 1728 × 1100 | Canvas and key workspace regions visible; no horizontal overflow |
 
 The browser test also captures the mobile measurement + clipping state. PNGs are uploaded as the `meshspace-responsive-acceptance` workflow artifact and retained for seven days. These are Chromium software-rendered screenshots, not physical-device screenshots or proof of GPU-specific behavior.
+
+## Latest hosted acceptance evidence — 1 January 2027
+
+The current main commit after PR #111 passed verification run [#53162425784](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784): 19 unit-test files / 199 tests, 46 Playwright tests passed (2 skipped), production dependency audit found 0 vulnerabilities, Svelte/type check reported 0 errors and 14 warnings, and the production build plus desktop/mobile/Axe browser suite passed. GitHub Pages deployment [#53162425833](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425833) completed successfully. Responsive screenshot artifact [#18409684770](https://github.com/leenusdarnal/MeshSpace/actions/runs/53162425784/artifacts/18409684770) records the automated acceptance captures.
+
+A further Playwright change in the current release-acceptance PR adds four native-mobile screenshots: Plain Gold Bangle and Wrapped Gold Bangle in both Dark and Light themes. These are visual evidence for review, not an automated photometric brightness pass/fail test. The merged shared studio-lighting change in PR #111 raises the global environment intensity and balanced key/fill/rim baseline without altering the approved wristwatch pose or the bangle geometries/material definitions.
 
 ## Physical Android acceptance — partially verified
 
@@ -61,13 +67,11 @@ For each GLB, self-contained GLTF, OBJ and STL fixture, record:
 
 CI confirms the automated Chromium checks only. It does not certify physical Android installation, standalone behavior, mobile GPU performance, screen-reader compatibility or real-world low-memory recovery. Keep those items open until evidence is recorded above.
 
-
 ## Latest hosted acceptance evidence — 13 December 2026
 
 The Phase 8 hardening PR #43 was merged as commit `b8caa575e4511256f7f0bcee6998d9b0324850a7`. The post-merge verification workflow [#49097063859](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063859) passed catalog validation, unit/type checks, Chromium installation, production build, desktop/mobile/accessibility browser tests and responsive screenshot upload. The GitHub Pages deployment [#49097063875](https://github.com/leenusdarnal/MeshSpace/actions/runs/49097063875) also succeeded.
 
 This confirms hosted Chromium and deployment checks only. It does not close the physical Android, representative-device benchmark or manual accessibility items above.
-
 
 ## Latest hosted acceptance evidence — 13 December 2026
 
@@ -79,13 +83,11 @@ PR #58's skinned-model resource disposal passed full PR verification [#491193830
 
 Basic physical Android PWA installation, standalone launch and offline app-shell reopening were user-verified on POCO X5 Pro / Android 14 / Brave for Android (latest Play Store version) on 13 December 2026. Extended personal saved-model offline behavior, low-memory recovery, representative-device benchmarks and manual assistive-technology checks remain pending; hosted Chromium evidence does not substitute for them.
 
-
 ## Latest physical-device and deployment evidence — 13 December 2026
 
 PR #60 records the user's successful Android PWA smoke checks on POCO X5 Pro / Android 14 / Brave for Android: installation, standalone launch and offline app-shell reopening. The PR passed the complete verification workflow [#49122489190](https://github.com/leenusdarnal/MeshSpace/actions/runs/49122489190) and merged as commit `2eae89a4b93a4043bdffeb4ec3bf0a25d8fe0021`. Its GitHub Pages deployment [#49124481241](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481241) succeeded. The post-merge main verification [#49124481259](https://github.com/leenusdarnal/MeshSpace/actions/runs/49124481259) was still running when this note was prepared.
 
 These three basic checks do not close personal saved-model offline behavior, low-memory recovery, touch interaction, representative-device performance or manual accessibility acceptance.
-
 
 ## Personal-library offline browser regression — 13 December 2026
 
@@ -100,7 +102,6 @@ Merged PR #62 adds an automated browser assertion to the personal-library flow:
 The complete PR verification workflow [#49126379132](https://github.com/leenusdarnal/MeshSpace/actions/runs/49126379132) passed, including unit/type checks, production build, desktop/mobile browser tests, accessibility checks and screenshot upload. PR #62 merged as commit `7051d9a16d7b02b464cd71f2a6a7e00f398487b1`.
 
 **Evidence boundary:** this verifies the IndexedDB read path under network loss while the application is already loaded. It does not verify service-worker app-shell recovery after a force-close/relaunch, airplane-mode startup on Android, public preset offline behavior (retired), or low-memory recovery. Those physical-device checks remain open.
-
 
 ## Personal-model offline reload and local-first network regression — 13 December 2026
 
