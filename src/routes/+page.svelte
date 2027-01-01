@@ -34,8 +34,8 @@
   let starterDesignLoading = $state(false);
   let startupModelController: AbortController | undefined;
   let inspectModelFn: typeof import('../lib/models/inspect').inspectModel | undefined;
-  let activeObject: THREE.Object3D | undefined;
-  let modelBaseOrientation: THREE.Quaternion | undefined;
+  let activeObject = $state.raw<THREE.Object3D | undefined>(undefined);
+  let modelBaseOrientation = $state.raw<THREE.Quaternion | undefined>(undefined);
   let modelOrientationOpen = $state(false);
   let modelOrientationStatus = $state('Original model orientation.');
   let cadAnnotations: THREE.Group | undefined;
@@ -245,8 +245,16 @@
         ));
         for (const source of STUDIO_LIGHTING.directional) {
           const light = new three.DirectionalLight(source.color, source.intensity);
-          light.position.set(...source.position);
-          light.target.position.set(...source.target);
+          light.position.set(
+            source.position[0],
+            source.position[1],
+            source.position[2]
+          );
+          light.target.position.set(
+            source.target[0],
+            source.target[1],
+            source.target[2]
+          );
           camera.add(light);
           camera.add(light.target);
         }
