@@ -833,6 +833,36 @@ test.describe('MeshSpace workspace', () => {
     await expect.poll(() => scriptRequests.length).toBeGreaterThan(initialScriptCount);
   });
 
+  test('rotates the model itself without moving the camera and restores its original orientation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+    await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
+
+    const frontView = page.getByRole('button', { name: 'Front', exact: true });
+    await frontView.click();
+    await expect(frontView).toHaveAttribute('aria-pressed', 'true');
+
+    const orientationToggle = page.getByRole('button', { name: 'Model orientation' });
+    await orientationToggle.click();
+    await expect(orientationToggle).toHaveAttribute('aria-expanded', 'true');
+    const panel = page.getByRole('region', { name: 'Model orientation controls' });
+    await expect(panel).toBeVisible();
+
+    for (const axis of ['X', 'Y', 'Z']) {
+      await panel.getByRole('button', {
+        name: `Rotate model around local ${axis} axis by 90 degrees`
+      }).click();
+      await expect(panel.getByRole('status')).toContainText(
+        `local ${axis} axis. Camera unchanged.`
+      );
+      await expect(frontView).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    await panel.getByRole('button', { name: 'Reset orientation' }).click();
+    await expect(panel.getByRole('status')).toHaveText('Model orientation restored. Camera unchanged.');
+    await expect(frontView).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('switches camera presets and CAD view accessibly', async ({ page }) => {
     await page.goto('./');
     await expect(page.getByTestId('active-model-name')).toHaveText('Gold Wristwatch');
