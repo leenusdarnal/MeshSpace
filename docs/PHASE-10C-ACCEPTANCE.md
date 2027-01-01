@@ -111,7 +111,6 @@ Merged PR #65 adds a Playwright check that asserts no outbound POST, PUT or PATC
 
 These automated checks do not establish physical Android force-close/relaunch, airplane-mode cold start, or a formal guarantee against every possible data-exfiltration mechanism. Those checks remain open for device testing and broader security review.
 
-
 ## Latest responsive sample-viewer evidence — 1 January 2027
 
 PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) fixed narrow-screen
