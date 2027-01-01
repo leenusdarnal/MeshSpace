@@ -1466,6 +1466,16 @@
             <button onclick={() => setCameraView('front')} aria-pressed={viewPreset === 'front'} class:cad-active={viewPreset === 'front'} class="cad-control">Front</button>
             <button onclick={() => setCameraView('right')} aria-pressed={viewPreset === 'right'} class:cad-active={viewPreset === 'right'} class="cad-control">Right</button>
           </div>
+          <button
+            type="button"
+            onclick={() => (modelOrientationOpen = !modelOrientationOpen)}
+            aria-expanded={modelOrientationOpen}
+            aria-controls="model-orientation-controls"
+            aria-label="Model orientation"
+            title="Rotate the model itself; the camera remains in place"
+            class="absolute left-3 top-[128px] z-20 rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50 sm:top-[60px]"
+            disabled={!isReady || !activeObject}
+          >Orient model</button>
           <ViewerToolbar
             hasCadTools={hasCadTools}
             technicalView={technicalView}
@@ -1576,17 +1586,7 @@
           {#if !measureMode && !measurementResult && !sectionEnabled}
             <div class="meshspace-orbit-hint pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/10 bg-[#101114bb] px-3 py-2 text-[10px] text-[#aaa6b7] backdrop-blur">Drag to orbit · Pinch or scroll to zoom</div>
           {/if}
-          <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              onclick={() => (modelOrientationOpen = !modelOrientationOpen)}
-              aria-expanded={modelOrientationOpen}
-              aria-controls="model-orientation-controls"
-              aria-label="Model orientation"
-              title="Rotate the model itself; the camera remains in place"
-              class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!isReady || !activeObject}
-            >Orient model</button>
+          <div class="meshspace-viewer-actions absolute bottom-4 right-4 flex gap-2">
             <button onclick={toggleRotation} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady || measureMode}>{rotationEnabled ? 'Pause rotation' : 'Auto rotate'}</button>
             <button onclick={resetView} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady}>Reset view</button>
             <button onclick={captureViewport} class="rounded-full border border-white/10 bg-[#25252dcc] px-3 py-2 text-[11px] text-white transition hover:bg-[#383744] disabled:cursor-not-allowed disabled:opacity-50" disabled={!isReady} title="Export viewport as PNG">Export image</button>
