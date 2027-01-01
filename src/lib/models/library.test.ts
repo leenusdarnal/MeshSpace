@@ -55,8 +55,8 @@ describe('MeshSpace local model library', () => {
   });
 
   it('reopens the library after another tab deletes its database connection', async () => {
-    const databaseSequenceAtStart = databaseSequence + 1;
-    const databaseName = `meshspace-library-test-${databaseSequenceAtStart}`;
+    databaseSequence += 1;
+    const databaseName = `meshspace-library-cross-tab-recovery-${databaseSequence}`;
     const library = createModelLibrary(indexedDB, databaseName);
     await library.save(makeFile('recovery.glb'));
 
