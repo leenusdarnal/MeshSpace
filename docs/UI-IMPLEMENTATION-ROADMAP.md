@@ -29,6 +29,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 **Priority:** P1
 
 **Scope**
+
 - Keep the neutral procedural sample as the default first-run model.
 - Keep only the built-in optional sample designs already included in the app.
 - Lazy-load optional sample geometry only when a person selects it.
@@ -37,6 +38,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 - Preserve import, file validation and My models workflows.
 
 **Acceptance**
+
 - First-run startup does not request public catalogue data or public model binaries.
 - Selecting a built-in example loads the corresponding geometry and updates its selected state.
 - Choosing a sample does not write it into My models.
@@ -86,6 +88,7 @@ Do not reintroduce a public catalogue, third-party source directory, catalogue p
 **Priority:** P0 for release completion
 
 **Scope**
+
 - Capture native screenshots at 390×844, 768×900, 1440×1000 and 1728×1100.
 - Review default workspace, sample selector, My Models, Inspect, Measure, Clip, import feedback and both themes.
 - Keep desktop-site-mode-on-phone evidence separate from native mobile evidence.
@@ -94,6 +97,7 @@ Do not reintroduce a public catalogue, third-party source directory, catalogue p
 - Verify GitHub Pages deployment under `/MeshSpace`.
 
 **Acceptance**
+
 - No unresolved critical/high visual or interaction defects without explicit acceptance.
 - No horizontal overflow at supported breakpoints.
 - Key touch targets meet 44px minimum.
