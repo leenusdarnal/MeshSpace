@@ -18,6 +18,7 @@
   import { getDefaultCameraPosition, getFloorGridDimensions, getGroundGridY } from '../lib/models/viewer-layout';
   import { orientWristwatchForViewer } from '../lib/models/showcase-orientation';
   import { restoreModelOrientation, rotateModelAroundLocalAxis, type ModelOrientationAxis } from '../lib/models/model-orientation';
+  import { STUDIO_LIGHTING } from '../lib/models/studio-lighting';
 
   let viewport = $state<HTMLDivElement>(undefined!);
   let fileInput: HTMLInputElement;
@@ -205,7 +206,7 @@
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.outputColorSpace = three.SRGBColorSpace;
         renderer.toneMapping = three.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.0;
+        renderer.toneMappingExposure = STUDIO_LIGHTING.toneMappingExposure;
         viewport.appendChild(renderer.domElement);
 
         const room = new environmentModule.RoomEnvironment();
@@ -234,18 +235,18 @@
         // Keep one fixed PMREM studio environment and a restrained three-point
         // rig. The previous five overlapping directionals plus high exposure
         // clipped metallic highlights and made reflections look inconsistent.
-        scene.environmentIntensity = 0.78;
-        scene.environmentRotation.set(0, 0, 0);
-        scene.add(new three.HemisphereLight(0xe8efff, 0x302a31, 0.58));
-        const key = new three.DirectionalLight(0xffe8c8, 2.25);
-        key.position.set(6, 8, 7);
-        scene.add(key);
-        const fill = new three.DirectionalLight(0xdce7f7, 0.72);
-        fill.position.set(-7, 3, 5);
-        scene.add(fill);
-        const rim = new three.DirectionalLight(0xfff1df, 1.15);
-        rim.position.set(-4, 6, -7);
-        scene.add(rim);
+        scene.environmentIntensity = STUDIO_LIGHTING.environmentIntensity;
+        scene.environmentRotation.set(...STUDIO_LIGHTING.environmentRotation);
+        scene.add(new three.HemisphereLight(
+          STUDIO_LIGHTING.hemisphere.skyColor,
+          STUDIO_LIGHTING.hemisphere.groundColor,
+          STUDIO_LIGHTING.hemisphere.intensity
+        ));
+        for (const source of STUDIO_LIGHTING.directional) {
+          const light = new three.DirectionalLight(source.color, source.intensity);
+          light.position.set(...source.position);
+          scene.add(light);
+        }
         floorGrid = new three.GridHelper(180, 36, 0x92b8c5, 0x587888);
         const floorGridMaterials = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
         for (const material of floorGridMaterials) {
