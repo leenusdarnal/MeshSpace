@@ -99,7 +99,6 @@ Each phase must have observable acceptance criteria, focused tests and a reviewe
 
 **Evidence boundary:** the offline reload test begins after service-worker control has been established; it does not prove first-ever offline launch or physical Android force-close/relaunch. The no-upload regression checks mutation-method requests during the exercised import flow; it is targeted regression coverage, not a formal proof against every possible network data-exfiltration path. Extended physical Android saved-model checks, low-memory recovery, touch behavior, performance and manual accessibility acceptance remain open.
 
-
 ## Mobile sample selection and framing acceptance — 1 January 2027
 
 - PR [#114](https://github.com/leenusdarnal/MeshSpace/pull/114) is merged as `df85614495eca269501ee71fda2f661333883964`; issue [#113](https://github.com/leenusdarnal/MeshSpace/issues/113) is closed.
