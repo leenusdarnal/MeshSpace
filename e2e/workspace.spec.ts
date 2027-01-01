@@ -583,7 +583,7 @@ test.describe('MeshSpace workspace', () => {
     const geometry = page.getByRole('region', { name: 'Model geometry' });
     await expect(geometry).toBeVisible();
     await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('6');
-    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('14822');
+    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('14,822');
 
     await page.screenshot({
       path: testInfo.outputPath('responsive-wristwatch-sample-390.png'),
