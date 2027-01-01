@@ -14,8 +14,8 @@ export function getGroundGridY(minY: number, maxDimension: number): number {
 
 /**
  * Returns a floor-grid size and division count that follow the model scale.
- * The grid keeps a useful minimum footprint and approximately five-unit cells,
- * while bounding geometry complexity for unusually large imported models.
+ * The footprint grows directly with the model dimensions, keeping grid cells
+ * near five model units while bounding complexity for unusually large imports.
  */
 export function getFloorGridDimensions(maxDimension: number): {
   size: number;
@@ -25,12 +25,14 @@ export function getFloorGridDimensions(maxDimension: number): {
     throw new RangeError('Floor-grid scale must be finite and positive.');
   }
 
-  const size = Math.max(180, maxDimension * 4);
-  if (!Number.isFinite(size)) throw new RangeError('Floor-grid size is too large.');
+  const size = maxDimension * 4;
+  if (!Number.isFinite(size) || size <= 0) {
+    throw new RangeError('Floor-grid size is too large or too small.');
+  }
 
   return {
     size,
-    divisions: Math.min(240, Math.max(36, Math.round(size / 5)))
+    divisions: Math.min(240, Math.max(12, Math.round(size / 5)))
   };
 }
 
