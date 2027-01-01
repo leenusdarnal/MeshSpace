@@ -14,7 +14,7 @@ This roadmap reflects the current sample-only product scope. It is a delivery pl
 
 ## Phase 1 — Performance optimization
 
-**Status:** Implementation in progress; Lighthouse before/after evidence is required before marking this phase complete.
+**Status:** Implementation complete in PR #105; automated verification passed. Lighthouse before/after evidence remains pending because the audit service did not return completed scores. Do not claim a score improvement until that measurement is available.
 
 - Keep Three.js, the model importer, and optional bangle design modules code-split; optional sample geometry remains lazy-loaded.
 - Cap the WebGL drawing-buffer pixel ratio by viewport class (mobile 1.25, tablet 1.4, desktop 1.5) and recalculate it when the viewer resizes.
