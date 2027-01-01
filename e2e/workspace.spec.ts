@@ -410,7 +410,7 @@ test.describe('MeshSpace workspace', () => {
     await page.getByRole('button', { name: 'Choose appearance' }).click();
     await page.getByRole('button', { name: 'Light', exact: true }).click();
     await openMyModelsPanel(page);
-    const emptyMessage = page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.', { exact: true });
+    const emptyMessage = page.getByText('No saved models yet.', { exact: true });
     await expect(emptyMessage).toBeVisible();
     expect(await getTextContrastRatio(emptyMessage)).toBeGreaterThanOrEqual(4.5);
     await page.locator('input[type="file"]').setInputFiles({
@@ -419,6 +419,16 @@ test.describe('MeshSpace workspace', () => {
       buffer: glb
     });
     await expect(page.getByText('Saved to this device. Your model is not uploaded.')).toBeVisible();
+    await openMyModelsPanel(page);
+    const removeButton = page.getByRole('button', { name: 'Remove light-theme-library-model.glb from library' });
+    await expect(removeButton).toBeVisible();
+    await removeButton.click();
+    const removalGroup = page.getByRole('group', { name: 'Remove light-theme-library-model.glb?' });
+    await expect(removalGroup).toBeVisible();
+    expect(await getTextContrastRatio(removalGroup.locator('span').first())).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(removalGroup.getByRole('button', { name: 'Cancel', exact: true }))).toBeGreaterThanOrEqual(4.5);
+    expect(await getTextContrastRatio(removalGroup.getByRole('button', { name: 'Confirm remove light-theme-library-model.glb from library' }))).toBeGreaterThanOrEqual(4.5);
+    await removalGroup.getByRole('button', { name: 'Cancel', exact: true }).click();
     await openInspectPanel(page);
     const modelBrowser = page.getByRole('region', { name: 'Model browser' });
     await expect(modelBrowser).toBeVisible();
@@ -538,7 +548,43 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
+  });
+
+  test('starts with the neutral sample in a working 3D viewer', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    const canvas = page.locator('.meshspace-canvas canvas');
+    await expect(canvas).toBeVisible();
+    const renderedSurface = await canvas.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return {
+        width: element.width,
+        height: element.height,
+        visibleWidth: bounds.width,
+        visibleHeight: bounds.height,
+        webgl2: Boolean(element.getContext('webgl2'))
+      };
+    });
+    expect(renderedSurface.width).toBeGreaterThan(0);
+    expect(renderedSurface.height).toBeGreaterThan(0);
+    expect(renderedSurface.visibleWidth).toBeGreaterThan(0);
+    expect(renderedSurface.visibleHeight).toBeGreaterThan(0);
+    expect(renderedSurface.webgl2).toBe(true);
+
+    await openInspectPanel(page);
+    const geometry = page.getByRole('region', { name: 'Model geometry' });
+    await expect(geometry).toBeVisible();
+    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('1');
+    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('240');
+    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('80');
+
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-neutral-sample-390.png'),
+      animations: 'disabled'
+    });
   });
 
   test('starts with built-in sample designs and requests no public model assets', async ({ page }) => {
@@ -569,7 +615,7 @@ test.describe('MeshSpace workspace', () => {
     await expect(myModels).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(myModels).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
 
     const inspect = navigation.getByRole('button', { name: 'Inspect' });
     await inspect.focus();
@@ -591,8 +637,8 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('button', { name: 'Plain Gold Bangle' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Wrapped Gold Bangle' })).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
     await openExplorePanel(page);
     await expect(page.getByRole('heading', { name: 'Sample designs' })).toBeVisible();
   });
@@ -628,9 +674,14 @@ test.describe('MeshSpace workspace', () => {
     await page.context().setOffline(false);
 
     await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
+    await expect(page.getByRole('group', { name: 'Remove private-triangle.glb?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(savedModel).toBeVisible();
+    await page.getByRole('button', { name: 'Remove private-triangle.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove private-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
     await openMyModelsPanel(page);
-    await expect(page.getByText('No saved models yet. Import a GLB, GLTF, OBJ or STL file to add one.')).toBeVisible();
+    await expect(page.getByText('No saved models yet.')).toBeVisible();
   });
 
   test('reopens a personal model after an offline app-shell reload', async ({ page, context }) => {
@@ -656,7 +707,7 @@ test.describe('MeshSpace workspace', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
 
     await openMyModelsPanel(page);
-    await expect(page.getByRole('heading', { name: 'Your models, close at hand.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
     const savedModel = page.getByRole('button', { name: 'Open offline-reload-triangle.glb' });
     await expect(savedModel).toBeVisible();
     await savedModel.click();
@@ -665,6 +716,7 @@ test.describe('MeshSpace workspace', () => {
 
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Remove offline-reload-triangle.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove offline-reload-triangle.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
@@ -705,6 +757,7 @@ test.describe('MeshSpace workspace', () => {
     expect(leakedPayloadRequests).toEqual([]);
 
     await page.getByRole('button', { name: 'Remove private-local-only.glb from library' }).click();
+    await page.getByRole('button', { name: 'Confirm remove private-local-only.glb from library' }).click();
     await expect(page.getByText('Removed from this device.')).toBeVisible();
   });
 
@@ -742,6 +795,13 @@ test.describe('MeshSpace workspace', () => {
     await browser.getByRole('button', { name: 'Show all' }).click();
     await expect(meshToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(visibilitySummary).toHaveText(`${totalParts}/${totalParts} visible`);
+
+    const meshSearch = browser.getByRole('searchbox', { name: 'Search model meshes' });
+    await meshSearch.fill('mesh-that-does-not-exist');
+    await expect(browser.getByText('No meshes match “mesh-that-does-not-exist”.')).toBeVisible();
+    await expect(meshToggle).toBeHidden();
+    await browser.getByRole('button', { name: 'Clear search' }).click();
+    await expect(meshToggle).toBeVisible();
   });
 
 
@@ -837,6 +897,15 @@ test.describe('MeshSpace workspace', () => {
     const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
     await expect(toolSheet).toBeVisible();
     const measurementPanel = toolSheet.locator('.measurement-panel');
+    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAccessibleName('Expand tools');
+    await expect(measurementPanel).toBeHidden();
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAccessibleName('Collapse tools');
     await expect(measurementPanel).toBeVisible();
     const measurementControlHeights = await measurementPanel.locator('button, select').evaluateAll((controls) =>
       controls.map((control) => Number.parseFloat(getComputedStyle(control).minHeight))
@@ -846,13 +915,10 @@ test.describe('MeshSpace workspace', () => {
     const mobileMeasurementType = measurementPanel.locator('#measure-type');
     await mobileMeasurementType.selectOption('angle');
     await expect(mobileMeasurementType).toHaveValue('angle');
-    const toggle = toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle).toHaveAccessibleName('Collapse tools');
+
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle).toHaveAccessibleName('Expand tools');
     await expect(toolSheet.getByText('Surface measurement')).toBeHidden();
 
     await toggle.focus();
@@ -1220,8 +1286,10 @@ test.describe('MeshSpace workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const measure = page.getByRole('button', { name: 'Measure', exact: true });
     await measure.click();
-    await expect(page.getByRole('region', { name: 'Active viewer tools' })).toBeVisible();
+    const toolSheet = page.getByRole('region', { name: 'Active viewer tools' });
+    await expect(toolSheet).toBeVisible();
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    await toolSheet.locator('button[aria-controls="mobile-tool-sheet-content"]').click();
     await expect(page.locator('.clipping-panel')).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath('responsive-mobile-measure-clip.png'),
@@ -1282,7 +1350,7 @@ test.describe('MeshSpace workspace', () => {
 
     const navigation = page.getByRole('navigation', { name: 'Workspace panels' });
     for (const [name, heading, pressed] of [
-      ['My models', 'Your models, close at hand.', 'My models'],
+      ['My models', 'Saved models', 'My models'],
       ['Inspect', 'Model geometry', 'Inspect'],
       ['Explore', 'Sample designs', 'Explore']
     ] as const) {

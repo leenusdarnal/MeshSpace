@@ -26,7 +26,7 @@
   } = $props();
 </script>
 
-<div class="meshspace-viewer-tools absolute left-3 top-[76px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
+<div role="group" aria-label="Viewer tools" class="meshspace-viewer-tools absolute left-3 top-[76px] z-20 flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#101114cc] p-1.5 backdrop-blur-md sm:left-auto sm:right-3 sm:top-3 sm:justify-end">
   {#if hasCadTools}
     <button
       onclick={onToggleTechnicalView}
