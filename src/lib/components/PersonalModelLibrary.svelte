@@ -69,7 +69,7 @@
   <h2 id="personal-library-heading" class="mt-2 text-lg font-semibold tracking-[-.04em]">Saved models</h2>
   <p class="mt-2 text-xs leading-5 text-[#92909b]">Saved on this device. Nothing is uploaded.</p>
   <details class="meshspace-library-storage-details mt-2 text-[10px] leading-5 text-[#aaa6b7]">
-    <summary class="min-h-8 w-fit cursor-pointer rounded-md py-1 underline decoration-white/30 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Storage details</summary>
+    <summary class="min-h-11 w-fit cursor-pointer rounded-md py-1 underline decoration-white/30 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Storage details</summary>
     <p class="mt-1">Browser data can be cleared when site data is removed. Keep your original model files as a backup.</p>
   </details>
   <button
@@ -107,7 +107,7 @@
                 class="min-w-0 min-h-11 flex-1 text-left disabled:cursor-wait disabled:opacity-60"
                 onclick={() => void openModel(model.id)}
                 disabled={openingId !== null || removingId !== null}
-                aria-label={fileName === model.name ? `Open ${model.name} (currently open)` : `Open ${model.name}`}
+                aria-label={`Open ${model.name}`}
                 aria-current={fileName === model.name ? 'true' : undefined}
                 title={model.name}
               >

@@ -541,6 +541,42 @@ test.describe('MeshSpace workspace', () => {
     await expect(page.getByRole('heading', { name: 'Saved models' })).toBeVisible();
   });
 
+  test('starts with the neutral sample in a working 3D viewer', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+
+    await expect(page.getByTestId('active-model-name')).toHaveText('Sample model');
+    const canvas = page.locator('.meshspace-canvas canvas');
+    await expect(canvas).toBeVisible();
+    const renderedSurface = await canvas.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return {
+        width: element.width,
+        height: element.height,
+        visibleWidth: bounds.width,
+        visibleHeight: bounds.height,
+        webgl2: Boolean(element.getContext('webgl2'))
+      };
+    });
+    expect(renderedSurface.width).toBeGreaterThan(0);
+    expect(renderedSurface.height).toBeGreaterThan(0);
+    expect(renderedSurface.visibleWidth).toBeGreaterThan(0);
+    expect(renderedSurface.visibleHeight).toBeGreaterThan(0);
+    expect(renderedSurface.webgl2).toBe(true);
+
+    await openInspectPanel(page);
+    const geometry = page.getByRole('region', { name: 'Model geometry' });
+    await expect(geometry).toBeVisible();
+    await expect(geometry.getByText('Meshes', { exact: true }).locator('..').locator('dd')).toHaveText('1');
+    await expect(geometry.getByText('Vertices', { exact: true }).locator('..').locator('dd')).toHaveText('42');
+    await expect(geometry.getByText('Triangles', { exact: true }).locator('..').locator('dd')).toHaveText('80');
+
+    await page.screenshot({
+      path: testInfo.outputPath('responsive-neutral-sample-390.png'),
+      animations: 'disabled'
+    });
+  });
+
   test('starts with built-in sample designs and requests no public model assets', async ({ page }) => {
     const publicModelRequests: string[] = [];
     const workerRequests: string[] = [];
