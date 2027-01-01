@@ -4,7 +4,7 @@
 **Live site:** https://leenusdarnal.github.io/MeshSpace/  
 **Scope:** Current sample-only product after PR #97. One route (`/`), three workspace panels (Explore, My models, Inspect), viewer toolbar, personal library, geometry inspector, measurement, clipping, import, theme and offline states inventoried.
 
-**Evidence summary:** 0 confirmed critical, 1 serious, 1 moderate and 1 unverified finding. This is a source-and-screenshot review, not a complete interactive or measured approval. The current implementation PR addresses the copy and mobile-tool-sheet findings; the live visual retest remains pending.
+**Evidence summary:** 0 confirmed critical, 0 open serious, 1 moderate and 1 unverified finding. The initial copy and mobile-tool-sheet findings have implementation fixes; the live visual retest remains pending.
 
 ## Executive assessment
 
@@ -19,10 +19,10 @@ The earlier mobile capture appeared inconsistent with the current neutral-sample
 **Screen/file:** `/`, `src/routes/+page.svelte`.  
 **Next check:** Inspect a fresh live render at mobile and desktop sizes after the implementation PR deploys.
 
-### Serious — Repeated explanatory copy competes with the workspace
-**Evidence:** Better Design comprehension check found a serious focus issue: 56 words of explanatory prose are present across the workspace. Examples include “Choose a built-in example or import your own model”, the privacy paragraph, the empty-library explanation and the empty-inspector explanation.  
+### Resolved — Repeated explanatory copy competed with the workspace
+**Evidence:** The initial Better Design comprehension check found redundant explanatory prose around the sample selector, library empty state and inspector empty state. The latest re-check returned **Pass: zero blocking copy findings** after the supporting copy was shortened and the storage caveat moved into a collapsed disclosure.  
 **Screen/file:** `/`, `src/routes/+page.svelte`, `src/lib/components/PersonalModelLibrary.svelte`.  
-**Implementation:** The redundant sample prompt was removed, the library heading and empty state were shortened, and the browser-data caveat was moved into a collapsed disclosure. Privacy remains explicit.
+**Implementation:** Removed the redundant sample prompt and empty-library instruction, shortened the inspector prompt, simplified the library heading, and retained the privacy and backup caveat in the `Storage details` disclosure.
 
 ### Moderate — Mobile viewer tool sheet obscures too much of the canvas when activated
 **Evidence:** Source review showed that activating Measure or Clip automatically expanded the bottom tool sheet. This could obscure the model before a user asked to reveal the configuration panel.  
